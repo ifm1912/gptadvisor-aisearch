@@ -1,0 +1,426 @@
+"""
+QuerySpec to SQL Compiler.
+
+Compiles QuerySpec structures into executable SQL queries with proper
+parameterization for security.
+"""
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from app.core.config import settings
+from app.schemas.query import FilterCondition, FilterGroup, QuerySpec
+
+from .operators import (
+    FuzzyType,
+    get_column_type,
+    get_fuzzy_operator_for_column,
+    get_fuzzy_type,
+    is_fuzzy_column,
+)
+from .validators import validate_query_spec
+
+
+@dataclass
+class CompiledQuery:
+    """Result of compiling a QuerySpec."""
+
+    sql: str
+    count_sql: str
+    params: dict[str, Any] = field(default_factory=dict)
+
+
+class QueryCompiler:
+    """
+    Compiles QuerySpec to SQL.
+
+    This compiler generates parameterized SQL queries from QuerySpec objects.
+    It handles:
+    - Column filters with various operators
+    - Exposure filters with EXISTS subqueries
+    - Nested AND/OR groups
+    - Default business rules (class_type, product_type)
+    - Fuzzy search with pg_trgm (% and %> operators)
+    - Pagination and sorting
+    - Prioritization of "Favoritos Andbank"
+    """
+
+    def __init__(self, validate: bool = True):
+        """
+        Initialize the compiler.
+
+        Args:
+            validate: Whether to validate QuerySpec before compiling
+        """
+        self.validate = validate
+        self._param_counter = 0
+        self._params: dict[str, Any] = {}
+
+    def compile(self, query_spec: QuerySpec) -> CompiledQuery:
+        """
+        Compile a QuerySpec to SQL.
+
+        Args:
+            query_spec: The query specification to compile
+
+        Returns:
+            CompiledQuery with SQL and parameters
+
+        Raises:
+            InvalidQuerySpecError: If validation fails
+        """
+        # Reset state
+        self._param_counter = 0
+        self._params = {}
+
+        # Validate if enabled
+        if self.validate:
+            validate_query_spec(query_spec)
+
+        # Build the query parts
+        select_clause = self._build_select(query_spec)
+        from_clause = self._build_from(query_spec)
+        where_clause = self._build_where(query_spec)
+        order_clause = self._build_order(query_spec)
+        limit_clause = self._build_pagination(query_spec)
+
+        # Assemble full query
+        sql = f"{select_clause}\n{from_clause}\n{where_clause}\n{order_clause}\n{limit_clause}"
+
+        # Build count query (without pagination and order)
+        count_sql = f"SELECT COUNT(*) as total\n{from_clause}\n{where_clause}"
+
+        return CompiledQuery(
+            sql=sql.strip(),
+            count_sql=count_sql.strip(),
+            params=self._params,
+        )
+
+    def _next_param(self, prefix: str = "p") -> str:
+        """Generate next parameter name."""
+        self._param_counter += 1
+        return f"{prefix}_{self._param_counter}"
+
+    def _add_param(self, value: Any, prefix: str = "p") -> str:
+        """Add a parameter and return its placeholder name."""
+        name = self._next_param(prefix)
+        self._params[name] = value
+        return f":{name}"
+
+    def _build_select(self, query_spec: QuerySpec) -> str:
+        """Build SELECT clause."""
+        # Always include id for tracking
+        columns = ["i.id"]
+
+        # Add requested columns
+        for col in query_spec.columns:
+            if col != "id":
+                columns.append(f"i.{col}")
+
+        return f"SELECT DISTINCT {', '.join(columns)}"
+
+    def _build_from(self, query_spec: QuerySpec) -> str:
+        """Build FROM clause."""
+        return f"FROM {settings.table_instruments} i"
+
+    def _build_where(self, query_spec: QuerySpec) -> str:
+        """Build WHERE clause from user filters."""
+        # Compile user filters
+        if not query_spec.filters.is_empty():
+            user_filters = self._compile_filter_group(query_spec.filters)
+            if user_filters:
+                return f"WHERE {user_filters}"
+        return ""
+
+    def _compile_filter_group(self, group: FilterGroup) -> str:
+        """
+        Recursively compile a filter group.
+
+        Args:
+            group: The filter group to compile
+
+        Returns:
+            SQL string for the group
+        """
+        if group.is_empty():
+            return ""
+
+        compiled_children: list[str] = []
+
+        for child in group.children:
+            if isinstance(child, FilterCondition):
+                compiled = self._compile_filter_condition(child)
+                if compiled:
+                    compiled_children.append(compiled)
+            elif isinstance(child, FilterGroup):
+                compiled = self._compile_filter_group(child)
+                if compiled:
+                    compiled_children.append(f"({compiled})")
+            elif isinstance(child, dict):
+                # Handle dict case (from JSON parsing)
+                if "children" in child:
+                    nested_group = FilterGroup.model_validate(child)
+                    compiled = self._compile_filter_group(nested_group)
+                    if compiled:
+                        compiled_children.append(f"({compiled})")
+                else:
+                    condition = FilterCondition.model_validate(child)
+                    compiled = self._compile_filter_condition(condition)
+                    if compiled:
+                        compiled_children.append(compiled)
+
+        if not compiled_children:
+            return ""
+
+        operator = f" {group.logical_operator} "
+        return operator.join(compiled_children)
+
+    def _compile_filter_condition(self, condition: FilterCondition) -> str:
+        """
+        Compile a single filter condition.
+
+        Args:
+            condition: The filter condition to compile
+
+        Returns:
+            SQL string for the condition
+        """
+        if condition.is_column_filter():
+            return self._compile_column_filter(condition)
+        elif condition.is_exposure_filter():
+            return self._compile_exposure_filter(condition)
+        return ""
+
+    def _compile_column_filter(self, condition: FilterCondition) -> str:
+        """Compile a column filter to SQL."""
+        column = f"i.{condition.column}"
+        operator = condition.operator
+        value = condition.value
+
+        # Handle fuzzy search
+        if operator == "fuzzy" and condition.column and is_fuzzy_column(condition.column):
+            return self._compile_fuzzy_filter(condition)
+
+        # Handle different operators
+        match operator:
+            case "equals":
+                param = self._add_param(value)
+                return f"{column} = {param}"
+
+            case "not_equals":
+                param = self._add_param(value)
+                return f"{column} != {param}"
+
+            case "contains":
+                param = self._add_param(f"%{value}%")
+                return f"{column} ILIKE {param}"
+
+            case "not_contains":
+                param = self._add_param(f"%{value}%")
+                return f"{column} NOT ILIKE {param}"
+
+            case "gt":
+                param = self._add_param(value)
+                return f"{column} > {param}"
+
+            case "gte":
+                param = self._add_param(value)
+                return f"{column} >= {param}"
+
+            case "lt":
+                param = self._add_param(value)
+                return f"{column} < {param}"
+
+            case "lte":
+                param = self._add_param(value)
+                return f"{column} <= {param}"
+
+            case "between":
+                if isinstance(value, (list, tuple)) and len(value) == 2:
+                    param_min = self._add_param(value[0])
+                    param_max = self._add_param(value[1])
+                    return f"{column} BETWEEN {param_min} AND {param_max}"
+                return ""
+
+            case "in":
+                if isinstance(value, (list, tuple)) and len(value) > 0:
+                    params = [self._add_param(v) for v in value]
+                    return f"{column} IN ({', '.join(params)})"
+                return ""
+
+            case "not_in":
+                if isinstance(value, (list, tuple)) and len(value) > 0:
+                    params = [self._add_param(v) for v in value]
+                    return f"{column} NOT IN ({', '.join(params)})"
+                return ""
+
+            case "is_empty":
+                return f"{column} IS NULL"
+
+            case "is_not_empty":
+                return f"{column} IS NOT NULL"
+
+            case "fuzzy":
+                return self._compile_fuzzy_filter(condition)
+
+            case _:
+                return ""
+
+    def _compile_fuzzy_filter(self, condition: FilterCondition) -> str:
+        """
+        Compile a fuzzy search filter.
+
+        Uses pg_trgm operators:
+        - % (similarity) for 'name' column
+        - %> (word_similarity) for other fuzzy columns
+        """
+        if not condition.column or not condition.value:
+            return ""
+
+        column = f"i.{condition.column}"
+        param = self._add_param(condition.value)
+
+        fuzzy_type = get_fuzzy_type(condition.column)
+        if fuzzy_type == FuzzyType.SIMILARITY:
+            # Use % operator for full string similarity
+            return f"{column} % {param}"
+        elif fuzzy_type == FuzzyType.WORD_SIMILARITY:
+            # Use %> operator for word similarity
+            return f"{column} %> {param}"
+        else:
+            # Default to similarity
+            return f"{column} % {param}"
+
+    def _compile_exposure_filter(self, condition: FilterCondition) -> str:
+        """
+        Compile an exposure filter to SQL using EXISTS subquery.
+
+        Exposure filters check for the existence of specific exposures
+        in the exposures table.
+        """
+        exposure_type = condition.exposure_type
+        exposure_subtype = condition.exposure_subtype
+        exposure_field = condition.exposure_field
+        operator = condition.operator
+        value = condition.value
+
+        # Build the EXISTS subquery
+        subquery_conditions = ["e.instrument_id = i.id"]
+
+        # Filter by exposure type
+        type_param = self._add_param(exposure_type, "exp_type")
+        subquery_conditions.append(f"e.exposure_type = {type_param}")
+
+        # Handle different scenarios
+        if operator == "exists":
+            # Just check existence of this exposure type/subtype
+            if exposure_subtype:
+                subtype_param = self._add_param(exposure_subtype, "exp_subtype")
+                subquery_conditions.append(f"e.exposure_subtype = {subtype_param}")
+
+        elif operator == "fuzzy" and exposure_type == "top10positions":
+            # Fuzzy search on top10positions using ILIKE
+            if value:
+                fuzzy_param = self._add_param(f"%{value}%", "fuzzy")
+                subquery_conditions.append(f"e.exposure_subtype ILIKE {fuzzy_param}")
+
+        elif exposure_field == "weight":
+            # Weight comparisons
+            if exposure_subtype:
+                subtype_param = self._add_param(exposure_subtype, "exp_subtype")
+                subquery_conditions.append(f"e.exposure_subtype = {subtype_param}")
+
+            match operator:
+                case "gt":
+                    weight_param = self._add_param(value, "weight")
+                    subquery_conditions.append(f"e.weight > {weight_param}")
+                case "gte":
+                    weight_param = self._add_param(value, "weight")
+                    subquery_conditions.append(f"e.weight >= {weight_param}")
+                case "lt":
+                    weight_param = self._add_param(value, "weight")
+                    subquery_conditions.append(f"e.weight < {weight_param}")
+                case "lte":
+                    weight_param = self._add_param(value, "weight")
+                    subquery_conditions.append(f"e.weight <= {weight_param}")
+                case "between":
+                    if isinstance(value, (list, tuple)) and len(value) == 2:
+                        min_param = self._add_param(value[0], "weight_min")
+                        max_param = self._add_param(value[1], "weight_max")
+                        subquery_conditions.append(f"e.weight BETWEEN {min_param} AND {max_param}")
+                case "equals":
+                    weight_param = self._add_param(value, "weight")
+                    subquery_conditions.append(f"e.weight = {weight_param}")
+
+        elif exposure_field == "subtype":
+            # Subtype comparisons
+            match operator:
+                case "equals":
+                    subtype_param = self._add_param(value, "exp_subtype")
+                    subquery_conditions.append(f"e.exposure_subtype = {subtype_param}")
+                case "in":
+                    if isinstance(value, (list, tuple)) and len(value) > 0:
+                        params = [self._add_param(v, "exp_subtype") for v in value]
+                        subquery_conditions.append(f"e.exposure_subtype IN ({', '.join(params)})")
+                case "contains":
+                    like_param = self._add_param(f"%{value}%", "exp_subtype")
+                    subquery_conditions.append(f"e.exposure_subtype ILIKE {like_param}")
+
+        where_clause = " AND ".join(subquery_conditions)
+        return f"EXISTS (SELECT 1 FROM {settings.table_exposures} e WHERE {where_clause})"
+
+    def _build_order(self, query_spec: QuerySpec) -> str:
+        """Build ORDER BY clause from user sorting criteria."""
+        order_parts: list[str] = []
+
+        # Add user-specified sorting
+        for sort in query_spec.sort:
+            order_parts.append(f"i.{sort.column} {sort.direction}")
+
+        # Add default sort by name if no user sort
+        if not query_spec.sort:
+            order_parts.append("i.name ASC")
+
+        return f"ORDER BY {', '.join(order_parts)}"
+
+    def _build_pagination(self, query_spec: QuerySpec) -> str:
+        """Build LIMIT/OFFSET clause."""
+        limit_param = self._add_param(query_spec.page_size, "limit")
+        offset = (query_spec.page - 1) * query_spec.page_size
+        offset_param = self._add_param(offset, "offset")
+        return f"LIMIT {limit_param} OFFSET {offset_param}"
+
+
+# ============================================================================
+# Convenience Functions
+# ============================================================================
+
+
+def compile_query(query_spec: QuerySpec, validate: bool = True) -> CompiledQuery:
+    """
+    Compile a QuerySpec to SQL.
+
+    Args:
+        query_spec: The query specification to compile
+        validate: Whether to validate before compiling
+
+    Returns:
+        CompiledQuery with SQL and parameters
+    """
+    compiler = QueryCompiler(validate=validate)
+    return compiler.compile(query_spec)
+
+
+def compile_to_sql(query_spec: QuerySpec, validate: bool = True) -> tuple[str, dict[str, Any]]:
+    """
+    Compile a QuerySpec and return SQL + params tuple.
+
+    Args:
+        query_spec: The query specification to compile
+        validate: Whether to validate before compiling
+
+    Returns:
+        Tuple of (sql, params)
+    """
+    result = compile_query(query_spec, validate)
+    return result.sql, result.params

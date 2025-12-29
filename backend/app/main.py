@@ -1,0 +1,129 @@
+"""FastAPI application entry point."""
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.api.v1.router import api_router
+from app.core.config import settings
+from app.core.exceptions import AppException
+
+# Configure logging
+logging.basicConfig(
+    level=getattr(logging, settings.log_level.upper()),
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+)
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan events."""
+    # Startup
+    logger.info("Starting GPTAdvisor AI Search API...")
+    logger.info(f"Debug mode: {settings.debug}")
+    yield
+    # Shutdown
+    logger.info("Shutting down...")
+
+
+def create_application() -> FastAPI:
+    """Application factory."""
+    application = FastAPI(
+        title=settings.project_name,
+        description="Natural language search for investment funds",
+        version="0.1.0",
+        openapi_url=f"{settings.api_v1_prefix}/openapi.json",
+        docs_url=f"{settings.api_v1_prefix}/docs",
+        redoc_url=f"{settings.api_v1_prefix}/redoc",
+        lifespan=lifespan,
+    )
+
+    # CORS middleware
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["*"],
+    )
+
+    # Include API router
+    application.include_router(api_router, prefix=settings.api_v1_prefix)
+
+    return application
+
+
+app = create_application()
+
+
+# ============================================================================
+# Exception Handlers
+# ============================================================================
+
+
+@app.exception_handler(AppException)
+async def app_exception_handler(request: Request, exc: AppException) -> JSONResponse:
+    """Handle custom application exceptions."""
+    logger.warning(f"AppException: {exc.code} - {exc.message}")
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=exc.to_dict(),
+    )
+
+
+@app.exception_handler(Exception)
+async def general_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Handle unexpected exceptions."""
+    logger.exception(f"Unexpected error: {exc}")
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={
+            "error": {
+                "code": "INTERNAL_ERROR",
+                "message": "An unexpected error occurred",
+                "details": {"type": type(exc).__name__} if settings.debug else None,
+            }
+        },
+    )
+
+
+# ============================================================================
+# Root Endpoints
+# ============================================================================
+
+
+@app.get("/health", tags=["health"])
+async def health_check():
+    """Health check endpoint."""
+    return {"status": "healthy", "version": "0.1.0"}
+
+
+@app.get("/", tags=["root"])
+async def root():
+    """Root endpoint with API info."""
+    return {
+        "name": settings.project_name,
+        "version": "0.1.0",
+        "docs": f"{settings.api_v1_prefix}/docs",
+        "health": "/health",
+    }
+
+
+# ============================================================================
+# Run with uvicorn
+# ============================================================================
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(
+        "app.main:app",
+        host=settings.host,
+        port=settings.port,
+        reload=settings.debug,
+        log_level=settings.log_level.lower(),
+    )

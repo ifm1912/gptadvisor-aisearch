@@ -1,0 +1,511 @@
+"""Tests for the query builder module."""
+
+import pytest
+
+from app.core.exceptions import (
+    InvalidColumnError,
+    InvalidExposureTypeError,
+    InvalidOperatorError,
+    InvalidQuerySpecError,
+    MaxDepthExceededError,
+)
+from app.query_builder import (
+    COLUMN_TYPES,
+    FUZZY_SIMILARITY_COLUMNS,
+    FUZZY_WORD_SIMILARITY_COLUMNS,
+    VALID_EXPOSURE_TYPES,
+    DataType,
+    FuzzyType,
+    compile_query,
+    get_column_type,
+    get_fuzzy_type,
+    get_operator,
+    is_fuzzy_column,
+    is_operator_valid_for_type,
+    validate_query_spec,
+)
+from app.schemas.query import FilterCondition, FilterGroup, QuerySpec, SortCriteria
+
+
+# ============================================================================
+# Operator Tests
+# ============================================================================
+
+
+class TestOperators:
+    """Tests for operator definitions."""
+
+    def test_get_operator_valid(self):
+        """Test getting a valid operator."""
+        op = get_operator("equals")
+        assert op is not None
+        assert op.name == "equals"
+
+    def test_get_operator_invalid(self):
+        """Test getting an invalid operator returns None."""
+        op = get_operator("invalid_operator")
+        assert op is None
+
+    def test_column_type_lookup(self):
+        """Test column type lookup."""
+        assert get_column_type("name") == DataType.TEXT
+        assert get_column_type("total_expense_ratio") == DataType.PERCENT
+        assert get_column_type("sharpe_ratio_1y") == DataType.NUMBER
+        assert get_column_type("asset_type") == DataType.CATEGORY
+
+    def test_invalid_column_type(self):
+        """Test invalid column returns None."""
+        assert get_column_type("invalid_column") is None
+
+    def test_operator_valid_for_type(self):
+        """Test operator validity for types."""
+        assert is_operator_valid_for_type("equals", DataType.TEXT)
+        assert is_operator_valid_for_type("gt", DataType.NUMBER)
+        assert is_operator_valid_for_type("contains", DataType.TEXT)
+        assert not is_operator_valid_for_type("gt", DataType.TEXT)
+        assert not is_operator_valid_for_type("contains", DataType.NUMBER)
+
+
+# ============================================================================
+# Fuzzy Search Tests
+# ============================================================================
+
+
+class TestFuzzySearch:
+    """Tests for fuzzy search configuration."""
+
+    def test_fuzzy_columns(self):
+        """Test fuzzy column detection."""
+        assert is_fuzzy_column("name")
+        assert is_fuzzy_column("management_company_name")
+        assert is_fuzzy_column("focus_list")
+        assert not is_fuzzy_column("isin")
+        assert not is_fuzzy_column("asset_type")
+
+    def test_fuzzy_type_similarity(self):
+        """Test similarity fuzzy type for name column."""
+        assert get_fuzzy_type("name") == FuzzyType.SIMILARITY
+        assert "name" in FUZZY_SIMILARITY_COLUMNS
+
+    def test_fuzzy_type_word_similarity(self):
+        """Test word_similarity fuzzy type for other columns."""
+        assert get_fuzzy_type("management_company_name") == FuzzyType.WORD_SIMILARITY
+        assert get_fuzzy_type("focus_list") == FuzzyType.WORD_SIMILARITY
+        assert "management_company_name" in FUZZY_WORD_SIMILARITY_COLUMNS
+        assert "focus_list" in FUZZY_WORD_SIMILARITY_COLUMNS
+
+    def test_non_fuzzy_column_returns_none(self):
+        """Test non-fuzzy column returns None."""
+        assert get_fuzzy_type("isin") is None
+        assert get_fuzzy_type("asset_type") is None
+
+
+# ============================================================================
+# Validator Tests
+# ============================================================================
+
+
+class TestValidator:
+    """Tests for QuerySpec validation."""
+
+    def test_validate_empty_query(self, empty_query_spec: QuerySpec):
+        """Test validating an empty query (should pass)."""
+        validate_query_spec(empty_query_spec)
+
+    def test_validate_simple_query(self, simple_query_spec: QuerySpec):
+        """Test validating a simple query."""
+        validate_query_spec(simple_query_spec)
+
+    def test_validate_nested_query(self, nested_query_spec: QuerySpec):
+        """Test validating a nested query."""
+        validate_query_spec(nested_query_spec)
+
+    def test_invalid_base_table(self):
+        """Test invalid base table raises error."""
+        spec = QuerySpec(base="invalid_table")
+        with pytest.raises(InvalidQuerySpecError) as exc_info:
+            validate_query_spec(spec)
+        assert "invalid_table" in str(exc_info.value.message)
+
+    def test_invalid_column(self):
+        """Test invalid column raises error."""
+        spec = QuerySpec(columns=["name", "invalid_column"])
+        with pytest.raises(InvalidColumnError) as exc_info:
+            validate_query_spec(spec)
+        assert exc_info.value.code == "INVALID_COLUMN"
+
+    def test_invalid_sort_column(self):
+        """Test invalid sort column raises error."""
+        spec = QuerySpec(sort=[SortCriteria(column="invalid_column")])
+        with pytest.raises(InvalidColumnError):
+            validate_query_spec(spec)
+
+    def test_invalid_operator_for_column(self):
+        """Test invalid operator for column type raises error."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="column",
+                        column="asset_type",  # CATEGORY type
+                        operator="gt",  # gt not valid for CATEGORY
+                        value="test",
+                    )
+                ],
+            )
+        )
+        with pytest.raises(InvalidOperatorError):
+            validate_query_spec(spec)
+
+    def test_invalid_exposure_type(self):
+        """Test invalid exposure type raises error at Pydantic level."""
+        # Pydantic validates exposure_type before our validator runs
+        # This is correct behavior - validation happens at schema level
+        from pydantic import ValidationError as PydanticValidationError
+
+        with pytest.raises(PydanticValidationError) as exc_info:
+            FilterCondition(
+                id="f1",
+                type="exposure",
+                exposure_type="invalid_type",  # Invalid type
+                operator="exists",
+                value=None,
+            )
+        assert "exposure_type" in str(exc_info.value)
+
+    def test_max_depth_exceeded(self):
+        """Test max depth exceeded raises error."""
+        # Create deeply nested groups (7 levels deep)
+        current_group = FilterGroup(
+            id="g7",
+            children=[
+                FilterCondition(
+                    id="f1",
+                    type="column",
+                    column="name",
+                    operator="equals",
+                    value="test",
+                )
+            ],
+        )
+        for i in range(6, 0, -1):
+            current_group = FilterGroup(id=f"g{i}", children=[current_group])
+
+        spec = QuerySpec(filters=current_group)
+        with pytest.raises(MaxDepthExceededError):
+            validate_query_spec(spec)
+
+    def test_between_requires_array(self):
+        """Test between operator requires array value."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="column",
+                        column="total_expense_ratio",
+                        operator="between",
+                        value=0.5,  # Should be [min, max]
+                    )
+                ],
+            )
+        )
+        with pytest.raises(InvalidQuerySpecError) as exc_info:
+            validate_query_spec(spec)
+        assert "between" in str(exc_info.value.message).lower()
+
+    def test_in_requires_array(self):
+        """Test 'in' operator requires array value."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="column",
+                        column="asset_type",
+                        operator="in",
+                        value="Equity",  # Should be array
+                    )
+                ],
+            )
+        )
+        with pytest.raises(InvalidQuerySpecError):
+            validate_query_spec(spec)
+
+
+# ============================================================================
+# Compiler Tests
+# ============================================================================
+
+
+class TestCompiler:
+    """Tests for QuerySpec compilation."""
+
+    def test_compile_empty_query(self, empty_query_spec: QuerySpec):
+        """Test compiling an empty query."""
+        from app.core.config import settings
+
+        result = compile_query(empty_query_spec)
+        assert "SELECT DISTINCT" in result.sql
+        assert f"FROM {settings.table_instruments}" in result.sql
+        # Empty query has no WHERE clause
+        assert "WHERE" not in result.sql
+        assert "ORDER BY" in result.sql
+        assert "LIMIT" in result.sql
+
+    def test_compile_simple_query(self, simple_query_spec: QuerySpec):
+        """Test compiling a simple query."""
+        result = compile_query(simple_query_spec)
+        assert "SELECT DISTINCT" in result.sql
+        assert "i.name" in result.sql
+        assert "i.isin" in result.sql
+        assert "i.asset_type" in result.sql
+        assert "WHERE" in result.sql
+        # Check for parameterized query
+        assert ":p_" in result.sql or any(k.startswith("p_") for k in result.params)
+
+    def test_compile_exposure_filter(self, exposure_query_spec: QuerySpec):
+        """Test compiling exposure filter with EXISTS subquery."""
+        from app.core.config import settings
+
+        result = compile_query(exposure_query_spec)
+        assert "EXISTS" in result.sql
+        assert settings.table_exposures in result.sql
+        assert "e.exposure_type" in result.sql
+        assert "e.weight" in result.sql
+
+    def test_compile_nested_groups(self, nested_query_spec: QuerySpec):
+        """Test compiling nested AND/OR groups."""
+        result = compile_query(nested_query_spec)
+        assert "AND" in result.sql
+        assert "OR" in result.sql
+
+    def test_compile_fuzzy_similarity(self, fuzzy_query_spec: QuerySpec):
+        """Test compiling fuzzy search with % operator."""
+        result = compile_query(fuzzy_query_spec)
+        assert "%" in result.sql
+        assert "i.name" in result.sql
+
+    def test_compile_fuzzy_word_similarity(self):
+        """Test compiling fuzzy search with %> operator."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="column",
+                        column="management_company_name",
+                        operator="fuzzy",
+                        value="BlackRock",
+                    )
+                ],
+            )
+        )
+        result = compile_query(spec)
+        assert "%>" in result.sql
+        assert "i.management_company_name" in result.sql
+
+    def test_compile_contains_operator(self):
+        """Test compiling contains operator with ILIKE."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="column",
+                        column="name",
+                        operator="contains",
+                        value="technology",
+                    )
+                ],
+            )
+        )
+        result = compile_query(spec)
+        assert "ILIKE" in result.sql
+
+    def test_compile_between_operator(self):
+        """Test compiling between operator."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="column",
+                        column="total_expense_ratio",
+                        operator="between",
+                        value=[0.001, 0.02],
+                    )
+                ],
+            )
+        )
+        result = compile_query(spec)
+        assert "BETWEEN" in result.sql
+
+    def test_compile_in_operator(self):
+        """Test compiling IN operator."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="column",
+                        column="asset_type",
+                        operator="in",
+                        value=["Equity", "Fixed Income"],
+                    )
+                ],
+            )
+        )
+        result = compile_query(spec)
+        assert "IN" in result.sql
+
+    def test_compile_default_sort(self):
+        """Test that query without sort uses default sort by name."""
+        spec = QuerySpec(sort=[])  # Explicitly empty sort
+        result = compile_query(spec)
+        assert "ORDER BY" in result.sql
+        assert "i.name ASC" in result.sql
+
+    def test_compile_user_sort(self):
+        """Test that user-specified sort is used."""
+        result = compile_query(QuerySpec())  # Has default sort ytd_rate_of_return DESC
+        assert "ORDER BY" in result.sql
+        assert "i.ytd_rate_of_return DESC" in result.sql
+
+    def test_compile_generates_count_query(self):
+        """Test that count query is generated."""
+        result = compile_query(QuerySpec())
+        assert "SELECT COUNT(*)" in result.count_sql
+        assert "LIMIT" not in result.count_sql
+        assert "OFFSET" not in result.count_sql
+        assert "ORDER BY" not in result.count_sql
+
+    def test_compile_pagination(self):
+        """Test pagination in compiled query."""
+        spec = QuerySpec(page=2, page_size=50)
+        result = compile_query(spec)
+        assert "LIMIT" in result.sql
+        assert "OFFSET" in result.sql
+        # Check params include offset calculation (page 2 = offset 50)
+        offset_param = [k for k in result.params if "offset" in k]
+        assert len(offset_param) > 0
+        assert result.params[offset_param[0]] == 50
+
+    def test_compile_top10positions_fuzzy(self):
+        """Test fuzzy search on top10positions exposure."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="exposure",
+                        exposure_type="top10positions",
+                        operator="fuzzy",
+                        value="NVIDIA",
+                    )
+                ],
+            )
+        )
+        result = compile_query(spec)
+        assert "EXISTS" in result.sql
+        assert "ILIKE" in result.sql
+
+
+# ============================================================================
+# Integration Tests
+# ============================================================================
+
+
+class TestIntegration:
+    """Integration tests for the complete query builder pipeline."""
+
+    def test_complex_query(self):
+        """Test a complex real-world query."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                logical_operator="AND",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="column",
+                        column="asset_type",
+                        operator="equals",
+                        value="Equity",
+                    ),
+                    FilterCondition(
+                        id="f2",
+                        type="column",
+                        column="ytd_rate_of_return",
+                        operator="gt",
+                        value=0,
+                    ),
+                    FilterCondition(
+                        id="f3",
+                        type="column",
+                        column="total_expense_ratio",
+                        operator="lt",
+                        value=0.02,
+                    ),
+                    FilterCondition(
+                        id="f4",
+                        type="exposure",
+                        exposure_type="equitysector",
+                        exposure_subtype="Technology",
+                        operator="exists",
+                        value=None,
+                    ),
+                    FilterGroup(
+                        id="g1",
+                        logical_operator="OR",
+                        children=[
+                            FilterCondition(
+                                id="f5",
+                                type="column",
+                                column="geography",
+                                operator="equals",
+                                value="USA",
+                            ),
+                            FilterCondition(
+                                id="f6",
+                                type="column",
+                                column="geography",
+                                operator="equals",
+                                value="Global",
+                            ),
+                        ],
+                    ),
+                ],
+            ),
+            columns=["name", "isin", "asset_type", "ytd_rate_of_return", "total_expense_ratio"],
+            sort=[SortCriteria(column="ytd_rate_of_return", direction="DESC")],
+            page=1,
+            page_size=25,
+        )
+
+        result = compile_query(spec)
+
+        # Verify structure
+        assert "SELECT DISTINCT" in result.sql
+        assert "i.name" in result.sql
+        assert "FROM instruments" in result.sql
+        assert "WHERE" in result.sql
+        assert "EXISTS" in result.sql
+        assert "ORDER BY" in result.sql
+        assert "LIMIT" in result.sql
+
+        # Verify operators
+        assert "AND" in result.sql
+        assert "OR" in result.sql
+
+        # Verify params are populated
+        assert len(result.params) > 0
