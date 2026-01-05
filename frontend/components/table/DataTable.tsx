@@ -1,19 +1,19 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { ArrowUpDown, ArrowUp, ArrowDown, Star } from "lucide-react";
-import { cn, formatCurrency, formatPercent, formatTER } from "@/lib/utils";
+import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle } from "lucide-react";
+import { cn, formatPercent, formatTER } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
-import { mockFunds } from "@/data/mockFunds";
+import { useSearchQuery } from "@/lib/hooks";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Fund } from "@/types";
+import type { Instrument } from "@/types/api";
 
 interface Column {
-  key: keyof Fund | "actions";
+  key: keyof Instrument | "actions";
   label: string;
   sortable?: boolean;
   width: string;
-  render?: (value: any, fund: Fund) => React.ReactNode;
+  render?: (value: any, instrument: Instrument) => React.ReactNode;
 }
 
 const columns: Column[] = [
@@ -22,97 +22,102 @@ const columns: Column[] = [
     label: "Nombre",
     sortable: true,
     width: "w-[280px]",
-    render: (value, fund) => (
+    render: (value, instrument) => (
       <div>
         <div className="font-medium text-text-primary">{value}</div>
         <div className="text-xs text-text-muted">
-          {fund.ticker} · {fund.manager}
+          {instrument.isin} {instrument.management_company_name && `· ${instrument.management_company_name}`}
         </div>
       </div>
     ),
   },
   {
-    key: "category",
-    label: "Categoría",
+    key: "asset_type",
+    label: "Tipo",
     sortable: true,
-    width: "w-[200px]",
+    width: "w-[140px]",
     render: (value) => (
-      <span className="text-sm text-text-secondary">{value}</span>
+      <span className="text-sm text-text-secondary">{value || "-"}</span>
     ),
   },
   {
-    key: "aum",
-    label: "AUM",
-    sortable: true,
-    width: "w-[100px]",
-    render: (value) => (
-      <span className="text-sm font-medium text-text-primary tabular-nums">
-        {formatCurrency(value)}
-      </span>
-    ),
-  },
-  {
-    key: "ter",
+    key: "total_expense_ratio",
     label: "TER",
     sortable: true,
     width: "w-[80px]",
     render: (value) => (
       <span className="text-sm text-text-secondary tabular-nums">
-        {formatTER(value)}
+        {value != null ? formatTER(value) : "-"}
       </span>
     ),
   },
   {
-    key: "rating",
-    label: "Rating",
+    key: "ytd_rate_of_return",
+    label: "YTD",
+    sortable: true,
+    width: "w-[90px]",
+    render: (value) => (
+      <span
+        className={cn(
+          "text-sm font-medium tabular-nums",
+          value != null
+            ? value >= 0
+              ? "text-positive"
+              : "text-negative"
+            : "text-text-muted"
+        )}
+      >
+        {value != null ? formatPercent(value) : "-"}
+      </span>
+    ),
+  },
+  {
+    key: "rate_1y",
+    label: "1 Ano",
+    sortable: true,
+    width: "w-[90px]",
+    render: (value) => (
+      <span
+        className={cn(
+          "text-sm font-medium tabular-nums",
+          value != null
+            ? value >= 0
+              ? "text-positive"
+              : "text-negative"
+            : "text-text-muted"
+        )}
+      >
+        {value != null ? formatPercent(value) : "-"}
+      </span>
+    ),
+  },
+  {
+    key: "rate_3ya",
+    label: "3 Anos",
+    sortable: true,
+    width: "w-[90px]",
+    render: (value) => (
+      <span
+        className={cn(
+          "text-sm font-medium tabular-nums",
+          value != null
+            ? value >= 0
+              ? "text-positive"
+              : "text-negative"
+            : "text-text-muted"
+        )}
+      >
+        {value != null ? formatPercent(value) : "-"}
+      </span>
+    ),
+  },
+  {
+    key: "geography",
+    label: "Geografia",
     sortable: true,
     width: "w-[120px]",
     render: (value) => (
-      <div className="flex gap-0.5">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <Star
-            key={i}
-            className={cn(
-              "h-4 w-4",
-              i < value
-                ? "fill-rating text-rating"
-                : "fill-transparent text-border-medium"
-            )}
-          />
-        ))}
-      </div>
-    ),
-  },
-  {
-    key: "return1y",
-    label: "Rent 1Y",
-    sortable: true,
-    width: "w-[100px]",
-    render: (value) => (
-      <span
-        className={cn(
-          "text-sm font-medium tabular-nums",
-          value >= 0 ? "text-positive" : "text-negative"
-        )}
-      >
-        {formatPercent(value)}
-      </span>
-    ),
-  },
-  {
-    key: "return3y",
-    label: "Rent 3Y",
-    sortable: true,
-    width: "w-[100px]",
-    render: (value) => (
-      <span
-        className={cn(
-          "text-sm font-medium tabular-nums",
-          value >= 0 ? "text-positive" : "text-negative"
-        )}
-      >
-        {formatPercent(value)}
-      </span>
+      <span className="text-sm text-text-secondary">{value || "-"}</span>
     ),
   },
 ];
@@ -122,43 +127,8 @@ interface DataTableProps {
 }
 
 export function DataTable({ className }: DataTableProps) {
-  const { querySpec, toggleSort, isLoading, setPage } = useSearchStore();
-
-  // Sort and paginate the mock data
-  const sortedAndPaginatedData = useMemo(() => {
-    let data = [...mockFunds];
-
-    // Sort
-    if (querySpec.sort.length > 0) {
-      const { column, direction } = querySpec.sort[0];
-      data.sort((a, b) => {
-        const aVal = a[column as keyof Fund];
-        const bVal = b[column as keyof Fund];
-
-        if (typeof aVal === "number" && typeof bVal === "number") {
-          return direction === "ASC" ? aVal - bVal : bVal - aVal;
-        }
-
-        if (typeof aVal === "string" && typeof bVal === "string") {
-          return direction === "ASC"
-            ? aVal.localeCompare(bVal)
-            : bVal.localeCompare(aVal);
-        }
-
-        return 0;
-      });
-    }
-
-    // Paginate
-    const start = (querySpec.page - 1) * querySpec.pageSize;
-    const end = start + querySpec.pageSize;
-
-    return {
-      data: data.slice(start, end),
-      total: data.length,
-      totalPages: Math.ceil(data.length / querySpec.pageSize),
-    };
-  }, [querySpec.sort, querySpec.page, querySpec.pageSize]);
+  const { querySpec, toggleSort, setPage } = useSearchStore();
+  const { data, isPending, isError, error } = useSearchQuery();
 
   const getSortIcon = (columnKey: string) => {
     const sortCriteria = querySpec.sort[0];
@@ -172,15 +142,13 @@ export function DataTable({ className }: DataTableProps) {
     );
   };
 
-  if (isLoading) {
+  // Loading state
+  if (isPending) {
     return (
       <div className={cn("w-full", className)}>
-        {/* Loading Header */}
         <div className="flex justify-between items-center mb-4">
           <Skeleton className="h-5 w-40" />
         </div>
-
-        {/* Loading Table */}
         <div className="rounded-xl border border-border-light overflow-hidden">
           <table className="w-full table-fixed">
             <thead className="bg-background-sidebar">
@@ -193,7 +161,7 @@ export function DataTable({ className }: DataTableProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-border-light">
-              {Array.from({ length: 5 }).map((_, i) => (
+              {Array.from({ length: 10 }).map((_, i) => (
                 <tr key={i}>
                   {columns.map((col) => (
                     <td key={col.key} className={cn("px-4 py-4", col.width)}>
@@ -209,6 +177,34 @@ export function DataTable({ className }: DataTableProps) {
     );
   }
 
+  // Error state
+  if (isError) {
+    return (
+      <div className={cn("w-full", className)}>
+        <div className="rounded-xl border border-red-200 bg-red-50 p-8 text-center">
+          <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-red-800 mb-2">
+            Error al cargar los datos
+          </h3>
+          <p className="text-sm text-red-600">
+            {error instanceof Error ? error.message : "Error desconocido"}
+          </p>
+          <p className="text-xs text-red-500 mt-2">
+            Verifica que el backend este corriendo en http://localhost:8000
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const instruments = data?.data || [];
+  const pagination = data?.pagination || {
+    page: 1,
+    pageSize: 25,
+    totalCount: 0,
+    totalPages: 0,
+  };
+
   return (
     <div className={cn("w-full", className)}>
       {/* Results Count */}
@@ -216,12 +212,12 @@ export function DataTable({ className }: DataTableProps) {
         <p className="text-sm text-text-secondary">
           Mostrando{" "}
           <span className="font-medium text-text-primary">
-            {(querySpec.page - 1) * querySpec.pageSize + 1}-
-            {Math.min(querySpec.page * querySpec.pageSize, sortedAndPaginatedData.total)}
+            {(pagination.page - 1) * pagination.pageSize + 1}-
+            {Math.min(pagination.page * pagination.pageSize, pagination.totalCount)}
           </span>{" "}
           de{" "}
           <span className="font-medium text-text-primary">
-            {sortedAndPaginatedData.total}
+            {pagination.totalCount.toLocaleString()}
           </span>{" "}
           fondos
         </p>
@@ -240,7 +236,8 @@ export function DataTable({ className }: DataTableProps) {
                     className={cn(
                       "px-4 py-3 text-left text-xs font-semibold text-text-secondary uppercase tracking-wider",
                       column.width,
-                      column.sortable && "cursor-pointer select-none hover:text-text-primary transition-colors"
+                      column.sortable &&
+                        "cursor-pointer select-none hover:text-text-primary transition-colors"
                     )}
                     onClick={() => column.sortable && toggleSort(column.key)}
                   >
@@ -255,27 +252,41 @@ export function DataTable({ className }: DataTableProps) {
 
             {/* Table Body */}
             <tbody className="divide-y divide-border-light bg-white">
-              {sortedAndPaginatedData.data.map((fund, index) => (
-                <tr
-                  key={fund.id}
-                  className={cn(
-                    "hover:bg-background-sidebar/50 transition-colors duration-150",
-                    "animate-fade-in"
-                  )}
-                  style={{ animationDelay: `${index * 30}ms` }}
-                >
-                  {columns.map((column) => (
-                    <td
-                      key={column.key}
-                      className={cn("px-4 py-4", column.width)}
-                    >
-                      {column.render
-                        ? column.render(fund[column.key as keyof Fund], fund)
-                        : fund[column.key as keyof Fund]}
-                    </td>
-                  ))}
+              {instruments.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={columns.length}
+                    className="px-4 py-12 text-center text-text-muted"
+                  >
+                    No se encontraron fondos con los filtros actuales
+                  </td>
                 </tr>
-              ))}
+              ) : (
+                instruments.map((instrument, index) => (
+                  <tr
+                    key={instrument.id}
+                    className={cn(
+                      "hover:bg-background-sidebar/50 transition-colors duration-150",
+                      "animate-fade-in"
+                    )}
+                    style={{ animationDelay: `${index * 20}ms` }}
+                  >
+                    {columns.map((column) => (
+                      <td
+                        key={column.key}
+                        className={cn("px-4 py-4", column.width)}
+                      >
+                        {column.render
+                          ? column.render(
+                              instrument[column.key as keyof Instrument],
+                              instrument
+                            )
+                          : instrument[column.key as keyof Instrument] ?? "-"}
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -283,8 +294,8 @@ export function DataTable({ className }: DataTableProps) {
 
       {/* Pagination */}
       <Pagination
-        currentPage={querySpec.page}
-        totalPages={sortedAndPaginatedData.totalPages}
+        currentPage={pagination.page}
+        totalPages={pagination.totalPages}
         onPageChange={setPage}
       />
     </div>

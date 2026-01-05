@@ -83,3 +83,34 @@ class ExposureOptionsResponse(BaseModel):
 
 # Enable forward references
 FilterCategory.model_rebuild()
+
+
+class ColumnOption(BaseModel):
+    """A single option for a categorical column."""
+
+    value: str = Field(description="The actual value in the database")
+    label: str = Field(description="Human-readable label")
+    count: int = Field(description="Number of instruments with this value")
+
+
+class ColumnOptionsResponse(BaseModel):
+    """Response for GET /filters/column-options."""
+
+    column: str = Field(description="The column name")
+    options: list[ColumnOption]
+
+
+class TextSearchOption(BaseModel):
+    """A single option from text search results."""
+
+    value: str = Field(description="The actual value in the database")
+    label: str = Field(description="Human-readable label (same as value)")
+    count: int = Field(description="Number of instruments with this value")
+
+
+class TextSearchResponse(BaseModel):
+    """Response for GET /filters/search-text."""
+
+    column: str = Field(description="The column that was searched")
+    query: str = Field(description="The search query used")
+    options: list[TextSearchOption]

@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
-import { Search, SlidersHorizontal, Loader2 } from "lucide-react";
+import React, { useCallback, useState, useEffect } from "react";
+import { Search, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import { useSearchStore } from "@/lib/store";
+import { useSearchQuery } from "@/lib/hooks";
+
+const DEBOUNCE_MS = 300;
 
 interface SearchBarProps {
   className?: string;
@@ -12,31 +14,53 @@ interface SearchBarProps {
 
 export function SearchBar({ className }: SearchBarProps) {
   const {
-    searchQuery,
-    setSearchQuery,
-    executeSearch,
-    isLoading,
-    setAdvancedFiltersOpen,
+    quickSearchTerm,
+    setQuickSearchTerm,
+    clearQuickSearch,
   } = useSearchStore();
 
-  const [localQuery, setLocalQuery] = useState(searchQuery);
+  const { isPending } = useSearchQuery();
+
+  // Local input state for immediate UI feedback
+  const [inputValue, setInputValue] = useState(quickSearchTerm);
+
+  // Sync local state when store changes (e.g., clearQuickSearch)
+  useEffect(() => {
+    setInputValue(quickSearchTerm);
+  }, [quickSearchTerm]);
+
+  // Debounce the store update
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (inputValue !== quickSearchTerm) {
+        setQuickSearchTerm(inputValue);
+      }
+    }, DEBOUNCE_MS);
+
+    return () => clearTimeout(timer);
+  }, [inputValue, quickSearchTerm, setQuickSearchTerm]);
+
+  const handleInputChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setInputValue(e.target.value);
+    },
+    []
+  );
+
+  const handleClear = useCallback(() => {
+    setInputValue("");
+    clearQuickSearch();
+  }, [clearQuickSearch]);
 
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
-      setSearchQuery(localQuery);
-      executeSearch(localQuery);
-    },
-    [localQuery, setSearchQuery, executeSearch]
-  );
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "Enter") {
-        handleSubmit(e);
+      // Immediately trigger search on Enter
+      if (inputValue !== quickSearchTerm) {
+        setQuickSearchTerm(inputValue);
       }
     },
-    [handleSubmit]
+    [inputValue, quickSearchTerm, setQuickSearchTerm]
   );
 
   return (
@@ -53,22 +77,25 @@ export function SearchBar({ className }: SearchBarProps) {
           "group"
         )}
       >
-        {/* Search Icon */}
-        <Search
-          className={cn(
-            "h-5 w-5 text-text-muted flex-shrink-0",
-            "transition-colors duration-200",
-            "group-focus-within:text-primary"
-          )}
-        />
+        {/* Search Icon or Loading */}
+        {isPending ? (
+          <Loader2 className="h-5 w-5 text-primary flex-shrink-0 animate-spin" />
+        ) : (
+          <Search
+            className={cn(
+              "h-5 w-5 text-text-muted flex-shrink-0",
+              "transition-colors duration-200",
+              "group-focus-within:text-primary"
+            )}
+          />
+        )}
 
         {/* Input */}
         <input
           type="text"
-          value={localQuery}
-          onChange={(e) => setLocalQuery(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Pregunta sobre fondos de inversión..."
+          value={inputValue}
+          onChange={handleInputChange}
+          placeholder="Buscar por nombre, ISIN o gestora..."
           className={cn(
             "flex-1 h-full bg-transparent",
             "text-base text-text-primary placeholder:text-text-muted",
@@ -77,36 +104,20 @@ export function SearchBar({ className }: SearchBarProps) {
           )}
         />
 
-        {/* Filters Button */}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => setAdvancedFiltersOpen(true)}
-          className={cn(
-            "h-9 px-3 gap-2",
-            "border-border-medium",
-            "hover:border-primary hover:bg-primary-light hover:text-primary"
-          )}
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-          <span className="hidden sm:inline">Filtros</span>
-        </Button>
-
-        {/* Search Button */}
-        <Button
-          type="submit"
-          size="sm"
-          disabled={isLoading}
-          className="h-9 px-4 gap-2"
-        >
-          {isLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Search className="h-4 w-4" />
-          )}
-          <span className="hidden sm:inline">Buscar</span>
-        </Button>
+        {/* Clear Button (only show when there's text) */}
+        {inputValue && (
+          <button
+            type="button"
+            onClick={handleClear}
+            className={cn(
+              "h-8 w-8 flex items-center justify-center rounded-full",
+              "text-text-muted hover:text-text-primary hover:bg-background-sidebar",
+              "transition-colors duration-150"
+            )}
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
     </form>
   );

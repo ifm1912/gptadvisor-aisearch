@@ -372,13 +372,24 @@ class TestCompiler:
         spec = QuerySpec(sort=[])  # Explicitly empty sort
         result = compile_query(spec)
         assert "ORDER BY" in result.sql
-        assert "i.name ASC" in result.sql
+        assert "i.name ASC NULLS LAST" in result.sql
 
     def test_compile_user_sort(self):
         """Test that user-specified sort is used."""
         result = compile_query(QuerySpec())  # Has default sort ytd_rate_of_return DESC
         assert "ORDER BY" in result.sql
-        assert "i.ytd_rate_of_return DESC" in result.sql
+        assert "i.ytd_rate_of_return DESC NULLS LAST" in result.sql
+
+    def test_compile_sort_nulls_last(self):
+        """Test that NULLS LAST is always added to ORDER BY."""
+        spec = QuerySpec(sort=[SortCriteria(column="total_expense_ratio", direction="DESC")])
+        result = compile_query(spec)
+        assert "i.total_expense_ratio DESC NULLS LAST" in result.sql
+
+        # Also test ASC direction
+        spec_asc = QuerySpec(sort=[SortCriteria(column="name", direction="ASC")])
+        result_asc = compile_query(spec_asc)
+        assert "i.name ASC NULLS LAST" in result_asc.sql
 
     def test_compile_generates_count_query(self):
         """Test that count query is generated."""
@@ -417,7 +428,7 @@ class TestCompiler:
         )
         result = compile_query(spec)
         assert "EXISTS" in result.sql
-        assert "ILIKE" in result.sql
+        assert "%>" in result.sql
 
 
 # ============================================================================
@@ -497,7 +508,8 @@ class TestIntegration:
         # Verify structure
         assert "SELECT DISTINCT" in result.sql
         assert "i.name" in result.sql
-        assert "FROM instruments" in result.sql
+        # Table name may be "instruments" or configured via env (e.g., "gpt_commonlayer.csv_instruments_...")
+        assert "FROM" in result.sql and " i\n" in result.sql  # Check for table alias
         assert "WHERE" in result.sql
         assert "EXISTS" in result.sql
         assert "ORDER BY" in result.sql

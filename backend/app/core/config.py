@@ -1,6 +1,7 @@
 """Application configuration using pydantic-settings."""
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -29,12 +30,22 @@ class Settings(BaseSettings):
     db_pool_size: int = Field(default=5)
     db_max_overflow: int = Field(default=10)
 
+    # LLM Provider
+    llm_provider: Literal["openai", "anthropic"] = Field(
+        default="openai",
+        description="LLM provider to use: 'openai' or 'anthropic'",
+    )
+
     # OpenAI
     openai_api_key: str = Field(default="")
-    openai_model: str = Field(default="gpt-4o")
+    openai_model: str = Field(default="gpt-5-mini")
+
+    # Anthropic
+    anthropic_api_key: str = Field(default="")
+    anthropic_model: str = Field(default="claude-3-5-haiku-latest")
 
     # Agent settings
-    agent_max_iterations: int = Field(default=5)
+    agent_max_iterations: int = Field(default=10)
     agent_timeout_seconds: int = Field(default=30)
 
     # Server

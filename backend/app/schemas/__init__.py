@@ -6,12 +6,16 @@ from app.schemas.common import (
     Pagination,
 )
 from app.schemas.filters import (
+    ColumnOption,
+    ColumnOptionsResponse,
     ExposureOption,
     ExposureOptionsResponse,
     FilterCategoriesResponse,
     FilterCategory,
     FilterDefinition,
     FilterOption,
+    TextSearchOption,
+    TextSearchResponse,
 )
 from app.schemas.query import (
     ExposureType,
@@ -30,6 +34,7 @@ from app.schemas.schema import (
     TableSchema,
 )
 from app.schemas.search import (
+    QuickSearchResponse,
     SearchNLRequest,
     SearchNLResponse,
     SearchStructuredRequest,
@@ -52,17 +57,22 @@ __all__ = [
     "SortCriteria",
     "SortDirection",
     # Search
+    "QuickSearchResponse",
     "SearchNLRequest",
     "SearchNLResponse",
     "SearchStructuredRequest",
     "SearchStructuredResponse",
     # Filters
+    "ColumnOption",
+    "ColumnOptionsResponse",
     "ExposureOption",
     "ExposureOptionsResponse",
     "FilterCategoriesResponse",
     "FilterCategory",
     "FilterDefinition",
     "FilterOption",
+    "TextSearchOption",
+    "TextSearchResponse",
     # Schema
     "ColumnSchema",
     "ExposureTypeSchema",

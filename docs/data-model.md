@@ -36,47 +36,22 @@ Todas en formato decimal (0.02 = 2%).
 
 | Columna | Tipo | Descripción |
 |---------|------|-------------|
-| `redemption_fee` | numeric | Comisión de reembolso |
-| `subscription_fee` | numeric | Comisión de suscripción |
-| `custody_fee` | numeric | Comisión de custodia |
-| `management_fee` | numeric | Comisión de gestión (0 = probable error) |
-| `performance_fee` | numeric | Comisión de éxito |
-| `maximum_redemption_fee` | numeric | Comisión máxima de reembolso |
-| `maximum_subscription_fee` | numeric | Comisión máxima de suscripción |
-| `rebate` | numeric | Retrocesión al distribuidor |
-| `distribution_fee` | numeric | Comisión de distribución |
-| `maximum_prospectus_fee` | numeric | Comisión máxima según folleto |
 | `total_expense_ratio` | numeric | TER - ratio de gastos totales |
+| `management_fee` | numeric | Comisión de gestión |
+| `performance_fee` | numeric | Comisión de éxito |
 
-### 2.3 Columnas de Mínimos de Inversión
-
-| Columna | Tipo | Descripción |
-|---------|------|-------------|
-| `minimum_first_investment_amount` | numeric | Mínimo primera inversión |
-| `currency_of_the_minimum_first_investment_amount` | varchar(50) | Divisa del mínimo |
-| `minimum_number_of_first_investment_shares` | numeric | Participaciones mínimas primera inversión |
-| `minimum_successive_investments_amount` | numeric | Mínimo inversiones sucesivas |
-| `currency_of_the_minimum_successive_investments_amount` | varchar(50) | Divisa del mínimo sucesivo |
-| `minimum_number_of_successive_investments_shares` | numeric | Participaciones mínimas sucesivas |
-| `minimum_holding_amount` | varchar(50) | Mínimo a mantener |
-| `currency_of_the_minimum_holding_amount` | varchar(50) | Divisa del mínimo a mantener |
-| `minimum_number_of_shares_to_hold` | numeric | Participaciones mínimas a mantener |
-| `minimum_refund_amount` | varchar(50) | Importe mínimo de reembolso |
-| `currency_of_the_minimum_redemption_amount` | varchar(50) | Divisa del mínimo reembolso |
-| `minimum_number_of_shares_to_redeem` | varchar(50) | Participaciones mínimas a reembolsar |
-
-### 2.4 Columnas de Clasificación
+### 2.3 Columnas de Clasificación
 
 | Columna | Tipo | Valores Posibles | Notas |
 |---------|------|------------------|-------|
 | `product_type` | varchar(50) | `IF`, `EQ`, `CPC`, `DER`, `ETF`, `RVR`, `ETC`, `ETN`, `EX` | IF=Fondo, EQ=Acción, ETF=ETF |
 | `asset_type` | varchar(100) | `Alternative`, `Commodities`, `Equity`, `Fixed Income`, `Mixed`, `Monetary` | Solo para IF |
-| `class_type` | varchar(50) | `1`-`10` | **1=Retail (default)**, 3=Institucional, 8-9=Clean |
+| `class_type` | varchar(50) | `1`-`10` | 1=Retail, 3=Institucional, 8-9=Clean |
 | `management_type` | varchar(50) | `Active`, `Index/Passive` | |
-| `style` | varchar(50) | `Blend`, `Growth`, `Value` | Solo para Equity |
 | `market_capitalisation` | varchar(50) | `Large Cap`, `Mid Cap`, `Small Cap`, `Mid Cap, Small Cap` | Solo para Equity |
+| `distribution_type` | varchar(100) | Valores de categoría | Tipo de distribución (acumulación/distribución) |
 
-### 2.5 Columnas Geográficas y Sectoriales
+### 2.4 Columnas Geográficas y Sectoriales
 
 | Columna | Tipo | Valores Posibles |
 |---------|------|------------------|
@@ -84,7 +59,7 @@ Todas en formato decimal (0.02 = 2%).
 | `currency` | varchar(50) | `AUD`, `BRL`, `CAD`, `CHF`, `CLP`, `CZK`, `DKK`, `EUR`, `GBP`, `HKD`, `HUF`, `IDR`, `ILS`, `JPY`, `KRW`, `MXN`, `NOK`, `NZD`, `PHP`, `PLN`, `SEK`, `SGD`, `TRY`, `TWD`, `USD`, `ZAR` + variantes Hedged |
 | `sector_or_theme` | varchar(100) | `Biotechnology`, `Communication Services`, `Consumer Cyclical`, `Consumer Defensive`, `Consumer Goods`, `Distribution`, `Energy`, `Environment`, `Finance`, `Financial Services`, `Gold`, `Health`, `Industry`, `Infrastructure`, `Leisure, Sports`, `Luxury`, `Materials`, `Precious Metals`, `Real Estate`, `Services`, `Technology`, `Utilities` + combinaciones |
 
-### 2.6 Columnas de Renta Fija
+### 2.5 Columnas de Renta Fija
 
 | Columna | Tipo | Valores Posibles |
 |---------|------|------------------|
@@ -92,21 +67,21 @@ Todas en formato decimal (0.02 = 2%).
 | `fixed_income_type` | varchar(100) | `Aggregate` |
 | `fixed_income_credit_quality` | varchar(100) | `High Yield` |
 
-### 2.7 Columnas de Indicadores (S/N)
+### 2.6 Columnas de Indicadores
 
-Formato: `S` = True, `N` = False
+| Columna | Tipo | Descripción |
+|---------|------|-------------|
+| `risk` | numeric | Nivel de riesgo del fondo (1-7) |
+| `ucit_iic_indicator` | varchar | Indicador UCITS/IIC |
+| `nav_hedge_indicator` | varchar | ¿Tiene cobertura de divisa? |
+| `fund_of_funds_indicator` | varchar | ¿Es fondo de fondos? |
+| `complexity_indicator` | varchar | ¿Es complejo? |
+| `transferable` | varchar | ¿Es traspasable sin implicaciones fiscales? |
+| `fund_closing_status` | varchar | Estado de cierre del fondo |
+| `sustainability_article` | varchar | Artículo SFDR (6, 8, 9) |
+| `distributes_dividends` | varchar | ¿Distribuye dividendos? |
 
-| Columna | Descripción |
-|---------|-------------|
-| `institutional_fund_indicator` | ¿Es institucional? |
-| `guarantee_indicator` | ¿Tiene garantía? |
-| `ethic_fund_indicator` | ¿Es ético/ESG? |
-| `nav_hedge_indicator` | ¿Tiene cobertura de divisa? |
-| `fund_of_funds_indicator` | ¿Es fondo de fondos? |
-| `complexity_indicator` | ¿Es complejo? |
-| `transferable` | ¿Es traspasable sin implicaciones fiscales? |
-
-### 2.8 Columnas de Rendimiento
+### 2.7 Columnas de Rendimiento
 
 Todas en formato decimal (0.12 = 12%).
 
@@ -126,7 +101,7 @@ Todas en formato decimal (0.12 = 12%).
 | `rate_3ya` | Rentabilidad 3 años anualizada |
 | `rate_5ya` | Rentabilidad 5 años anualizada |
 
-### 2.9 Columnas de Riesgo
+### 2.8 Columnas de Riesgo
 
 | Columna | Tipo | Descripción |
 |---------|------|-------------|
@@ -146,44 +121,14 @@ Todas en formato decimal (0.12 = 12%).
 | `information_ratio_1y` / `information_ratio_3y` / `information_ratio_5y` | numeric | Ratio de información |
 | `correlation_1y` / `correlation_3y` / `correlation_5y` | numeric | Correlación con benchmark |
 
-### 2.10 Columnas Operativas
-
-| Columna | Tipo | Descripción |
-|---------|------|-------------|
-| `nav_periodicity` | varchar(50) | Periodicidad del NAV |
-| `nav_frequency` | varchar(50) | `D` = diario, `M` = mensual |
-| `nav_posting_frequency` | varchar(50) | Frecuencia de publicación NAV (días) |
-| `cutoff_time` | numeric | Hora límite de órdenes (formato hhmm, ej: 1200) |
-| `subscription_settlement_period` | numeric | Días liquidación suscripción |
-| `redemption_settlement_period` | numeric | Días liquidación reembolso |
-| `minimum_holding_term` | varchar(50) | Período mínimo de tenencia |
-
-### 2.11 Columnas Especiales
+### 2.9 Columnas Especiales
 
 | Columna | Tipo | Descripción | Búsqueda |
 |---------|------|-------------|----------|
 | `management_company_name` | text | Nombre de la gestora | **FUZZY** (`%>` word_similarity) |
 | `fund_group_code` | varchar(50) | Código que agrupa todas las clases de un fondo | equals |
-| `focus_list` | text | Listas de fondos destacados (separadas por coma) | **FUZZY** + priorizar "Favoritos Andbank" |
-| `benchmark` | text | Solo ETFs: índice de referencia | contains |
-| `proprietary_product` | varchar(50) | ¿Es producto propio? | |
-
-### 2.12 Columnas de Precio
-
-| Columna | Tipo | Descripción |
-|---------|------|-------------|
-| `price` | numeric | Último precio/NAV |
-| `price_currency` | varchar(50) | Divisa del precio |
-| `price_date` | varchar(50) | Fecha del precio (yyyy-mm-dd) |
-
-### 2.13 Columnas de Equity (product_type = 'EQ')
-
-| Columna | Tipo | Descripción |
-|---------|------|-------------|
-| `market_code` | varchar(50) | Código del mercado (MAB, NYSE, NASDAQ, etc.) |
-| `equity_trade_currency` | varchar(50) | Divisa de negociación |
-| `equity_face_value_currency` | varchar(50) | Divisa nominal |
-| `equity_issuer_description` | text | Descripción del emisor (**FUZZY** `%>`) |
+| `focus_list` | text | Listas de fondos destacados (separadas por coma) | **FUZZY** (`%>` word_similarity) |
+| `market_code` | varchar(50) | Código del mercado | equals |
 
 ---
 
@@ -238,18 +183,13 @@ UY, UZ, Utilities, VGB, VNM, ZA, ZAF, ZAR, ZM, ZWE
 
 ---
 
-## 4. Reglas de Negocio Críticas
+## 4. Reglas de Negocio
 
-### 4.1 Filtro por Defecto: class_type = 1 (Retail)
-
-```sql
--- SIEMPRE aplicar por defecto, excepto si el usuario pide explícitamente otros
-WHERE class_type = '1'
-```
+### 4.1 Valores de class_type
 
 | class_type | Nombre | Descripción |
 |------------|--------|-------------|
-| 1 | Retail | Clase para clientes minoristas **(DEFAULT)** |
+| 1 | Retail | Clase para clientes minoristas |
 | 2 | Private | Banca privada |
 | 3 | Institutional | Clientes institucionales |
 | 4 | Single | Fondos sin distinción de clases |
@@ -258,28 +198,14 @@ WHERE class_type = '1'
 | 8, 9 | Clean | Gestión discrecional / asesoramiento independiente |
 | 10 | Clean/Institutional | Gestión discrecional + institucional |
 
-### 4.2 Priorización de Focus List
-
-```sql
--- Siempre priorizar "Favoritos Andbank"
-ORDER BY
-  CASE WHEN focus_list ILIKE '%Favoritos Andbank%' THEN 0 ELSE 1 END,
-  -- otros criterios de ordenación
-```
-
-Focus lists disponibles:
-- `Favoritos Andbank` **(prioridad máxima)**
-- `Retail acumulación - EUR junio 25`
-
-### 4.3 Búsquedas Fuzzy (pg_trgm)
+### 4.2 Búsquedas Fuzzy (pg_trgm)
 
 | Campo | Operador | Ejemplo |
 |-------|----------|---------|
 | `name` | `%` (similarity) | `WHERE name % 'Fidlity'` |
 | `management_company_name` | `%>` (word_similarity) | `WHERE management_company_name %> 'Blckrock'` |
 | `focus_list` | `%>` (word_similarity) | `WHERE focus_list %> 'Favortos'` |
-| `equity_issuer_description` | `%>` (word_similarity) | Solo para product_type = 'EQ' |
-| `exposures.exposure_subtype` | `ILIKE` | Solo para `exposure_type = 'top10positions'` |
+| `exposures.exposure_subtype` | `%>` (word_similarity) | Solo para `exposure_type = 'top10positions'` |
 
 **Configuración requerida:**
 ```sql
@@ -287,7 +213,7 @@ Focus lists disponibles:
 SET pg_trgm.word_similarity_threshold = 0.3;
 ```
 
-### 4.4 Formato de Valores
+### 4.3 Formato de Valores
 
 | Tipo | Formato en BD | Ejemplo | Mostrar como |
 |------|---------------|---------|--------------|
@@ -301,17 +227,14 @@ SET pg_trgm.word_similarity_threshold = 0.3;
 
 ## 5. Queries Comunes
 
-### 5.1 Búsqueda básica de fondos retail
+### 5.1 Búsqueda básica de fondos
 
 ```sql
 SELECT id, name, isin, asset_type, ytd_rate_of_return, total_expense_ratio
 FROM instruments
 WHERE product_type = 'IF'
-  AND class_type = '1'
   AND name % 'technology growth'
-ORDER BY
-  CASE WHEN focus_list ILIKE '%Favoritos Andbank%' THEN 0 ELSE 1 END,
-  similarity(name, 'technology growth') DESC
+ORDER BY similarity(name, 'technology growth') DESC
 LIMIT 25;
 ```
 
@@ -322,7 +245,6 @@ SELECT DISTINCT i.id, i.name, i.isin, e.weight
 FROM instruments i
 JOIN exposures e ON e.instrument_id = i.id
 WHERE i.product_type = 'IF'
-  AND i.class_type = '1'
   AND e.exposure_type = 'countries'
   AND e.exposure_subtype = 'USA'
   AND e.weight > 0.20
@@ -336,7 +258,6 @@ SELECT DISTINCT i.id, i.name, i.ytd_rate_of_return
 FROM instruments i
 JOIN exposures e ON e.instrument_id = i.id
 WHERE i.product_type = 'IF'
-  AND i.class_type = '1'
   AND e.exposure_type = 'equitysector'
   AND e.exposure_subtype = 'Technology'
   AND i.ytd_rate_of_return > 0
@@ -350,7 +271,6 @@ SELECT DISTINCT i.id, i.name, e.exposure_subtype, e.weight
 FROM instruments i
 JOIN exposures e ON e.instrument_id = i.id
 WHERE i.product_type = 'IF'
-  AND i.class_type = '1'
   AND e.exposure_type = 'top10positions'
   AND e.exposure_subtype ILIKE '%nvidia%'
 ORDER BY e.weight DESC;

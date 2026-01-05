@@ -3,7 +3,7 @@
 from fastapi import APIRouter, status
 
 from app.schemas import SchemaResponse
-from app.services import schema_service
+from app.services.schema_service import schema_service
 
 router = APIRouter()
 

@@ -1,31 +1,40 @@
-"""Search endpoints - natural language and structured search."""
+"""Search endpoints - natural language, structured, and quick text search."""
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.schemas import (
+    QuickSearchResponse,
     SearchNLRequest,
     SearchNLResponse,
     SearchStructuredRequest,
     SearchStructuredResponse,
 )
-from app.services import search_service
+from app.services.search_service import search_service
 
 router = APIRouter()
+
+
+# Note: AsyncSession and get_db are used by both /nl and /structured endpoints
 
 
 @router.post(
     "/nl",
     response_model=SearchNLResponse,
     status_code=status.HTTP_200_OK,
-    summary="Natural language search",
+    summary="Natural language to QuerySpec",
     description="""
-    Search for instruments using natural language.
+    Translate a natural language query into a structured QuerySpec.
 
     Uses an AI agent (LangGraph) to interpret the query and generate
-    a structured QuerySpec. Returns results with AI explanation and
-    follow-up suggestions.
+    a structured QuerySpec. The agent tests the QuerySpec against the
+    database and refines it iteratively until it answers the user's question.
+
+    Returns the QuerySpec with AI explanation and follow-up suggestions.
+
+    **Important**: This endpoint does NOT return search results.
+    Call `/search/structured` with the returned QuerySpec to get results.
 
     **Rate limited**: Max 10 requests/minute per IP.
     """,
@@ -35,19 +44,20 @@ async def search_natural_language(
     db: AsyncSession = Depends(get_db),
 ) -> SearchNLResponse:
     """
-    Execute a natural language search.
+    Generate a QuerySpec from natural language.
 
     The AI agent will:
-    1. Interpret the query
-    2. Generate appropriate filters
-    3. Execute the search
-    4. Provide explanation and suggestions
+    1. Use the schema embedded in its system prompt
+    2. Generate an initial QuerySpec
+    3. Test it with execute_query() to see real results
+    4. Refine the QuerySpec if results don't answer the question
+    5. Return the final validated QuerySpec
+
+    The frontend should then call /search/structured with the QuerySpec.
     """
     return await search_service.search_nl(
-        db=db,
         query=request.query,
-        page=request.page,
-        page_size=request.page_size,
+        db=db,
     )
 
 
@@ -75,4 +85,55 @@ async def search_structured(
     return await search_service.search_structured(
         db=db,
         query_spec=request.query_spec,
+    )
+
+
+@router.get(
+    "/quick",
+    response_model=QuickSearchResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Quick text search",
+    description="""
+    Search instruments by name, ISIN, or management company.
+
+    This is a simple text search endpoint for the search bar.
+    It searches across multiple fields using a combination of:
+    - **ISIN**: Prefix match (case-insensitive)
+    - **Name**: Fuzzy similarity search (tolerates typos)
+    - **Management Company**: Word similarity search
+
+    Results are ordered by relevance:
+    1. Exact ISIN matches first
+    2. Then by name similarity score
+    3. Then alphabetically
+
+    **Parameters:**
+    - `q`: Search term (2-100 characters)
+    - `page`: Page number (default: 1)
+    - `page_size`: Results per page (default: 25, max: 100)
+    """,
+)
+async def quick_search(
+    q: str = Query(
+        ...,
+        min_length=2,
+        max_length=100,
+        description="Search term (minimum 2 characters)",
+        examples=["Fidelity", "ES0138", "BlackRock"],
+    ),
+    page: int = Query(1, ge=1, description="Page number"),
+    page_size: int = Query(25, ge=1, le=100, description="Results per page"),
+    db: AsyncSession = Depends(get_db),
+) -> QuickSearchResponse:
+    """
+    Quick text search for the search bar.
+
+    Searches across name, ISIN, and management company using
+    a combination of exact matching (ISIN) and fuzzy search (name, company).
+    """
+    return await search_service.quick_search(
+        db=db,
+        term=q,
+        page=page,
+        page_size=page_size,
     )

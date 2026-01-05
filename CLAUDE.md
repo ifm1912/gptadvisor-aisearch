@@ -1,132 +1,296 @@
 # Claude Code - GPTAdvisor AI Search
 
-## Proyecto
+## Project Overview
 
-Sistema de búsqueda de fondos de inversión con lenguaje natural. Un agente ReAct (LangGraph) interpreta consultas del usuario, genera filtros estructurados (QuerySpec), y ejecuta búsquedas sobre PostgreSQL con ~50,000 fondos.
+Investment fund search system with natural language queries. A ReAct agent (LangGraph) interprets user queries, generates structured filters (QuerySpec), and executes searches on PostgreSQL with ~50,000 funds.
 
-## Documentación Principal
+**Monorepo**: `/backend` (Python/FastAPI) + `/frontend` (Next.js)
 
-Antes de cualquier trabajo, revisar estos documentos en orden:
+---
 
-1. **`docs/plan.md`** - Plan de implementación, tech stack, iteraciones
-2. **`docs/data-model.md`** - Modelo de datos (tablas instruments y exposures)
-3. **`docs/api-contracts.md`** - Contratos de API, schemas, endpoints
-
-## Estructura del Proyecto
-
-```
-gptadvisor-aisearch/
-├── docs/                    # Documentación
-│   ├── plan.md              # Plan maestro
-│   ├── data-model.md        # Modelo de datos
-│   └── api-contracts.md     # Contratos API
-├── backend/                 # Python/FastAPI
-│   ├── app/
-│   │   ├── main.py
-│   │   ├── core/            # Config, DB, exceptions
-│   │   ├── schemas/         # Pydantic models
-│   │   ├── services/        # Business logic
-│   │   ├── query_builder/   # QuerySpec → SQL
-│   │   ├── agent/           # LangGraph (pendiente)
-│   │   └── api/v1/          # Endpoints
-│   └── tests/
-└── frontend/                # Next.js (existente)
-```
-
-## Flujo de Trabajo
-
-### Al iniciar sesión:
-
-1. Leer `docs/plan.md` sección "Progress Tracking" para ver estado actual
-2. Identificar la siguiente iteración pendiente
-3. Crear todo list con las tareas de esa iteración
-4. Implementar paso a paso, ejecutando tests frecuentemente
-
-### Durante el desarrollo:
-
-1. **Usar TodoWrite** para trackear progreso de cada tarea
-2. **Ejecutar tests** después de cada cambio significativo:
-   ```bash
-   cd backend && python -m pytest tests/ -v
-   ```
-3. **Marcar tareas completadas** inmediatamente al terminar
-4. **Actualizar plan.md** al completar cada iteración
-
-### Al completar una iteración:
-
-1. Verificar que todos los tests pasen
-2. Actualizar checkbox en `docs/plan.md` sección "Progress Tracking"
-3. Informar al usuario del progreso y siguiente paso
-
-## Iteraciones del Plan
-
-| Iteración | Descripción | Estado |
-|-----------|-------------|--------|
-| 1 | Backend Foundation | ✅ Completado |
-| 2 | Query Builder | ✅ Completado |
-| 3 | API Endpoints | ✅ Completado |
-| 4 | Agent LangGraph | ⏳ Siguiente |
-| 5 | Search NL | ⏳ Pendiente |
-| 6 | Frontend Integration | ⏳ Pendiente |
-
-## Patrones de Código
-
-### Query Builder
-- `operators.py` - Definición de operadores SQL y tipos de columnas
-- `validators.py` - Validación de QuerySpec
-- `compiler.py` - Compilación QuerySpec → SQL parametrizado
-
-### Fuzzy Search (pg_trgm)
-- `%` (similarity) → columna `name`
-- `%>` (word_similarity) → `management_company_name`, `focus_list`, `equity_issuer_description`
-- `ILIKE` → `top10positions` en exposures
-
-### Filtros de Exposición
-Usan subqueries EXISTS:
-```sql
-EXISTS (SELECT 1 FROM exposures e
-        WHERE e.instrument_id = i.id
-        AND e.exposure_type = :type)
-```
-
-## Comandos Útiles
+## Quick Start
 
 ```bash
 # Backend
 cd backend
-python -m pytest tests/ -v              # Ejecutar todos los tests
-python -m pytest tests/test_api.py -v   # Solo tests de API
-python -m uvicorn app.main:app --reload # Iniciar servidor
+.\.venv\Scripts\Activate.ps1
+.\.venv\Scripts\python -m uvicorn app.main:app --reload
 
 # Frontend
 cd frontend
 npm run dev
 ```
 
-## Decisiones Técnicas
+---
 
-1. **Sin filtros por defecto** - El usuario controla todos los filtros
-2. **Sin priorización automática** - No hay ordenación forzada por "Favoritos Andbank"
-3. **Queries parametrizadas** - Seguridad contra SQL injection
-4. **Validación en Pydantic** - Los tipos de exposición se validan en el schema
+## Documentation
 
-## Tests
+| Document | Description |
+|----------|-------------|
+| [`docs/shared/architecture.md`](docs/shared/architecture.md) | System architecture overview |
+| [`docs/shared/query-spec.md`](docs/shared/query-spec.md) | QuerySpec reference (central data structure) |
+| [`docs/backend/architecture.md`](docs/backend/architecture.md) | Backend structure and patterns |
+| [`docs/backend/query-builder.md`](docs/backend/query-builder.md) | QuerySpec → SQL compilation |
+| [`docs/backend/agent.md`](docs/backend/agent.md) | LangGraph agent guide |
+| [`docs/frontend/architecture.md`](docs/frontend/architecture.md) | Frontend structure and state |
+| [`docs/frontend/components.md`](docs/frontend/components.md) | Component reference |
+| [`docs/data-model.md`](docs/data-model.md) | Database schema (instruments, exposures) |
+| [`docs/api-contracts.md`](docs/api-contracts.md) | API endpoints and contracts |
+| [`docs/plan.md`](docs/plan.md) | Implementation plan and progress |
 
-- **48 tests** actualmente pasando
-- `tests/test_query_builder.py` - 35 tests unitarios del compiler
-- `tests/test_api.py` - 13 tests de integración de endpoints
+---
 
-## Próximos Pasos (Iteration 4: Agent LangGraph)
+## Tech Stack
 
-Según `docs/plan.md`:
-1. Definir AgentState en `agent/state.py`
-2. Implementar tools: `get_schema`, `execute_query`, `generate_response`
-3. Construir grafo ReAct en `agent/graph.py`
-4. System prompts en `agent/prompts.py`
+### Backend
+- **Python 3.13** + FastAPI (async)
+- **LangGraph** for AI agent (ReAct pattern)
+- **SQLAlchemy 2.0** (async) + asyncpg
+- **Pydantic v2** for validation
 
-## Notas Importantes
+### Frontend
+- **Next.js 14** (App Router)
+- **TypeScript** + **Zustand** (state)
+- **TanStack Query** (server state)
+- **shadcn/ui** + Tailwind CSS
 
-- El frontend ya existe y usa Next.js + Zustand + shadcn/ui
-- La BD es PostgreSQL con extensión pg_trgm para búsqueda fuzzy
-- Credenciales en `.env` (ver `.env.example`)
-- El endpoint `/search/nl` actualmente devuelve mock hasta implementar el agente
+### Database
+- **PostgreSQL** with **pg_trgm** (fuzzy search)
+
+---
+
+## Project Structure
+
+```
+gptadvisor-aisearch/
+├── backend/
+│   └── app/
+│       ├── main.py              # FastAPI app
+│       ├── core/                # Config, DB, exceptions
+│       ├── schemas/             # Pydantic models
+│       ├── services/            # Business logic
+│       ├── query_builder/       # QuerySpec → SQL
+│       ├── agent/               # LangGraph AI agent
+│       │   ├── graph.py         # ReAct agent
+│       │   ├── prompts/         # System prompt
+│       │   └── tools/           # execute_query tool
+│       └── api/v1/endpoints/    # HTTP routes
+│
+└── frontend/
+    ├── app/                     # Next.js pages
+    ├── components/
+    │   ├── ui/                  # shadcn/ui
+    │   ├── search/              # SearchBar, Filters
+    │   ├── table/               # DataTable
+    │   └── filters/             # QueryBuilder
+    ├── lib/
+    │   ├── store.ts             # Zustand (QuerySpec state)
+    │   ├── api.ts               # API client
+    │   └── hooks/               # TanStack Query hooks
+    └── types/                   # TypeScript interfaces
+```
+
+---
+
+## Core Concepts
+
+### QuerySpec
+Central data structure for all searches. See [`docs/shared/query-spec.md`](docs/shared/query-spec.md).
+
+```typescript
+interface QuerySpec {
+  base: "instruments";
+  filters: FilterGroup;      // Tree of AND/OR conditions
+  columns: string[];
+  sort: SortCriteria[];
+  page: number;
+  pageSize: number;
+}
+```
+
+### Filter Types
+
+1. **Column Filter**: Direct table column filtering
+   ```json
+   {"type": "column", "column": "asset_type", "operator": "equals", "value": "Equity"}
+   ```
+
+2. **Exposure Filter**: Fund holdings/exposures via subquery
+   ```json
+   {"type": "exposure", "exposureType": "equitysector", "exposureSubtype": "Technology", "operator": "exists"}
+   ```
+
+### Fuzzy Search (pg_trgm)
+- `%` (similarity) → `name` column
+- `%>` (word_similarity) → `management_company_name`, `focus_list`
+- `ILIKE` → `top10positions` in exposures
+
+---
+
+## API Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/v1/search/nl` | POST | Natural language → QuerySpec (AI) |
+| `/api/v1/search/structured` | POST | QuerySpec → Results |
+| `/api/v1/search/quick` | GET | Quick text search |
+| `/api/v1/filters/categories` | GET | Filter definitions |
+| `/api/v1/filters/exposure-options` | GET | Exposure subtypes |
+| `/api/v1/schema` | GET | Full schema for agent |
+
+---
+
+## Development Commands
+
+### Backend
+
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+
+# Run server
+.\.venv\Scripts\python -m uvicorn app.main:app --reload
+
+# Run tests
+.\.venv\Scripts\python -m pytest tests/ -v
+
+# Install dependencies
+.\.venv\Scripts\pip install -e ".[dev]"
+```
+
+### Frontend
+
+```bash
+cd frontend
+npm run dev      # Start dev server
+npm run build    # Production build
+npm run lint     # ESLint
+```
+
+---
+
+## LLM Configuration
+
+```env
+# Provider selection
+LLM_PROVIDER=anthropic  # or "openai"
+
+# OpenAI
+OPENAI_API_KEY=sk-...
+OPENAI_MODEL=gpt-4o
+
+# Anthropic
+ANTHROPIC_API_KEY=sk-ant-...
+ANTHROPIC_MODEL=claude-3-5-haiku-latest
+```
+
+---
+
+## Key Files
+
+### Backend
+- `app/main.py` - FastAPI app, exception handlers
+- `app/core/config.py` - Settings (pydantic-settings)
+- `app/schemas/query.py` - QuerySpec, FilterCondition, FilterGroup
+- `app/query_builder/compiler.py` - SQL generation
+- `app/agent/graph.py` - LangGraph ReAct agent
+- `app/agent/prompts/system.md` - Agent system prompt
+
+### Frontend
+- `lib/store.ts` - Zustand state (QuerySpec management)
+- `lib/api.ts` - Backend API client
+- `lib/hooks/useSearchQuery.ts` - TanStack Query hooks
+- `components/search/SearchBar.tsx` - Quick search
+- `components/table/DataTable.tsx` - Results display
+- `components/filters/query-builder/` - Advanced filters
+
+---
+
+## Technical Decisions
+
+1. **QuerySpec as single source of truth** - Same structure for UI, API, and AI
+2. **Parameterized SQL only** - Security against injection
+3. **Exposure filters use EXISTS subqueries** - Performance on large dataset
+4. **LLM provider configurable** - OpenAI or Anthropic via env vars
+5. **No default filters** - User controls all filtering
+6. **Agent tests queries** - execute_query tool validates before returning
+
+---
+
+## Testing
+
+- **48 tests** currently passing
+- `tests/test_query_builder.py` - 35 unit tests (SQL compilation)
+- `tests/test_api.py` - 13 integration tests (endpoints)
+
+```bash
+cd backend
+.\.venv\Scripts\python -m pytest tests/ -v --tb=short
+```
+
+---
+
+## Progress Status
+
+| Iteration | Description | Status |
+|-----------|-------------|--------|
+| 1 | Backend Foundation | ✅ Done |
+| 2 | Query Builder | ✅ Done |
+| 3 | API Endpoints | ✅ Done |
+| 4 | Agent LangGraph | ✅ Done |
+| 5 | Search NL Testing | ⏳ Pending (needs LLM testing) |
+| 6 | Frontend Integration | ✅ Done |
+
+---
+
+## Common Tasks
+
+### Add a new column filter
+1. Add to `COLUMN_TYPES` in `backend/app/query_builder/operators.py`
+2. Add to filter categories in `frontend/components/filters/filter-config.ts`
+
+### Add a new exposure type
+1. Add to `ExposureType` literal in `backend/app/schemas/query.py`
+2. Add to `VALID_EXPOSURE_TYPES` in `backend/app/query_builder/operators.py`
+3. Update agent prompt in `backend/app/agent/prompts/system.md`
+
+### Modify agent behavior
+Edit `backend/app/agent/prompts/system.md` - contains full schema and examples
+
+---
+
+## Debugging
+
+### Backend logs
+```python
+import logging
+logging.getLogger("app").setLevel(logging.DEBUG)
+```
+
+### Frontend state
+```javascript
+// In browser console
+window.__ZUSTAND_DEVTOOLS__ // If devtools enabled
+```
+
+### SQL generated
+Check backend logs for compiled SQL and parameters.
+
+---
+
+## Environment Variables
+
+### Backend (.env)
+```env
+DATABASE_URL=postgresql+asyncpg://user:pass@host:5432/db
+LLM_PROVIDER=anthropic
+ANTHROPIC_API_KEY=sk-ant-...
+OPENAI_API_KEY=sk-...
+LOG_LEVEL=INFO
+DEBUG=false
+```
+
+### Frontend (.env.local)
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+```

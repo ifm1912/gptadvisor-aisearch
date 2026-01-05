@@ -7,22 +7,45 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSearchStore } from "@/lib/store";
 import { isFilterGroup } from "@/lib/utils";
+import { getAllFilters } from "@/components/filters/filter-config";
+import { generateFilterDisplayLabel } from "@/components/filters/filter-types";
 import type { FilterCondition, FilterGroup } from "@/types";
 
 interface ActiveFiltersProps {
   className?: string;
 }
 
+// ID prefix for search text filters (managed by SearchBar, not shown here)
+const SEARCH_TEXT_GROUP_ID = "search_text_group";
+
+// Cache filter definitions
+const ALL_FILTERS = getAllFilters();
+
+/**
+ * Get the display label for a filter condition
+ * Always regenerates using the centralized function to ensure consistency
+ */
+function getFilterLabel(filter: FilterCondition): string {
+  // Always generate label using centralized function for consistency
+  return generateFilterDisplayLabel(filter, ALL_FILTERS);
+}
+
 export function ActiveFilters({ className }: ActiveFiltersProps) {
   const { querySpec, removeFilter, clearAllFilters } = useSearchStore();
 
   // Flatten all filter conditions from the filter tree
+  // Excludes the search text group and its children (those are shown in the search bar)
   const getAllConditions = (
     group: FilterGroup
   ): FilterCondition[] => {
     const conditions: FilterCondition[] = [];
 
     for (const child of group.children) {
+      // Skip any item that belongs to the search text group
+      if (child.id?.startsWith(SEARCH_TEXT_GROUP_ID)) {
+        continue;
+      }
+
       if (isFilterGroup(child)) {
         conditions.push(...getAllConditions(child as FilterGroup));
       } else {
@@ -52,7 +75,7 @@ export function ActiveFilters({ className }: ActiveFiltersProps) {
             variant="filter"
             className="animate-scale-in pr-1"
           >
-            <span>{filter.displayLabel}</span>
+            <span>{getFilterLabel(filter)}</span>
             <button
               onClick={() => removeFilter(filter.id)}
               className={cn(

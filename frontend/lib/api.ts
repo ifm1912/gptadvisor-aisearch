@@ -1,0 +1,228 @@
+/**
+ * API Client - Service layer for backend communication
+ */
+
+import type { QuerySpec, FilterCondition, FilterGroup } from "@/types";
+import type {
+  SearchStructuredResponse,
+  SearchNLResponse,
+  QuickSearchResponse,
+  FilterCategoriesResponse,
+  ExposureOptionsResponse,
+  ColumnOptionsResponse,
+  TextSearchResponse,
+  SchemaResponse,
+} from "@/types/api";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+
+// Columns that require numeric values in the backend
+const NUMERIC_COLUMNS = new Set([
+  "risk",
+  "id",
+  "sharpe_ratio_1y", "sharpe_ratio_3y", "sharpe_ratio_5y",
+  "alpha_1y", "alpha_3y", "alpha_5y",
+  "beta_1y", "beta_3y", "beta_5y",
+  "r_squared_1y", "r_squared_3y", "r_squared_5y",
+  "information_ratio_1y", "information_ratio_3y", "information_ratio_5y",
+  "correlation_1y", "correlation_3y", "correlation_5y",
+]);
+
+/**
+ * Convert string values to numbers for numeric columns
+ */
+function coerceNumericValue(value: unknown, column: string): unknown {
+  if (!NUMERIC_COLUMNS.has(column)) return value;
+
+  if (typeof value === "string") {
+    const num = value.includes(".") ? parseFloat(value) : parseInt(value, 10);
+    return isNaN(num) ? value : num;
+  }
+  if (Array.isArray(value)) {
+    return value.map(v => coerceNumericValue(v, column));
+  }
+  return value;
+}
+
+/**
+ * Transform QuerySpec to ensure correct types before sending to backend
+ */
+function transformQuerySpec(querySpec: QuerySpec): QuerySpec {
+  const transformChildren = (
+    children: (FilterCondition | FilterGroup)[]
+  ): (FilterCondition | FilterGroup)[] => {
+    return children.map((child) => {
+      // It's a filter condition (has column property)
+      if ("column" in child && "value" in child && child.column) {
+        return {
+          ...child,
+          value: coerceNumericValue(child.value, child.column),
+        } as FilterCondition;
+      }
+      // It's a filter group (has children property)
+      if ("children" in child && Array.isArray(child.children)) {
+        return {
+          ...child,
+          children: transformChildren(child.children),
+        } as FilterGroup;
+      }
+      return child;
+    });
+  };
+
+  return {
+    ...querySpec,
+    filters: {
+      ...querySpec.filters,
+      children: transformChildren(querySpec.filters.children),
+    },
+  };
+}
+
+class APIError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string
+  ) {
+    super(message);
+    this.name = "APIError";
+  }
+}
+
+async function handleResponse<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new APIError(
+      response.status,
+      errorData.error?.code || "UNKNOWN_ERROR",
+      errorData.error?.message || `HTTP error ${response.status}`
+    );
+  }
+  return response.json();
+}
+
+/**
+ * API client with typed methods for each endpoint
+ */
+export const api = {
+  /**
+   * Execute a structured search with QuerySpec
+   * POST /search/structured
+   */
+  async searchStructured(querySpec: QuerySpec): Promise<SearchStructuredResponse> {
+    const transformed = transformQuerySpec(querySpec);
+    const response = await fetch(`${API_BASE}/search/structured`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ querySpec: transformed }),
+    });
+    return handleResponse<SearchStructuredResponse>(response);
+  },
+
+  /**
+   * Natural language search (uses AI agent)
+   * POST /search/nl
+   */
+  async searchNL(query: string): Promise<SearchNLResponse> {
+    const response = await fetch(`${API_BASE}/search/nl`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query }),
+    });
+    return handleResponse<SearchNLResponse>(response);
+  },
+
+  /**
+   * Quick text search by name, ISIN, or management company
+   * GET /search/quick
+   */
+  async quickSearch(
+    term: string,
+    page = 1,
+    pageSize = 25
+  ): Promise<QuickSearchResponse> {
+    const params = new URLSearchParams({
+      q: term,
+      page: page.toString(),
+      page_size: pageSize.toString(),
+    });
+    const response = await fetch(`${API_BASE}/search/quick?${params}`);
+    return handleResponse<QuickSearchResponse>(response);
+  },
+
+  /**
+   * Get filter categories for the UI
+   * GET /filters/categories
+   */
+  async getFilterCategories(): Promise<FilterCategoriesResponse> {
+    const response = await fetch(`${API_BASE}/filters/categories`);
+    return handleResponse<FilterCategoriesResponse>(response);
+  },
+
+  /**
+   * Get exposure options for a specific type
+   * GET /filters/exposure-options?type={type}
+   */
+  async getExposureOptions(type: string): Promise<ExposureOptionsResponse> {
+    const response = await fetch(`${API_BASE}/filters/exposure-options?type=${encodeURIComponent(type)}`);
+    return handleResponse<ExposureOptionsResponse>(response);
+  },
+
+  /**
+   * Get column options for a categorical column
+   * GET /filters/column-options?column={column}
+   */
+  async getColumnOptions(column: string): Promise<ColumnOptionsResponse> {
+    const response = await fetch(`${API_BASE}/filters/column-options?column=${encodeURIComponent(column)}`);
+    return handleResponse<ColumnOptionsResponse>(response);
+  },
+
+  /**
+   * Get database schema (for agent)
+   * GET /schema
+   */
+  async getSchema(): Promise<SchemaResponse> {
+    const response = await fetch(`${API_BASE}/schema`);
+    return handleResponse<SchemaResponse>(response);
+  },
+
+  /**
+   * Search text column values for autocomplete
+   * GET /filters/search-text?column={column}&q={query}&limit={limit}
+   */
+  async searchTextColumn(
+    column: string,
+    query: string,
+    limit: number = 20
+  ): Promise<TextSearchResponse> {
+    if (query.length < 1) {
+      return { column, query, options: [] };
+    }
+    const params = new URLSearchParams({
+      column,
+      q: query,
+      limit: limit.toString(),
+    });
+    const response = await fetch(`${API_BASE}/filters/search-text?${params}`);
+    return handleResponse<TextSearchResponse>(response);
+  },
+
+  /**
+   * Get text column options (no filter, alphabetically sorted)
+   * GET /filters/text-options?column={column}&limit={limit}
+   */
+  async getTextColumnOptions(
+    column: string,
+    limit: number = 100
+  ): Promise<ColumnOptionsResponse> {
+    const params = new URLSearchParams({
+      column,
+      limit: limit.toString(),
+    });
+    const response = await fetch(`${API_BASE}/filters/text-options?${params}`);
+    return handleResponse<ColumnOptionsResponse>(response);
+  },
+};
+
+export { APIError };

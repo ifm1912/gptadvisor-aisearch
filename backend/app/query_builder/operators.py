@@ -141,38 +141,18 @@ COLUMN_TYPES: dict[str, DataType] = {
     "ticker": DataType.TEXT,
     "isin": DataType.TEXT,
     "name": DataType.TEXT,
+    "market_code": DataType.TEXT,
     # Fees (percent format: 0.02 = 2%)
-    "redemption_fee": DataType.PERCENT,
-    "subscription_fee": DataType.PERCENT,
-    "custody_fee": DataType.PERCENT,
+    "total_expense_ratio": DataType.PERCENT,
     "management_fee": DataType.PERCENT,
     "performance_fee": DataType.PERCENT,
-    "maximum_redemption_fee": DataType.PERCENT,
-    "maximum_subscription_fee": DataType.PERCENT,
-    "rebate": DataType.PERCENT,
-    "distribution_fee": DataType.PERCENT,
-    "maximum_prospectus_fee": DataType.PERCENT,
-    "total_expense_ratio": DataType.PERCENT,
-    # Minimums
-    "minimum_first_investment_amount": DataType.NUMBER,
-    "currency_of_the_minimum_first_investment_amount": DataType.TEXT,
-    "minimum_number_of_first_investment_shares": DataType.NUMBER,
-    "minimum_successive_investments_amount": DataType.NUMBER,
-    "currency_of_the_minimum_successive_investments_amount": DataType.TEXT,
-    "minimum_number_of_successive_investments_shares": DataType.NUMBER,
-    "minimum_holding_amount": DataType.TEXT,
-    "currency_of_the_minimum_holding_amount": DataType.TEXT,
-    "minimum_number_of_shares_to_hold": DataType.NUMBER,
-    "minimum_refund_amount": DataType.TEXT,
-    "currency_of_the_minimum_redemption_amount": DataType.TEXT,
-    "minimum_number_of_shares_to_redeem": DataType.TEXT,
     # Classification
     "product_type": DataType.CATEGORY,
     "asset_type": DataType.CATEGORY,
     "class_type": DataType.CATEGORY,
     "management_type": DataType.CATEGORY,
-    "style": DataType.CATEGORY,
     "market_capitalisation": DataType.CATEGORY,
+    "distribution_type": DataType.CATEGORY,
     # Geographic & Sector
     "geography": DataType.CATEGORY,
     "currency": DataType.CATEGORY,
@@ -181,14 +161,16 @@ COLUMN_TYPES: dict[str, DataType] = {
     "fixed_income_term": DataType.CATEGORY,
     "fixed_income_type": DataType.CATEGORY,
     "fixed_income_credit_quality": DataType.CATEGORY,
-    # Indicators (S/N)
-    "institutional_fund_indicator": DataType.BOOLEAN,
-    "guarantee_indicator": DataType.BOOLEAN,
-    "ethic_fund_indicator": DataType.BOOLEAN,
+    # Indicators
+    "risk": DataType.NUMBER,
+    "ucit_iic_indicator": DataType.BOOLEAN,
     "nav_hedge_indicator": DataType.BOOLEAN,
     "fund_of_funds_indicator": DataType.BOOLEAN,
     "complexity_indicator": DataType.BOOLEAN,
     "transferable": DataType.BOOLEAN,
+    "fund_closing_status": DataType.TEXT,
+    "sustainability_article": DataType.CATEGORY,
+    "distributes_dividends": DataType.BOOLEAN,
     # Performance (percent format: 0.12 = 12%)
     "performance_2019": DataType.PERCENT,
     "performance_2020": DataType.PERCENT,
@@ -203,7 +185,7 @@ COLUMN_TYPES: dict[str, DataType] = {
     "rate_1y": DataType.PERCENT,
     "rate_3ya": DataType.PERCENT,
     "rate_5ya": DataType.PERCENT,
-    # Risk
+    # Risk metrics
     "drawdown_1y": DataType.PERCENT,
     "drawdown_3y": DataType.PERCENT,
     "drawdown_5y": DataType.PERCENT,
@@ -231,29 +213,10 @@ COLUMN_TYPES: dict[str, DataType] = {
     "correlation_1y": DataType.NUMBER,
     "correlation_3y": DataType.NUMBER,
     "correlation_5y": DataType.NUMBER,
-    # Operational
-    "nav_periodicity": DataType.TEXT,
-    "nav_frequency": DataType.CATEGORY,
-    "nav_posting_frequency": DataType.TEXT,
-    "cutoff_time": DataType.NUMBER,
-    "subscription_settlement_period": DataType.NUMBER,
-    "redemption_settlement_period": DataType.NUMBER,
-    "minimum_holding_term": DataType.TEXT,
     # Special
     "management_company_name": DataType.TEXT,
     "fund_group_code": DataType.TEXT,
     "focus_list": DataType.TEXT,
-    "benchmark": DataType.TEXT,
-    "proprietary_product": DataType.TEXT,
-    # Price
-    "price": DataType.NUMBER,
-    "price_currency": DataType.TEXT,
-    "price_date": DataType.DATE,
-    # Equity specific
-    "market_code": DataType.TEXT,
-    "equity_trade_currency": DataType.TEXT,
-    "equity_face_value_currency": DataType.TEXT,
-    "equity_issuer_description": DataType.TEXT,
 }
 
 
@@ -270,7 +233,6 @@ FUZZY_SIMILARITY_COLUMNS: frozenset[str] = frozenset({
 FUZZY_WORD_SIMILARITY_COLUMNS: frozenset[str] = frozenset({
     "management_company_name",
     "focus_list",
-    "equity_issuer_description",
 })
 
 # Combined set of all fuzzy columns

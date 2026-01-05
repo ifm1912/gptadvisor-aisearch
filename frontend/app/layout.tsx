@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { QueryProvider } from "@/lib/providers/QueryProvider";
 
 export const metadata: Metadata = {
   title: "GPTadvisor - AI Search",
@@ -17,7 +18,7 @@ export default function RootLayout({
   return (
     <html lang="es">
       <body className="min-h-screen bg-background-app antialiased">
-        {children}
+        <QueryProvider>{children}</QueryProvider>
       </body>
     </html>
   );

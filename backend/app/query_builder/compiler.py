@@ -319,10 +319,10 @@ class QueryCompiler:
                 subquery_conditions.append(f"e.exposure_subtype = {subtype_param}")
 
         elif operator == "fuzzy" and exposure_type == "top10positions":
-            # Fuzzy search on top10positions using ILIKE
+            # Fuzzy search on top10positions using word_similarity
             if value:
-                fuzzy_param = self._add_param(f"%{value}%", "fuzzy")
-                subquery_conditions.append(f"e.exposure_subtype ILIKE {fuzzy_param}")
+                fuzzy_param = self._add_param(value, "fuzzy")
+                subquery_conditions.append(f"e.exposure_subtype %> {fuzzy_param}")
 
         elif exposure_field == "weight":
             # Weight comparisons
@@ -373,13 +373,13 @@ class QueryCompiler:
         """Build ORDER BY clause from user sorting criteria."""
         order_parts: list[str] = []
 
-        # Add user-specified sorting
+        # Add user-specified sorting with NULLS LAST to ensure NULLs appear at the end
         for sort in query_spec.sort:
-            order_parts.append(f"i.{sort.column} {sort.direction}")
+            order_parts.append(f"i.{sort.column} {sort.direction} NULLS LAST")
 
         # Add default sort by name if no user sort
         if not query_spec.sort:
-            order_parts.append("i.name ASC")
+            order_parts.append("i.name ASC NULLS LAST")
 
         return f"ORDER BY {', '.join(order_parts)}"
 

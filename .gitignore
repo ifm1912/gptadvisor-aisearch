@@ -87,7 +87,7 @@ Thumbs.db
 *.temp
 .cache/
 .temp/
-
+*.venv/
 # Claude artifacts
 .claude/*
 

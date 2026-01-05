@@ -14,6 +14,7 @@
 | `POST /api/v1/search/structured` | POST | Búsqueda con QuerySpec | No | No |
 | `GET /api/v1/filters/categories` | GET | Categorías de filtros para UI | No | No |
 | `GET /api/v1/filters/exposure-options` | GET | Opciones de exposición | No | No |
+| `GET /api/v1/filters/column-options` | GET | Opciones de columna categórica | No | No |
 | `GET /api/v1/schema` | GET | Schema para el agente | No | No |
 
 ### Endpoints adicionales (no versionados)
@@ -132,7 +133,7 @@ type Operator =
 
 **Notas:**
 - `is_empty` / `is_not_empty`: Válidos para **todos los tipos**. No requieren `value`.
-- `fuzzy`: Solo para columnas configuradas con búsqueda fuzzy (`name`, `management_company_name`, `focus_list`, `equity_issuer_description`).
+- `fuzzy`: Solo para columnas configuradas con búsqueda fuzzy (`name`, `management_company_name`, `focus_list`).
 - `exists`: Solo para filtros de tipo `exposure`.
 
 ### 2.4 Pagination
@@ -164,26 +165,25 @@ interface ErrorResponse {
 
 ### 3.1 POST /api/v1/search/nl
 
-Búsqueda en lenguaje natural. Usa el agente LangGraph para interpretar la consulta.
+Traduce una consulta en lenguaje natural a un QuerySpec estructurado.
 
-**Rate Limit:** Sí (TBD: X requests/minuto por IP)
+**Importante:** Este endpoint NO devuelve resultados. Solo genera el QuerySpec.
+El frontend debe llamar a `/search/structured` con el QuerySpec para obtener los datos.
+
+**Rate Limit:** Sí (10 requests/minuto por IP)
 
 #### Request
 
 ```typescript
 interface SearchNLRequest {
   query: string;                          // Consulta en lenguaje natural
-  page?: number;                          // Página (default: 1)
-  pageSize?: number;                      // Items por página (default: 25, max: 100)
 }
 ```
 
 **Ejemplo:**
 ```json
 {
-  "query": "fondos de renta variable con exposición a tecnología y rentabilidad positiva",
-  "page": 1,
-  "pageSize": 25
+  "query": "fondos de renta variable con exposición a tecnología y rentabilidad positiva"
 }
 ```
 
@@ -191,45 +191,15 @@ interface SearchNLRequest {
 
 ```typescript
 interface SearchNLResponse {
-  data: InstrumentRow[];                  // Resultados
   querySpec: QuerySpec;                   // QuerySpec generado
-  pagination: Pagination;
   aiMessage: string;                      // Mensaje explicativo
   followUps: string[];                    // Sugerencias de follow-up
-}
-
-interface InstrumentRow {
-  id: number;
-  name: string;
-  isin: string;
-  [key: string]: any;                     // Columnas dinámicas según querySpec.columns
-  exposures?: ExposureSummary[];          // Si se solicitan exposiciones
-}
-
-interface ExposureSummary {
-  type: ExposureType;
-  subtype: string;
-  weight: number;                         // 0-1 (0.45 = 45%)
 }
 ```
 
 **Ejemplo:**
 ```json
 {
-  "data": [
-    {
-      "id": 12345,
-      "name": "Fidelity Global Technology Fund",
-      "isin": "LU0099574567",
-      "asset_type": "Equity",
-      "ytd_rate_of_return": 0.124,
-      "total_expense_ratio": 0.0189,
-      "exposures": [
-        { "type": "countries", "subtype": "USA", "weight": 0.65 },
-        { "type": "equitysector", "subtype": "Technology", "weight": 0.85 }
-      ]
-    }
-  ],
   "querySpec": {
     "base": "instruments",
     "filters": {
@@ -241,16 +211,14 @@ interface ExposureSummary {
           "type": "column",
           "column": "asset_type",
           "operator": "equals",
-          "value": "Equity",
-          "displayLabel": "Tipo: Renta Variable"
+          "value": "Equity"
         },
         {
           "id": "f2",
           "type": "exposure",
           "exposureType": "equitysector",
           "exposureSubtype": "Technology",
-          "operator": "exists",
-          "displayLabel": "Exposición: Tecnología"
+          "operator": "exists"
         },
         {
           "id": "f3",
@@ -267,17 +235,11 @@ interface ExposureSummary {
     "page": 1,
     "pageSize": 25
   },
-  "pagination": {
-    "page": 1,
-    "pageSize": 25,
-    "totalCount": 147,
-    "totalPages": 6
-  },
-  "aiMessage": "He encontrado 147 fondos de renta variable con exposición al sector tecnología y rentabilidad positiva en lo que va de año. Los resultados están ordenados por rentabilidad YTD.",
+  "aiMessage": "Buscando fondos de renta variable con exposicion al sector tecnologia y rentabilidad positiva. Los resultados estaran ordenados por rentabilidad YTD.",
   "followUps": [
-    "¿Quieres ver solo los fondos con TER menor al 1%?",
-    "¿Te interesa filtrar por fondos de la lista Favoritos Andbank?",
-    "¿Prefieres ver solo fondos con exposición a USA superior al 50%?"
+    "Quieres ver solo los fondos con TER menor al 1%?",
+    "Te interesa filtrar por fondos de la lista Favoritos Andbank?",
+    "Prefieres ver solo fondos con exposicion a USA superior al 50%?"
   ]
 }
 ```
@@ -465,9 +427,9 @@ interface FilterOption {
           "operators": ["equals", "gt", "gte", "lt", "lte", "between"]
         },
         {
-          "id": "subscription_fee",
-          "label": "Comisión de suscripción",
-          "column": "subscription_fee",
+          "id": "performance_fee",
+          "label": "Comisión de éxito",
+          "column": "performance_fee",
           "dataType": "percent",
           "operators": ["equals", "gt", "gte", "lt", "lte", "between"]
         }
@@ -641,18 +603,6 @@ interface FilterOption {
           ]
         },
         {
-          "id": "style",
-          "label": "Estilo",
-          "column": "style",
-          "dataType": "category",
-          "operators": ["equals", "in"],
-          "options": [
-            { "value": "Growth", "label": "Crecimiento" },
-            { "value": "Value", "label": "Valor" },
-            { "value": "Blend", "label": "Mixto" }
-          ]
-        },
-        {
           "id": "focus_list",
           "label": "Lista destacada",
           "column": "focus_list",
@@ -778,7 +728,55 @@ interface ExposureOption {
 
 ---
 
-### 3.5 GET /api/v1/schema
+### 3.5 GET /api/v1/filters/column-options
+
+Opciones únicas disponibles para una columna categórica. Carga dinámica desde la BD.
+
+#### Query Parameters
+
+| Param | Tipo | Requerido | Descripción |
+|-------|------|-----------|-------------|
+| `column` | string | Sí | Nombre de la columna categórica |
+
+#### Response (200 OK)
+
+```typescript
+interface ColumnOptionsResponse {
+  column: string;
+  options: ColumnOption[];
+}
+
+interface ColumnOption {
+  value: string;                          // Valor en la BD
+  label: string;                          // Etiqueta legible
+  count: number;                          // Instrumentos con este valor
+}
+```
+
+**Ejemplo: GET /api/v1/filters/column-options?column=asset_type**
+```json
+{
+  "column": "asset_type",
+  "options": [
+    { "value": "Equity", "label": "Equity", "count": 18234 },
+    { "value": "Fixed Income", "label": "Fixed Income", "count": 15432 },
+    { "value": "Mixed", "label": "Mixed", "count": 8123 },
+    { "value": "Monetary", "label": "Monetary", "count": 3456 },
+    { "value": "Alternative", "label": "Alternative", "count": 2890 },
+    { "value": "Commodities", "label": "Commodities", "count": 1234 }
+  ]
+}
+```
+
+#### Errors
+
+| Code | HTTP | Descripción |
+|------|------|-------------|
+| `INVALID_COLUMN` | 400 | Columna no existe o no es categórica |
+
+---
+
+### 3.6 GET /api/v1/schema
 
 Schema completo de la BD para el agente LangGraph.
 
@@ -788,7 +786,6 @@ Schema completo de la BD para el agente LangGraph.
 interface SchemaResponse {
   tables: TableSchema[];
   exposureTypes: ExposureTypeSchema[];
-  defaultFilters: FilterCondition[];      // Filtros por defecto (class_type=1)
   businessRules: BusinessRule[];
 }
 
@@ -901,34 +898,16 @@ interface BusinessRule {
       "useFuzzy": true
     }
   ],
-  "defaultFilters": [
-    {
-      "id": "default_retail",
-      "type": "column",
-      "column": "class_type",
-      "operator": "equals",
-      "value": "1",
-      "displayLabel": "Solo fondos retail"
-    },
-    {
-      "id": "default_if",
-      "type": "column",
-      "column": "product_type",
-      "operator": "equals",
-      "value": "IF",
-      "displayLabel": "Solo fondos de inversión"
-    }
-  ],
   "businessRules": [
-    {
-      "id": "prioritize_favoritos",
-      "description": "Priorizar fondos de la lista 'Favoritos Andbank' en los resultados",
-      "sql": "ORDER BY CASE WHEN focus_list ILIKE '%Favoritos Andbank%' THEN 0 ELSE 1 END"
-    },
     {
       "id": "fuzzy_name",
       "description": "Usar búsqueda fuzzy (%) para el campo name",
       "sql": "WHERE name % 'search_term'"
+    },
+    {
+      "id": "fuzzy_word_similarity",
+      "description": "Usar word_similarity (%>) para management_company_name y focus_list",
+      "sql": "WHERE management_company_name %> 'search_term'"
     }
   ]
 }

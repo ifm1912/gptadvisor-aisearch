@@ -1,22 +1,82 @@
 import { create } from "zustand";
 import { generateId } from "./utils";
 import type {
-  Fund,
   QuerySpec,
   FilterGroup,
   FilterCondition,
   SortCriteria,
-  QuickFilter,
 } from "@/types";
+
+// Special ID for the search text filter group
+const SEARCH_TEXT_GROUP_ID = "search_text_group";
+
+/**
+ * Creates a filter group for text search across name, ISIN, and management company.
+ * This group uses OR logic to match any of the three columns.
+ */
+function createSearchTextGroup(term: string): FilterGroup {
+  return {
+    id: SEARCH_TEXT_GROUP_ID,
+    logicalOperator: "OR",
+    children: [
+      {
+        id: `${SEARCH_TEXT_GROUP_ID}_name`,
+        type: "column",
+        column: "name",
+        operator: "fuzzy",
+        value: term,
+      },
+      {
+        id: `${SEARCH_TEXT_GROUP_ID}_isin`,
+        type: "column",
+        column: "isin",
+        operator: "contains",
+        value: term,
+      },
+      {
+        id: `${SEARCH_TEXT_GROUP_ID}_mgmt`,
+        type: "column",
+        column: "management_company_name",
+        operator: "fuzzy",
+        value: term,
+      },
+    ],
+  };
+}
+
+/**
+ * Removes the search text group from filter children
+ */
+function removeSearchTextGroup(children: (FilterCondition | FilterGroup)[]): (FilterCondition | FilterGroup)[] {
+  return children.filter((child) => {
+    if ("id" in child && child.id === SEARCH_TEXT_GROUP_ID) return false;
+    return true;
+  });
+}
+
+/**
+ * Updates or adds the search text group in filter children
+ */
+function updateSearchTextGroup(
+  children: (FilterCondition | FilterGroup)[],
+  term: string
+): (FilterCondition | FilterGroup)[] {
+  // Remove existing search group first
+  const filtered = removeSearchTextGroup(children);
+
+  // Add new search group if term is valid
+  if (term.trim().length >= 2) {
+    return [createSearchTextGroup(term.trim()), ...filtered];
+  }
+
+  return filtered;
+}
 
 interface SearchState {
   // Query State
   querySpec: QuerySpec;
-  searchQuery: string;
-
-  // Data
-  funds: Fund[];
-  totalCount: number;
+  searchQuery: string; // Legacy - for NL search (hidden for now)
+  quickSearchTerm: string; // Active quick search term
 
   // UI State
   isLoading: boolean;
@@ -27,13 +87,10 @@ interface SearchState {
   aiMessage: string | null;
   followUps: string[];
 
-  // Quick Filters
-  activeQuickFilters: string[];
-
   // Actions
   setSearchQuery: (query: string) => void;
-  executeSearch: (query?: string) => void;
-  setFunds: (funds: Fund[]) => void;
+  setQuickSearchTerm: (term: string) => void;
+  clearQuickSearch: () => void;
   setLoading: (loading: boolean) => void;
   toggleSidebar: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
@@ -45,7 +102,6 @@ interface SearchState {
   removeFilter: (filterId: string) => void;
   clearAllFilters: () => void;
   updateFilters: (filters: FilterGroup) => void;
-  toggleQuickFilter: (filterId: string) => void;
 
   // Sort Actions
   setSort: (sort: SortCriteria[]) => void;
@@ -55,72 +111,81 @@ interface SearchState {
   setPage: (page: number) => void;
   setPageSize: (pageSize: number) => void;
 
+  // Column Actions
+  setColumns: (columns: string[]) => void;
+
   // AI Actions
   setAIMessage: (message: string | null) => void;
   setFollowUps: (followUps: string[]) => void;
+
+  // QuerySpec Actions
+  setQuerySpec: (querySpec: QuerySpec) => void;
 }
 
+// Default columns for instruments
+const DEFAULT_COLUMNS = [
+  "name",
+  "isin",
+  "management_company_name",
+  "asset_type",
+  "total_expense_ratio",
+  "ytd_rate_of_return",
+  "rate_1y",
+  "rate_3ya",
+];
+
 const initialQuerySpec: QuerySpec = {
-  base: "funds",
+  base: "instruments",
   filters: {
     id: "root",
     logicalOperator: "AND",
     children: [],
   },
-  columns: [
-    "name",
-    "category",
-    "aum",
-    "ter",
-    "rating",
-    "return1y",
-    "return3y",
-  ],
-  sort: [{ column: "aum", direction: "DESC" }],
+  columns: DEFAULT_COLUMNS,
+  sort: [{ column: "ytd_rate_of_return", direction: "DESC" }],
   page: 1,
-  pageSize: 10,
+  pageSize: 20,
 };
 
 export const useSearchStore = create<SearchState>((set, get) => ({
   // Initial State
   querySpec: initialQuerySpec,
   searchQuery: "",
-  funds: [],
-  totalCount: 0,
+  quickSearchTerm: "",
   isLoading: false,
   sidebarCollapsed: false,
   advancedFiltersOpen: false,
   aiMessage: null,
   followUps: [],
-  activeQuickFilters: [],
 
   // Basic Actions
   setSearchQuery: (query) => set({ searchQuery: query }),
 
-  executeSearch: (query) => {
-    const searchQuery = query ?? get().searchQuery;
-    set({ isLoading: true, searchQuery });
+  setQuickSearchTerm: (term) =>
+    set((state) => ({
+      quickSearchTerm: term,
+      querySpec: {
+        ...state.querySpec,
+        filters: {
+          ...state.querySpec.filters,
+          children: updateSearchTextGroup(state.querySpec.filters.children, term),
+        },
+        page: 1, // Reset to first page on search change
+      },
+    })),
 
-    // Simulate API call
-    setTimeout(() => {
-      set({
-        isLoading: false,
-        aiMessage: searchQuery
-          ? `He encontrado fondos que coinciden con "${searchQuery}". Los resultados están ordenados por patrimonio gestionado.`
-          : null,
-        followUps: searchQuery
-          ? [
-              "¿Quieres ver solo fondos con TER < 0.5%?",
-              "¿Filtrar por rating de 5 estrellas?",
-              "¿Mostrar solo fondos de Europa?",
-            ]
-          : [],
-      });
-    }, 800);
-  },
-
-  setFunds: (funds) =>
-    set({ funds, totalCount: funds.length }),
+  clearQuickSearch: () =>
+    set((state) => ({
+      quickSearchTerm: "",
+      querySpec: {
+        ...state.querySpec,
+        filters: {
+          ...state.querySpec.filters,
+          children: removeSearchTextGroup(state.querySpec.filters.children),
+        },
+        page: 1,
+      },
+    })),
 
   setLoading: (loading) => set({ isLoading: loading }),
 
@@ -174,18 +239,24 @@ export const useSearchStore = create<SearchState>((set, get) => ({
     }),
 
   clearAllFilters: () =>
-    set((state) => ({
-      querySpec: {
-        ...state.querySpec,
-        filters: {
-          id: "root",
-          logicalOperator: "AND",
-          children: [],
+    set((state) => {
+      // Preserve the search text group if it exists
+      const searchGroup = state.querySpec.filters.children.find(
+        (child) => "id" in child && child.id === SEARCH_TEXT_GROUP_ID
+      );
+
+      return {
+        querySpec: {
+          ...state.querySpec,
+          filters: {
+            id: "root",
+            logicalOperator: "AND",
+            children: searchGroup ? [searchGroup] : [],
+          },
+          page: 1,
         },
-        page: 1,
-      },
-      activeQuickFilters: [],
-    })),
+      };
+    }),
 
   updateFilters: (filters) =>
     set((state) => ({
@@ -195,16 +266,6 @@ export const useSearchStore = create<SearchState>((set, get) => ({
         page: 1,
       },
     })),
-
-  toggleQuickFilter: (filterId) =>
-    set((state) => {
-      const isActive = state.activeQuickFilters.includes(filterId);
-      return {
-        activeQuickFilters: isActive
-          ? state.activeQuickFilters.filter((id) => id !== filterId)
-          : [...state.activeQuickFilters, filterId],
-      };
-    }),
 
   // Sort Actions
   setSort: (sort) =>
@@ -252,99 +313,19 @@ export const useSearchStore = create<SearchState>((set, get) => ({
       },
     })),
 
+  // Column Actions
+  setColumns: (columns) =>
+    set((state) => ({
+      querySpec: {
+        ...state.querySpec,
+        columns,
+      },
+    })),
+
   // AI Actions
   setAIMessage: (message) => set({ aiMessage: message }),
   setFollowUps: (followUps) => set({ followUps }),
-}));
 
-// Quick Filters Data
-export const quickFilters: QuickFilter[] = [
-  {
-    id: "equity",
-    label: "Equity",
-    category: "type",
-    filterCondition: {
-      type: "column",
-      column: "category",
-      operator: "contains",
-      value: "Blend",
-    },
-  },
-  {
-    id: "fixed-income",
-    label: "Fixed Income",
-    category: "type",
-    filterCondition: {
-      type: "column",
-      column: "category",
-      operator: "contains",
-      value: "Bond",
-    },
-  },
-  {
-    id: "alternative",
-    label: "Alternative",
-    category: "type",
-    filterCondition: {
-      type: "column",
-      column: "category",
-      operator: "contains",
-      value: "Alternative",
-    },
-  },
-  {
-    id: "us",
-    label: "US",
-    category: "region",
-    filterCondition: {
-      type: "column",
-      column: "region",
-      operator: "equals",
-      value: "US",
-    },
-  },
-  {
-    id: "europe",
-    label: "Europe",
-    category: "region",
-    filterCondition: {
-      type: "column",
-      column: "region",
-      operator: "equals",
-      value: "Europe",
-    },
-  },
-  {
-    id: "global",
-    label: "Global",
-    category: "region",
-    filterCondition: {
-      type: "column",
-      column: "region",
-      operator: "equals",
-      value: "Global",
-    },
-  },
-  {
-    id: "esg",
-    label: "ESG",
-    category: "other",
-    filterCondition: {
-      type: "column",
-      column: "name",
-      operator: "contains",
-      value: "ESG",
-    },
-  },
-  {
-    id: "rating-4plus",
-    label: "4★+",
-    category: "rating",
-    filterCondition: {
-      type: "column",
-      column: "rating",
-      operator: "gte",
-      value: 4,
-    },
-  },
-];
+  // QuerySpec Actions
+  setQuerySpec: (querySpec) => set({ querySpec }),
+}));

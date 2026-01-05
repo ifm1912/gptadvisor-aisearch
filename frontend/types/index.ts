@@ -46,7 +46,7 @@ export interface FilterCondition {
   exposureField?: "subtype" | "weight";
   operator: FilterOperator;
   value: any;
-  displayLabel: string;
+  displayLabel?: string; // Optional - used for UI display only
 }
 
 export interface FilterGroup {

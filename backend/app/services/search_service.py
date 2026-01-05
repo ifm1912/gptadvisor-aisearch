@@ -1,14 +1,21 @@
 """Search service - business logic for search operations."""
 
 import logging
-from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import DatabaseError
+from app.agent import run_search_agent
+from app.core.config import settings
+from app.core.exceptions import AgentError, DatabaseError
 from app.query_builder import compile_query
-from app.schemas import Pagination, QuerySpec, SearchNLResponse, SearchStructuredResponse
+from app.schemas import (
+    Pagination,
+    QuerySpec,
+    QuickSearchResponse,
+    SearchNLResponse,
+    SearchStructuredResponse,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -77,47 +84,168 @@ class SearchService:
 
     async def search_nl(
         self,
-        db: AsyncSession,
         query: str,
-        page: int = 1,
-        page_size: int = 25,
+        db: AsyncSession,
     ) -> SearchNLResponse:
         """
-        Execute a natural language search.
+        Generate a QuerySpec from a natural language query.
 
         This method:
         1. Passes query to the LangGraph agent
-        2. Agent generates QuerySpec
-        3. Executes the query
-        4. Returns results with AI message and follow-ups
+        2. Agent uses schema embedded in system prompt
+        3. Agent generates QuerySpec and tests it with execute_query()
+        4. Agent iterates to refine the QuerySpec if needed
+        5. Returns QuerySpec with AI message and follow-ups
+
+        Note: Does NOT return the search results. The frontend should call
+        /search/structured with the returned QuerySpec to get results.
+
+        Args:
+            query: Natural language query
+            db: Database session for the agent's execute_query tool
+
+        Returns:
+            SearchNLResponse with QuerySpec, AI message, and suggestions
+        """
+        try:
+            logger.info(f"Processing NL query: {query}")
+
+            # Run the agent to generate QuerySpec (agent can test queries using db)
+            agent_response = await run_search_agent(query, db)
+
+            logger.info(f"Agent generated QuerySpec: {agent_response.query_spec}")
+
+            return SearchNLResponse(
+                query_spec=agent_response.query_spec,
+                ai_message=agent_response.ai_message,
+                follow_ups=agent_response.follow_ups,
+            )
+
+        except Exception as e:
+            logger.error(f"Agent error: {e}")
+            raise AgentError(
+                message="Error processing natural language query",
+                details={"error": str(e), "query": query},
+            )
+
+    async def quick_search(
+        self,
+        db: AsyncSession,
+        term: str,
+        page: int = 1,
+        page_size: int = 25,
+    ) -> QuickSearchResponse:
+        """
+        Quick text search across name, ISIN, and management company.
+
+        Search strategy:
+        - ISIN: Case-insensitive prefix match (ILIKE 'term%')
+        - Name: Fuzzy similarity search (pg_trgm %)
+        - Management company: Word similarity search (pg_trgm %>)
+
+        Results are ordered by:
+        1. Exact ISIN prefix matches first
+        2. Then by name similarity score
+        3. Then alphabetically by name
 
         Args:
             db: Database session
-            query: Natural language query
-            page: Page number
-            page_size: Results per page
+            term: Search term (minimum 2 characters)
+            page: Page number (1-based)
+            page_size: Results per page (max 100)
 
         Returns:
-            SearchNLResponse with results, AI message, and suggestions
+            QuickSearchResponse with results and pagination
         """
-        # TODO: Implement with LangGraph agent in Iteration 4
-        # For now, return mock response indicating NL search is not yet implemented
-        mock_query_spec = QuerySpec(page=page, page_size=page_size)
+        try:
+            logger.debug(f"Quick search: term='{term}', page={page}, page_size={page_size}")
 
-        return SearchNLResponse(
-            data=[],
-            query_spec=mock_query_spec,
-            pagination=Pagination.create(
-                page=page,
-                page_size=page_size,
-                total_count=0,
-            ),
-            ai_message=f'La búsqueda por lenguaje natural aún no está implementada. Query: "{query}"',
-            follow_ups=[
-                "Usa la búsqueda estructurada mientras tanto",
-                "La funcionalidad de IA estará disponible pronto",
-            ],
-        )
+            # Calculate offset
+            offset = (page - 1) * page_size
+
+            # Build the search query with OR conditions
+            # Using parameterized queries for safety
+            # Use settings.table_instruments to support different schemas
+            # Note: ORDER BY expressions must be in SELECT when using DISTINCT
+            search_sql = f"""
+                SELECT DISTINCT
+                    i.id,
+                    i.name,
+                    i.isin,
+                    i.management_company_name,
+                    i.asset_type,
+                    i.total_expense_ratio,
+                    i.ytd_rate_of_return,
+                    i.rate_1y,
+                    i.rate_3ya,
+                    i.geography,
+                    -- Computed columns for ordering (required by DISTINCT)
+                    CASE WHEN LOWER(i.isin) LIKE LOWER(:term_prefix) THEN 0 ELSE 1 END AS isin_match_rank,
+                    similarity(i.name, :term) AS name_similarity
+                FROM {settings.table_instruments} i
+                WHERE
+                    -- ISIN: prefix match (case-insensitive)
+                    LOWER(i.isin) LIKE LOWER(:term_prefix)
+                    OR
+                    -- Name: fuzzy similarity (pg_trgm)
+                    i.name % :term
+                    OR
+                    -- Management company: word similarity (pg_trgm)
+                    i.management_company_name %> :term
+                ORDER BY
+                    isin_match_rank,
+                    name_similarity DESC,
+                    i.name ASC
+                LIMIT :limit OFFSET :offset
+            """
+
+            # Count query for pagination
+            count_sql = f"""
+                SELECT COUNT(DISTINCT i.id)
+                FROM {settings.table_instruments} i
+                WHERE
+                    LOWER(i.isin) LIKE LOWER(:term_prefix)
+                    OR i.name % :term
+                    OR i.management_company_name %> :term
+            """
+
+            # Params with term_prefix for ISIN LIKE
+            params = {
+                "term": term,
+                "term_prefix": f"{term}%",
+                "limit": page_size,
+                "offset": offset,
+            }
+
+            # Execute count query
+            count_result = await db.execute(text(count_sql), params)
+            total_count = count_result.scalar() or 0
+
+            # Execute search query
+            result = await db.execute(text(search_sql), params)
+            rows = result.mappings().all()
+
+            # Convert to list of dicts
+            data = [dict(row) for row in rows]
+
+            logger.debug(f"Quick search found {total_count} results, returning {len(data)}")
+
+            return QuickSearchResponse(
+                data=data,
+                pagination=Pagination.create(
+                    page=page,
+                    page_size=page_size,
+                    total_count=total_count,
+                ),
+                search_term=term,
+            )
+
+        except Exception as e:
+            logger.error(f"Quick search error: {e}")
+            raise DatabaseError(
+                message="Error executing quick search",
+                details={"error": str(e), "term": term},
+            )
 
 
 # Singleton instance
