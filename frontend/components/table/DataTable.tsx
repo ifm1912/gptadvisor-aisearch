@@ -2,7 +2,7 @@
 
 import React, { useMemo } from "react";
 import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle } from "lucide-react";
-import { cn, formatPercent, formatTER } from "@/lib/utils";
+import { cn, formatPercent, formatTER, formatProductType, formatAssetType } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
 import { useSearchQuery, useRecentlyViewed } from "@/lib/hooks";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -37,7 +37,7 @@ const columns: Column[] = [
     sortable: true,
     width: "w-[130px]",
     render: (value) => (
-      <span className="text-sm text-text-secondary">{value || "-"}</span>
+      <span className="text-sm text-text-secondary">{formatProductType(value)}</span>
     ),
   },
   {
@@ -46,7 +46,7 @@ const columns: Column[] = [
     sortable: true,
     width: "w-[130px]",
     render: (value) => (
-      <span className="text-sm text-text-secondary">{value || "-"}</span>
+      <span className="text-sm text-text-secondary">{formatAssetType(value)}</span>
     ),
   },
   {
@@ -91,7 +91,7 @@ const columns: Column[] = [
   },
   {
     key: "rate_1y",
-    label: "1 Ano",
+    label: "1 Año",
     sortable: true,
     width: "w-[90px]",
     render: (value) => (
@@ -111,7 +111,7 @@ const columns: Column[] = [
   },
   {
     key: "rate_3ya",
-    label: "3 Anos",
+    label: "3 Años",
     sortable: true,
     width: "w-[90px]",
     render: (value) => (

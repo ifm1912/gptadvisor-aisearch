@@ -166,9 +166,9 @@ export const FILTER_CATEGORIES: FilterCategoryConfig[] = [
         dataType: "category",
         operators: [...CATEGORY_OPS],
         options: [
-          { value: "IF", label: "Fondo de Inversion" },
+          { value: "IF", label: "Fondo" },
           { value: "ETF", label: "ETF" },
-          { value: "EQ", label: "Accion" },
+          { value: "EQ", label: "Acción" },
         ],
       },
       { id: "class_type", column: "class_type", label: "Clase", dataType: "category", operators: [...CATEGORY_OPS] },

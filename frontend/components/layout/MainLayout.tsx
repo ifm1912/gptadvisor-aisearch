@@ -40,7 +40,7 @@ export function MainLayout({ children }: MainLayoutProps) {
       {/* Main Content Area */}
       <main
         className={cn(
-          "pt-16 min-h-screen transition-all duration-300 ease-in-out",
+          "pt-12 min-h-screen transition-all duration-300 ease-in-out",
           // Sidebar offset
           "md:pl-[72px]",
           !sidebarCollapsed && "lg:pl-60"
@@ -49,7 +49,7 @@ export function MainLayout({ children }: MainLayoutProps) {
         {/* Content Container - The floating card */}
         <div
           className={cn(
-            "h-[calc(100vh-64px)]",
+            "h-[calc(100vh-48px)]",
             "p-2"
           )}
         >

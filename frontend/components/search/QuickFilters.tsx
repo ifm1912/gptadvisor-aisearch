@@ -78,7 +78,6 @@ export function QuickFilters({ className }: QuickFiltersProps) {
   const { querySpec, updateFilters, setAdvancedFiltersOpen } = useSearchStore();
 
   // Options loaded from API
-  const [productTypeOptions, setProductTypeOptions] = useState<ColumnOption[]>([]);
   const [currencyOptions, setCurrencyOptions] = useState<ColumnOption[]>([]);
   const [managerOptions, setManagerOptions] = useState<ColumnOption[]>([]);
   const [managerSuggestions, setManagerSuggestions] = useState<TextSearchOption[]>([]);
@@ -91,6 +90,9 @@ export function QuickFilters({ className }: QuickFiltersProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Static options from filter-config
+  const productTypeFilter = findFilterById("product_type");
+  const productTypeOptions = productTypeFilter?.options || [];
+
   const assetTypeFilter = findFilterById("asset_type");
   const assetTypeOptions = assetTypeFilter?.options || [];
 
@@ -109,7 +111,6 @@ export function QuickFilters({ className }: QuickFiltersProps) {
 
   // Load initial options on mount
   useEffect(() => {
-    api.getColumnOptions("product_type").then((res) => setProductTypeOptions(res.options));
     api.getColumnOptions("currency").then((res) => setCurrencyOptions(res.options));
   }, []);
 

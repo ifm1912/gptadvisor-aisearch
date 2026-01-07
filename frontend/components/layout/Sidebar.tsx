@@ -66,7 +66,7 @@ export function Sidebar({ className }: SidebarProps) {
     <TooltipProvider delayDuration={0}>
       <aside
         className={cn(
-          "fixed left-0 top-16 bottom-0 z-30",
+          "fixed left-0 top-12 bottom-0 z-30",
           "flex flex-col",
           "bg-transparent",
           "transition-all duration-300 ease-in-out",

@@ -76,3 +76,37 @@ export function isFilterGroup(
 ): item is { logicalOperator: "AND" | "OR"; children: any[] } {
   return "logicalOperator" in item && "children" in item;
 }
+
+// Product type translations (IF, EQ, ETF -> Fondo, Acción, ETF)
+const PRODUCT_TYPE_LABELS: Record<string, string> = {
+  IF: "Fondo",
+  EQ: "Acción",
+  ETF: "ETF",
+};
+
+// Asset type translations
+const ASSET_TYPE_LABELS: Record<string, string> = {
+  Alternative: "Alternativo",
+  Commodities: "Materias Primas",
+  Equity: "Renta Variable",
+  "Fixed Income": "Renta Fija",
+  Mixed: "Mixto",
+  Monetary: "Monetario",
+  "Multi-Asset": "Multi-Activo",
+};
+
+/**
+ * Translate product_type code to user-friendly Spanish label
+ */
+export function formatProductType(value: string | null | undefined): string {
+  if (!value) return "-";
+  return PRODUCT_TYPE_LABELS[value] || value;
+}
+
+/**
+ * Translate asset_type to user-friendly Spanish label
+ */
+export function formatAssetType(value: string | null | undefined): string {
+  if (!value) return "-";
+  return ASSET_TYPE_LABELS[value] || value;
+}

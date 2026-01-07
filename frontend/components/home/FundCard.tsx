@@ -1,8 +1,7 @@
 "use client";
 
 import React from "react";
-import { cn } from "@/lib/utils";
-import { formatPercent } from "@/lib/utils";
+import { cn, formatPercent, formatProductType } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Sparkline } from "./Sparkline";
 import type { FundCardData } from "@/types/api";
@@ -78,7 +77,7 @@ export function FundCard({
           variant="secondary"
           className="absolute top-3 right-3 text-2xs"
         >
-          {fund.product_type}
+          {formatProductType(fund.product_type)}
         </Badge>
       )}
 
