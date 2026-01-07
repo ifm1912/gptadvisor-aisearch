@@ -281,10 +281,15 @@ export function DataTable({ className }: DataTableProps) {
                   <tr
                     key={instrument.id}
                     className={cn(
-                      "hover:bg-background-sidebar/50 transition-colors duration-150",
-                      "animate-fade-in cursor-pointer"
+                      "transition-all duration-200",
+                      "hover:bg-primary/[0.03]",
+                      "cursor-pointer",
+                      "opacity-0 animate-row-in"
                     )}
-                    style={{ animationDelay: `${index * 20}ms` }}
+                    style={{
+                      animationDelay: `${Math.min(index * 25, 500)}ms`,
+                      animationFillMode: "forwards"
+                    }}
                     onClick={() => handleRowClick(instrument)}
                   >
                     {columns.map((column) => (

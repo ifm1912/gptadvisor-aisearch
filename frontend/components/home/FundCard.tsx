@@ -54,13 +54,15 @@ export function FundCard({
         "group relative cursor-pointer",
         "bg-white rounded-xl border border-border-light",
         "p-4",
-        "shadow-soft hover:shadow-card",
-        "transition-all duration-200",
-        "animate-fade-in",
+        "shadow-soft",
+        "transition-all duration-300 ease-out",
+        "hover:shadow-card hover:-translate-y-1 hover:border-primary/20",
+        "active:scale-[0.98] active:translate-y-0",
+        "opacity-0 animate-chip-in",
         "min-w-[200px] max-w-[280px] w-full",
         className
       )}
-      style={{ animationDelay: `${animationDelay}ms` }}
+      style={{ animationDelay: `${animationDelay}ms`, animationFillMode: "forwards" }}
       onClick={onClick}
       role="button"
       tabIndex={0}

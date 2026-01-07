@@ -7,6 +7,7 @@ import logging
 
 from pydantic import BaseModel, Field
 from langchain.agents import create_agent
+from langchain.chat_models import init_chat_model
 from langchain.messages import SystemMessage
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,20 +20,31 @@ from .tools import create_execute_query_tool
 logger = logging.getLogger(__name__)
 
 
-def _get_model_string() -> str:
+def _get_model():
     """
-    Get the model string for create_agent based on configuration.
+    Initialize and return the chat model based on configuration.
+
+    Uses init_chat_model with explicit API key from settings,
+    keeping all configuration centralized in the Settings object.
 
     Returns:
-        Model string in format "provider:model_name" (e.g., "anthropic:claude-3-5-haiku-latest").
+        Initialized chat model (ChatAnthropic or ChatOpenAI).
     """
     if settings.llm_provider == "anthropic":
         logger.info(f"Using Anthropic model: {settings.anthropic_model}")
-        return f"anthropic:{settings.anthropic_model}"
+        return init_chat_model(
+            model=settings.anthropic_model,
+            model_provider="anthropic",
+            api_key=settings.anthropic_api_key,
+        )
 
     # Default: OpenAI
     logger.info(f"Using OpenAI model: {settings.openai_model}")
-    return f"openai:{settings.openai_model}"
+    return init_chat_model(
+        model=settings.openai_model,
+        model_provider="openai",
+        api_key=settings.openai_api_key,
+    )
 
 
 def _create_system_prompt_with_caching(prompt_text: str) -> SystemMessage | str:
@@ -85,7 +97,7 @@ def create_search_agent(db: AsyncSession):
     Create the search agent with LangChain's create_agent.
 
     Uses LangChain 1.x API with:
-    - model: string identifier (e.g., "anthropic:claude-3-5-haiku-latest")
+    - model: initialized chat model with API key from settings
     - tools: list of tools (execute_query)
     - system_prompt: SystemMessage with cache_control for Anthropic
     - response_format: Pydantic model for structured output
@@ -99,8 +111,8 @@ def create_search_agent(db: AsyncSession):
     # Create execute_query tool with db closure
     execute_query = create_execute_query_tool(db)
 
-    # Get model string based on configuration
-    model = _get_model_string()
+    # Initialize model with API key from settings
+    model = _get_model()
 
     # Load system prompt from markdown file (includes full schema)
     system_prompt_text = load_system_prompt()

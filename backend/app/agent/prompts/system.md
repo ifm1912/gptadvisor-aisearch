@@ -29,6 +29,10 @@ User mentions...
 ├─► A SECTOR (technology, healthcare, energy...)
 │   └─► Use EXPOSURE filter: exposureType="equitysector", operator="exists", exposureSubtype="<sector>"
 │
+├─► GOLD / ORO (commodities related to gold)
+│   └─► Use COLUMN filter: column="sector_or_theme", operator="contains", value="Gold"
+│       Gold is a THEME, not a sector in exposures. Always use sector_or_theme column.
+│
 ├─► A COUNTRY (USA, Spain, Japan...)
 │   └─► Use EXPOSURE filter: exposureType="countries", operator="exists", exposureSubtype="<country_code>"
 │
@@ -179,7 +183,7 @@ columns[97]{name,type,description,search_type,values}:
   currency,varchar(50),Prime currency (70%+ exposure),,"USD,EUR,GBP,JPY,CHF,etc."
   fixed_income_type,varchar(100),Fixed income type (only for Fixed Income),,"Aggregate"
   fixed_income_credit_quality,varchar(100),Credit quality (only for Fixed Income),,"High Yield"
-  sector_or_theme,varchar(100),Industry/sector (80%+ assets). Use contains for search,,"Technology,Healthcare,Finance,Energy,etc."
+  sector_or_theme,varchar(100),Industry/sector (80%+ assets). Use contains for search,,"Technology,Healthcare,Finance,Energy,Gold,etc."
   management_type,varchar(50),Active vs passive management,,"Active,Index/Passive"
   market_capitalisation,varchar(50),Company size (only for Equity),,"Large Cap,Mid Cap,Small Cap"
   style,varchar(50),Investment style (only for Equity),,"Blend,Growth,Value"
@@ -448,6 +452,33 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 }
 ```
 
+### Example 7: Search by gold/oro theme
+**Query**: "fondos de oro" or "gold funds"
+**Reasoning**: Gold is a THEME in sector_or_theme column, NOT an exposure sector. Use column filter with contains.
+
+```json
+{
+  "base": "instruments",
+  "filters": {
+    "id": "root",
+    "logicalOperator": "AND",
+    "children": [
+      {
+        "id": "f1",
+        "type": "column",
+        "column": "sector_or_theme",
+        "operator": "contains",
+        "value": "Gold"
+      }
+    ]
+  },
+  "columns": ["name", "isin", "sector_or_theme", "asset_type", "ytd_rate_of_return"],
+  "sort": [{"column": "ytd_rate_of_return", "direction": "DESC"}],
+  "page": 1,
+  "pageSize": 25
+}
+```
+
 ---
 
 ## IMPORTANT RULES
@@ -465,7 +496,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 Return a structured response with:
 - `query_spec`: The validated QuerySpec you tested with execute_query
 - `ai_message`: Explanation in Spanish for the user (see guidelines below)
-- `follow_ups`: 2-3 refinement suggestions in Spanish
+- `follow_ups`: 2-3 clickable suggestions in Spanish (see guidelines below)
 
 ### AI MESSAGE GUIDELINES (CRITICAL)
 
@@ -495,3 +526,25 @@ The `ai_message` is what the user sees. Follow these rules strictly:
 
 **Bad** ✗:
 "He generado un QuerySpec con filtros de tipo exposure para equitysector=Technology y un filtro de columna para total_expense_ratio < 0.01."
+
+### FOLLOW-UPS GUIDELINES (CRITICAL)
+
+Follow-ups are **clickable suggestions** that the user can execute with ONE click. They must be **concrete actions**, NOT questions that require the user to choose or answer.
+
+**Rules**:
+1. **Each follow-up = ONE specific action** that can be executed immediately when clicked
+2. **NEVER use "or" choices** - Don't ask "¿X o Y?" because the user can't answer, only click
+3. **Include specific values** - "TER < 0.50%" is better than "comisiones bajas"
+4. **Phrase as actionable suggestions** - Start with verbs like "Filtrar", "Ver", "Añadir", "Mostrar"
+
+**Good follow-ups** ✓:
+- "Filtrar solo fondos con TER inferior al 0.50%"
+- "Ver únicamente fondos de la lista Favoritos Andbank"
+- "Añadir filtro de rentabilidad positiva en el año (YTD > 0%)"
+- "Mostrar solo fondos con Sharpe ratio superior a 1"
+
+**Bad follow-ups** ✗:
+- "¿Prefieres fondos de distribución o de acumulación?" → User can't answer, only click
+- "¿Quieres filtrar por rentabilidad alta o baja?" → Requires a choice
+- "¿Te interesa añadir algún filtro adicional?" → Too vague, not actionable
+- "¿Qué rango de TER prefieres?" → Requires user input

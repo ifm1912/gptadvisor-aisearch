@@ -81,18 +81,30 @@ const config: Config = {
         "88": "22rem",
       },
       animation: {
-        "fade-in": "fadeIn 0.3s ease-out",
+        "fade-in": "fadeIn 0.3s ease-out forwards",
+        "fade-in-up": "fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards",
         "slide-in": "slideIn 0.3s ease-out",
         "slide-up": "slideUp 0.4s ease-out",
+        "slide-up-spring": "slideUpSpring 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards",
         "scale-in": "scaleIn 0.2s ease-out",
+        "scale-in-spring": "scaleInSpring 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards",
+        "expand-in": "expandIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards",
         shimmer: "shimmer 2s infinite linear",
         float: "float 3s ease-in-out infinite",
         "pulse-soft": "pulseSoft 2s ease-in-out infinite",
+        "glow-pulse": "glowPulse 2s ease-in-out infinite",
+        "text-reveal": "textReveal 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards",
+        "chip-in": "chipIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards",
+        "row-in": "rowIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards",
       },
       keyframes: {
         fadeIn: {
           "0%": { opacity: "0" },
           "100%": { opacity: "1" },
+        },
+        fadeInUp: {
+          "0%": { opacity: "0", transform: "translateY(8px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
         },
         slideIn: {
           "0%": { transform: "translateX(-10px)", opacity: "0" },
@@ -102,9 +114,22 @@ const config: Config = {
           "0%": { transform: "translateY(10px)", opacity: "0" },
           "100%": { transform: "translateY(0)", opacity: "1" },
         },
+        slideUpSpring: {
+          "0%": { transform: "translateY(20px) scale(0.98)", opacity: "0" },
+          "100%": { transform: "translateY(0) scale(1)", opacity: "1" },
+        },
         scaleIn: {
           "0%": { transform: "scale(0.95)", opacity: "0" },
           "100%": { transform: "scale(1)", opacity: "1" },
+        },
+        scaleInSpring: {
+          "0%": { transform: "scale(0.9)", opacity: "0" },
+          "50%": { transform: "scale(1.02)" },
+          "100%": { transform: "scale(1)", opacity: "1" },
+        },
+        expandIn: {
+          "0%": { transform: "scaleY(0.8) scaleX(0.95)", opacity: "0", transformOrigin: "top" },
+          "100%": { transform: "scaleY(1) scaleX(1)", opacity: "1", transformOrigin: "top" },
         },
         shimmer: {
           "0%": { backgroundPosition: "-200% 0" },
@@ -117,6 +142,22 @@ const config: Config = {
         pulseSoft: {
           "0%, 100%": { opacity: "1" },
           "50%": { opacity: "0.7" },
+        },
+        glowPulse: {
+          "0%, 100%": { boxShadow: "0 0 20px rgba(124, 77, 255, 0.15)" },
+          "50%": { boxShadow: "0 0 30px rgba(124, 77, 255, 0.25)" },
+        },
+        textReveal: {
+          "0%": { opacity: "0", transform: "translateY(4px)", filter: "blur(2px)" },
+          "100%": { opacity: "1", transform: "translateY(0)", filter: "blur(0)" },
+        },
+        chipIn: {
+          "0%": { opacity: "0", transform: "scale(0.8) translateY(8px)" },
+          "100%": { opacity: "1", transform: "scale(1) translateY(0)" },
+        },
+        rowIn: {
+          "0%": { opacity: "0", transform: "translateX(-8px)" },
+          "100%": { opacity: "1", transform: "translateX(0)" },
         },
       },
       transitionDuration: {
