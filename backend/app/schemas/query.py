@@ -11,12 +11,12 @@ from pydantic import BaseModel, Field
 # ============================================================================
 
 ExposureType = Literal[
-    "assettype",
-    "bondsector",
-    "countries",
-    "currencies",
-    "equitysector",
-    "top10positions",
+    "assetType",
+    "bondSector",
+    "country",
+    "currency",
+    "equitySector",
+    "topTenPositions",
 ]
 
 Operator = Literal[

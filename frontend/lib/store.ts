@@ -6,6 +6,7 @@ import type {
   FilterCondition,
   SortCriteria,
 } from "@/types";
+import type { ConversationTurn } from "@/types/api";
 
 // Special ID for the search text filter group
 const SEARCH_TEXT_GROUP_ID = "search_text_group";
@@ -87,6 +88,9 @@ interface SearchState {
   aiMessage: string | null;
   followUps: string[];
 
+  // Conversation History (for follow-up context)
+  conversationHistory: ConversationTurn[];
+
   // Actions
   setSearchQuery: (query: string) => void;
   setQuickSearchTerm: (term: string) => void;
@@ -117,6 +121,10 @@ interface SearchState {
   // AI Actions
   setAIMessage: (message: string | null) => void;
   setFollowUps: (followUps: string[]) => void;
+
+  // Conversation History Actions
+  addConversationTurn: (turn: ConversationTurn) => void;
+  clearConversation: () => void;
 
   // QuerySpec Actions
   setQuerySpec: (querySpec: QuerySpec) => void;
@@ -159,6 +167,7 @@ export const useSearchStore = create<SearchState>((set, get) => ({
   advancedFiltersOpen: false,
   aiMessage: null,
   followUps: [],
+  conversationHistory: [],
 
   // Basic Actions
   setSearchQuery: (query) => set({ searchQuery: query }),
@@ -327,6 +336,14 @@ export const useSearchStore = create<SearchState>((set, get) => ({
   // AI Actions
   setAIMessage: (message) => set({ aiMessage: message }),
   setFollowUps: (followUps) => set({ followUps }),
+
+  // Conversation History Actions
+  addConversationTurn: (turn) =>
+    set((state) => ({
+      conversationHistory: [...state.conversationHistory, turn],
+    })),
+
+  clearConversation: () => set({ conversationHistory: [] }),
 
   // QuerySpec Actions
   setQuerySpec: (querySpec) =>

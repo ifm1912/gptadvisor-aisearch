@@ -22,8 +22,8 @@ export default function SearchPage() {
     <TooltipProvider delayDuration={300}>
       <MainLayout>
         <div className="p-6 lg:p-8 space-y-6">
-          {/* AI Suggestions */}
-          <AISuggestions />
+          {/* AI Suggestions - shown only in home state */}
+          {isHomeState && <AISuggestions />}
 
           {/* Search Bar */}
           <SearchBar />

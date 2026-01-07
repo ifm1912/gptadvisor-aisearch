@@ -230,11 +230,11 @@ def _validate_exposure_filter(condition: FilterCondition) -> None:
             "exposure",
         )
 
-    # For fuzzy search on top10positions, value is required
-    if condition.operator == "fuzzy" and condition.exposure_type == "top10positions":
+    # For fuzzy search on topTenPositions, value is required
+    if condition.operator == "fuzzy" and condition.exposure_type == "topTenPositions":
         if not condition.value:
             raise InvalidQuerySpecError(
-                "Fuzzy search on top10positions requires a search value",
+                "Fuzzy search on topTenPositions requires a search value",
                 details={"filter_id": condition.id},
             )
 

@@ -8,6 +8,7 @@ import {
   X,
   ChevronDown,
   ChevronUp,
+  ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -29,8 +30,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { ConfirmationBanner } from "@/components/ui/confirmation-banner";
 import { useSearchStore } from "@/lib/store";
 import { generateId } from "@/lib/utils";
 import type { FilterGroup, FilterCondition, FilterOperator } from "@/types";
@@ -100,17 +101,20 @@ function simpleValueToConditions(
   // Category fields (multi-select = OR group)
   if (filterDef.dataType === "category") {
     if (value.selectedValues && value.selectedValues.length > 0) {
+      // Use "contains" for comma-separated list fields, "equals" for exact match
+      const operator: FilterOperator = filterDef.useContainsOperator ? "contains" : "equals";
+
       if (value.selectedValues.length === 1) {
-        // Single value = simple equals
+        // Single value
         conditions.push({
           id: generateId(),
           type: "column",
           column: filterDef.column!,
-          operator: "equals",
+          operator,
           value: value.selectedValues[0],
         });
       } else {
-        // Multiple values = OR group with equals for each
+        // Multiple values = OR group
         const orGroup: FilterGroup = {
           id: generateId(),
           logicalOperator: "OR",
@@ -118,7 +122,7 @@ function simpleValueToConditions(
             id: generateId(),
             type: "column" as const,
             column: filterDef.column!,
-            operator: "equals" as FilterOperator,
+            operator,
             value: v,
           })),
         };
@@ -279,6 +283,156 @@ function countActiveFilters(values: Map<string, SimpleFilterValue>): number {
   return count;
 }
 
+/**
+ * Parse existing FilterCondition/FilterGroup from querySpec back to SimpleFilterValue
+ */
+function parseExistingFilters(
+  filterGroup: FilterGroup,
+  allFilterDefs: ExtendedFilterDefinition[],
+  searchGroupId: string
+): Map<string, SimpleFilterValue> {
+  const result = new Map<string, SimpleFilterValue>();
+
+  function findFilterDefByColumn(column: string): ExtendedFilterDefinition | undefined {
+    return allFilterDefs.find((f) => f.column === column);
+  }
+
+  function findFilterDefByExposureType(exposureType: string): ExtendedFilterDefinition | undefined {
+    return allFilterDefs.find((f) => f.exposureType === exposureType);
+  }
+
+  function processCondition(condition: FilterCondition) {
+    // Skip search text group
+    if (condition.id === searchGroupId) return;
+
+    if (condition.type === "column" && condition.column) {
+      const filterDef = findFilterDefByColumn(condition.column);
+      if (!filterDef) return;
+
+      const existing = result.get(filterDef.id) || {
+        filterId: filterDef.id,
+        filterDef,
+      };
+
+      // Text fields
+      if (filterDef.dataType === "text" || filterDef.dataType === "text_fuzzy") {
+        existing.textValue = String(condition.value || "");
+        existing.textMode = condition.operator === "fuzzy" ? "fuzzy" : "contains";
+      }
+
+      // Category fields - single value
+      if (filterDef.dataType === "category") {
+        if (condition.operator === "equals") {
+          existing.selectedValues = [String(condition.value)];
+        }
+      }
+
+      // Numeric/Percent fields
+      if (filterDef.dataType === "number" || filterDef.dataType === "percent") {
+        const multiplier = filterDef.unit === "percent" ? 100 : 1;
+
+        if (condition.operator === "between" && Array.isArray(condition.value)) {
+          existing.rangeMode = "range";
+          existing.rangeMin = condition.value[0] * multiplier;
+          existing.rangeMax = condition.value[1] * multiplier;
+        } else if (condition.operator === "gte") {
+          existing.rangeMode = "range";
+          existing.rangeMin = Number(condition.value) * multiplier;
+        } else if (condition.operator === "lte") {
+          existing.rangeMode = "range";
+          existing.rangeMax = Number(condition.value) * multiplier;
+        } else if (condition.operator === "gt") {
+          existing.rangeMode = "gt";
+          existing.singleValue = Number(condition.value) * multiplier;
+        } else if (condition.operator === "lt") {
+          existing.rangeMode = "lt";
+          existing.singleValue = Number(condition.value) * multiplier;
+        }
+      }
+
+      // Boolean fields
+      if (filterDef.dataType === "boolean") {
+        existing.booleanValue = condition.value === true;
+      }
+
+      result.set(filterDef.id, existing);
+    }
+
+    // Exposure fields
+    if (condition.type === "exposure" && condition.exposureType) {
+      const filterDef = findFilterDefByExposureType(condition.exposureType);
+      if (!filterDef) return;
+
+      const existing = result.get(filterDef.id) || {
+        filterId: filterDef.id,
+        filterDef,
+      };
+
+      if (filterDef.dataType === "exposure") {
+        existing.exposureSubtype = condition.exposureSubtype;
+        if (condition.operator === "exists") {
+          existing.exposureMode = "exists";
+        } else if (condition.operator === "gte" && condition.exposureField === "weight") {
+          existing.exposureMode = "gte";
+          existing.exposureWeight = Number(condition.value) * 100;
+        }
+      }
+
+      if (filterDef.dataType === "exposure_fuzzy") {
+        existing.textValue = condition.exposureSubtype || String(condition.value || "");
+      }
+
+      result.set(filterDef.id, existing);
+    }
+  }
+
+  function processGroup(group: FilterGroup) {
+    // Skip search text group
+    if (group.id === searchGroupId) return;
+
+    for (const child of group.children) {
+      if ("logicalOperator" in child) {
+        // It's a FilterGroup
+        const childGroup = child as FilterGroup;
+
+        // Check if it's an OR group for category multi-select
+        if (childGroup.logicalOperator === "OR" && childGroup.children.length > 0) {
+          const firstChild = childGroup.children[0];
+          if ("column" in firstChild && firstChild.type === "column") {
+            const filterDef = findFilterDefByColumn(firstChild.column!);
+            if (filterDef && filterDef.dataType === "category") {
+              // Collect all values from the OR group
+              const selectedValues: string[] = [];
+              for (const orChild of childGroup.children) {
+                if ("value" in orChild && orChild.type === "column") {
+                  selectedValues.push(String(orChild.value));
+                }
+              }
+              if (selectedValues.length > 0) {
+                result.set(filterDef.id, {
+                  filterId: filterDef.id,
+                  filterDef,
+                  selectedValues,
+                });
+              }
+              continue;
+            }
+          }
+        }
+
+        // Otherwise recurse
+        processGroup(childGroup);
+      } else {
+        // It's a FilterCondition
+        processCondition(child as FilterCondition);
+      }
+    }
+  }
+
+  processGroup(filterGroup);
+  return result;
+}
+
 // ============================================================================
 // Filter Input Components
 // ============================================================================
@@ -320,7 +474,7 @@ function TextFilterInput({ filterDef, value, onChange }: TextFilterInputProps) {
       </div>
       {isFuzzy && (
         <p className="text-xs text-text-muted">
-          Busqueda aproximada activada
+          Búsqueda aproximada activada
         </p>
       )}
     </div>
@@ -332,6 +486,7 @@ interface CategoryFilterInputProps {
   value: SimpleFilterValue;
   onChange: (value: SimpleFilterValue) => void;
   options: FilterOption[];
+  isLoading?: boolean;
 }
 
 function CategoryFilterInput({
@@ -339,9 +494,29 @@ function CategoryFilterInput({
   value,
   onChange,
   options,
+  isLoading = false,
 }: CategoryFilterInputProps) {
   const selectedValues = value.selectedValues || [];
   const [showAll, setShowAll] = useState(false);
+
+  // Show loading state
+  if (isLoading) {
+    return (
+      <div className="text-sm text-text-muted italic py-2 flex items-center gap-2">
+        <div className="animate-spin h-4 w-4 border-2 border-primary border-t-transparent rounded-full" />
+        Cargando opciones...
+      </div>
+    );
+  }
+
+  // If no options after loading, show a message
+  if (!options || options.length === 0) {
+    return (
+      <div className="text-sm text-text-muted italic py-2">
+        No hay opciones disponibles para este filtro.
+      </div>
+    );
+  }
 
   const displayOptions = showAll ? options : options.slice(0, 8);
   const hasMore = options.length > 8;
@@ -412,7 +587,7 @@ function CategoryFilterInput({
           ) : (
             <>
               <ChevronDown className="h-3 w-3 mr-1" />
-              Mostrar {options.length - 8} mas
+              Mostrar {options.length - 8} más
             </>
           )}
         </Button>
@@ -425,17 +600,190 @@ interface NumericFilterInputProps {
   filterDef: ExtendedFilterDefinition;
   value: SimpleFilterValue;
   onChange: (value: SimpleFilterValue) => void;
+  compact?: boolean;
 }
+
+type RangeMode = "range" | "gt" | "lt";
+
+const RANGE_MODE_LABELS: Record<RangeMode, string> = {
+  range: "Entre",
+  gt: "Mayor que",
+  lt: "Menor que",
+};
+
+const RANGE_MODE_SHORT: Record<RangeMode, string> = {
+  range: "Entre",
+  gt: ">",
+  lt: "<",
+};
 
 function NumericFilterInput({
   filterDef,
   value,
   onChange,
+  compact = false,
 }: NumericFilterInputProps) {
   const isPercent = filterDef.unit === "percent";
   const unit = isPercent ? "%" : "";
   const mode = value.rangeMode || "range";
 
+  // State for pending mode change confirmation
+  const [pendingMode, setPendingMode] = useState<RangeMode | null>(null);
+
+  // Check if current mode has values
+  const hasCurrentValues = useMemo(() => {
+    if (mode === "range") {
+      return value.rangeMin !== undefined || value.rangeMax !== undefined;
+    }
+    return value.singleValue !== undefined;
+  }, [mode, value.rangeMin, value.rangeMax, value.singleValue]);
+
+  // Handle mode change request
+  const handleModeChange = (newMode: RangeMode) => {
+    if (newMode === mode) return;
+
+    if (hasCurrentValues) {
+      // Show confirmation
+      setPendingMode(newMode);
+    } else {
+      // No values, change immediately
+      applyModeChange(newMode);
+    }
+  };
+
+  // Apply the mode change
+  const applyModeChange = (newMode: RangeMode) => {
+    if (newMode === "range") {
+      onChange({ ...value, rangeMode: "range", singleValue: undefined });
+    } else {
+      onChange({
+        ...value,
+        rangeMode: newMode,
+        rangeMin: undefined,
+        rangeMax: undefined,
+      });
+    }
+    setPendingMode(null);
+  };
+
+  // Compact version for grid layout
+  if (compact) {
+    return (
+      <div className="space-y-2">
+        {/* Compact mode selector */}
+        <div className="flex gap-1">
+          <Button
+            variant={mode === "range" ? "default" : "outline"}
+            size="sm"
+            className="flex-1 text-xs h-7 px-2"
+            onClick={() => handleModeChange("range")}
+          >
+            {RANGE_MODE_SHORT.range}
+          </Button>
+          <Button
+            variant={mode === "gt" ? "default" : "outline"}
+            size="sm"
+            className="flex-1 text-xs h-7 px-2"
+            onClick={() => handleModeChange("gt")}
+          >
+            {RANGE_MODE_SHORT.gt}
+          </Button>
+          <Button
+            variant={mode === "lt" ? "default" : "outline"}
+            size="sm"
+            className="flex-1 text-xs h-7 px-2"
+            onClick={() => handleModeChange("lt")}
+          >
+            {RANGE_MODE_SHORT.lt}
+          </Button>
+        </div>
+
+        {/* Confirmation banner */}
+        {pendingMode && (
+          <ConfirmationBanner
+            variant="warning"
+            size="sm"
+            message={`Cambiar a "${RANGE_MODE_LABELS[pendingMode]}"`}
+            description="Se borrarán los valores actuales"
+            confirmText="Sí"
+            cancelText="No"
+            onConfirm={() => applyModeChange(pendingMode)}
+            onCancel={() => setPendingMode(null)}
+          />
+        )}
+
+        {/* Compact input fields */}
+        {mode === "range" ? (
+          <div className="flex items-center gap-1">
+            <div className="relative flex-1">
+              <Input
+                type="number"
+                placeholder="Min"
+                value={value.rangeMin ?? ""}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    rangeMode: "range",
+                    rangeMin: e.target.value !== "" ? Number(e.target.value) : undefined,
+                  })
+                }
+                className="h-8 text-sm pr-5"
+              />
+              {unit && (
+                <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-text-muted text-xs">
+                  {unit}
+                </span>
+              )}
+            </div>
+            <span className="text-text-muted text-xs">-</span>
+            <div className="relative flex-1">
+              <Input
+                type="number"
+                placeholder="Max"
+                value={value.rangeMax ?? ""}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    rangeMode: "range",
+                    rangeMax: e.target.value !== "" ? Number(e.target.value) : undefined,
+                  })
+                }
+                className="h-8 text-sm pr-5"
+              />
+              {unit && (
+                <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-text-muted text-xs">
+                  {unit}
+                </span>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="relative">
+            <Input
+              type="number"
+              placeholder={mode === "gt" ? "Mayor que..." : "Menor que..."}
+              value={value.singleValue ?? ""}
+              onChange={(e) =>
+                onChange({
+                  ...value,
+                  rangeMode: mode,
+                  singleValue: e.target.value !== "" ? Number(e.target.value) : undefined,
+                })
+              }
+              className="h-8 text-sm pr-5"
+            />
+            {unit && (
+              <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-text-muted text-xs">
+                {unit}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Full version (original)
   return (
     <div className="space-y-3">
       {/* Mode selector */}
@@ -444,9 +792,7 @@ function NumericFilterInput({
           variant={mode === "range" ? "default" : "outline"}
           size="sm"
           className="flex-1 text-xs"
-          onClick={() =>
-            onChange({ ...value, rangeMode: "range", singleValue: undefined })
-          }
+          onClick={() => handleModeChange("range")}
         >
           Entre
         </Button>
@@ -454,14 +800,7 @@ function NumericFilterInput({
           variant={mode === "gt" ? "default" : "outline"}
           size="sm"
           className="flex-1 text-xs"
-          onClick={() =>
-            onChange({
-              ...value,
-              rangeMode: "gt",
-              rangeMin: undefined,
-              rangeMax: undefined,
-            })
-          }
+          onClick={() => handleModeChange("gt")}
         >
           Mayor que
         </Button>
@@ -469,18 +808,25 @@ function NumericFilterInput({
           variant={mode === "lt" ? "default" : "outline"}
           size="sm"
           className="flex-1 text-xs"
-          onClick={() =>
-            onChange({
-              ...value,
-              rangeMode: "lt",
-              rangeMin: undefined,
-              rangeMax: undefined,
-            })
-          }
+          onClick={() => handleModeChange("lt")}
         >
           Menor que
         </Button>
       </div>
+
+      {/* Confirmation banner */}
+      {pendingMode && (
+        <ConfirmationBanner
+          variant="warning"
+          size="sm"
+          message={`Cambiar de "${RANGE_MODE_LABELS[mode]}" a "${RANGE_MODE_LABELS[pendingMode]}"`}
+          description="Se borrarán los valores actuales del filtro"
+          confirmText="Cambiar"
+          cancelText="Mantener"
+          onConfirm={() => applyModeChange(pendingMode)}
+          onCancel={() => setPendingMode(null)}
+        />
+      )}
 
       {/* Input fields based on mode */}
       {mode === "range" ? (
@@ -495,7 +841,8 @@ function NumericFilterInput({
                 onChange={(e) =>
                   onChange({
                     ...value,
-                    rangeMin: e.target.value ? Number(e.target.value) : undefined,
+                    rangeMode: "range",
+                    rangeMin: e.target.value !== "" ? Number(e.target.value) : undefined,
                   })
                 }
                 className="pr-6"
@@ -518,7 +865,8 @@ function NumericFilterInput({
                 onChange={(e) =>
                   onChange({
                     ...value,
-                    rangeMax: e.target.value ? Number(e.target.value) : undefined,
+                    rangeMode: "range",
+                    rangeMax: e.target.value !== "" ? Number(e.target.value) : undefined,
                   })
                 }
                 className="pr-6"
@@ -540,7 +888,8 @@ function NumericFilterInput({
             onChange={(e) =>
               onChange({
                 ...value,
-                singleValue: e.target.value ? Number(e.target.value) : undefined,
+                rangeMode: mode,
+                singleValue: e.target.value !== "" ? Number(e.target.value) : undefined,
               })
             }
             className="pr-6"
@@ -585,7 +934,7 @@ function BooleanFilterInput({
         className="flex-1"
         onClick={() => onChange({ ...value, booleanValue: true })}
       >
-        Si
+        Sí
       </Button>
       <Button
         variant={boolValue === false ? "default" : "outline"}
@@ -658,7 +1007,7 @@ function ExposureFilterInput({
                 onChange({ ...value, exposureMode: "exists", exposureWeight: undefined })
               }
             >
-              Tiene exposicion
+              Tiene exposición
             </Button>
             <Button
               variant={mode === "gte" ? "default" : "outline"}
@@ -666,7 +1015,7 @@ function ExposureFilterInput({
               className="flex-1 text-xs"
               onClick={() => onChange({ ...value, exposureMode: "gte" })}
             >
-              Peso minimo
+              Peso mínimo
             </Button>
           </div>
 
@@ -674,7 +1023,7 @@ function ExposureFilterInput({
             <div className="relative">
               <Input
                 type="number"
-                placeholder="Peso minimo..."
+                placeholder="Peso mínimo..."
                 value={value.exposureWeight ?? ""}
                 onChange={(e) =>
                   onChange({
@@ -710,6 +1059,10 @@ interface FilterFieldProps {
   exposureOptions: Record<string, FilterOption[]>;
   loadingExposureOptions: Record<string, boolean>;
   onLoadExposureOptions: (exposureType: string, endpoint: string) => void;
+  columnOptions: Record<string, FilterOption[]>;
+  loadingColumnOptions: Record<string, boolean>;
+  onLoadColumnOptions: (column: string, endpoint: string) => void;
+  compact?: boolean;
 }
 
 function FilterField({
@@ -719,6 +1072,10 @@ function FilterField({
   exposureOptions,
   loadingExposureOptions,
   onLoadExposureOptions,
+  columnOptions,
+  loadingColumnOptions,
+  onLoadColumnOptions,
+  compact = false,
 }: FilterFieldProps) {
   // Load exposure options if needed
   useEffect(() => {
@@ -731,7 +1088,28 @@ function FilterField({
     }
   }, [filterDef, exposureOptions, onLoadExposureOptions]);
 
-  const options = filterDef.options || [];
+  // Load column options for category filters
+  useEffect(() => {
+    if (
+      filterDef.loadOptionsFrom &&
+      filterDef.dataType === "category" &&
+      filterDef.column &&
+      !filterDef.options?.length && // Only load if no static options
+      !columnOptions[filterDef.column]
+    ) {
+      onLoadColumnOptions(filterDef.column, filterDef.loadOptionsFrom);
+    }
+  }, [filterDef, columnOptions, onLoadColumnOptions]);
+
+  // Determine options: static options take priority, then dynamic column options
+  const options = filterDef.options?.length
+    ? filterDef.options
+    : filterDef.column && columnOptions[filterDef.column]
+      ? columnOptions[filterDef.column]
+      : [];
+  const isLoadingOptions = filterDef.column
+    ? loadingColumnOptions[filterDef.column] || false
+    : false;
   const expOptions = filterDef.exposureType
     ? exposureOptions[filterDef.exposureType] || []
     : [];
@@ -748,18 +1126,19 @@ function FilterField({
   return (
     <div
       className={cn(
-        "p-4 rounded-lg border transition-colors",
+        "rounded-lg border transition-colors",
+        compact ? "p-3" : "p-4",
         hasValue
           ? "border-primary bg-primary-light/30"
           : "border-border-light bg-white"
       )}
     >
-      <div className="flex items-center justify-between mb-3">
-        <h4 className="font-medium text-text-primary text-sm">
-          {filterDef.label}
+      <div className={cn("flex items-center justify-between", compact ? "mb-2" : "mb-3")}>
+        <h4 className={cn("font-medium text-text-primary", compact ? "text-xs" : "text-sm")}>
+          {filterDef.labelShort || filterDef.label}
         </h4>
         {hasValue && (
-          <Badge variant="secondary" className="text-xs">
+          <Badge variant="secondary" className="text-xs h-5 px-1.5">
             Activo
           </Badge>
         )}
@@ -782,6 +1161,7 @@ function FilterField({
           value={value}
           onChange={onChange}
           options={options}
+          isLoading={isLoadingOptions}
         />
       )}
 
@@ -792,6 +1172,7 @@ function FilterField({
           filterDef={filterDef}
           value={value}
           onChange={onChange}
+          compact={compact}
         />
       )}
 
@@ -828,26 +1209,210 @@ function FilterField({
 }
 
 // ============================================================================
-// Category Tab Content
+// Categories Sidebar
 // ============================================================================
 
-interface CategoryTabContentProps {
-  category: FilterCategoryConfig;
+interface CategoriesSidebarProps {
+  selectedCategoryId: string;
+  onSelectCategory: (id: string) => void;
+  filterValues: Map<string, SimpleFilterValue>;
+  searchQuery: string;
+}
+
+function CategoriesSidebar({
+  selectedCategoryId,
+  onSelectCategory,
+  filterValues,
+  searchQuery,
+}: CategoriesSidebarProps) {
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set(["risk", "exposure"]));
+
+  const toggleExpand = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  // Count active filters in a category (including children)
+  const countCategoryFilters = useCallback(
+    (category: FilterCategoryConfig): number => {
+      let count = 0;
+
+      // Count filters in this category
+      if (category.filters) {
+        category.filters.forEach((f) => {
+          const value = filterValues.get(f.id);
+          if (value && simpleValueToConditions(value).length > 0) {
+            count++;
+          }
+        });
+      }
+
+      // Count filters in children
+      if (category.children) {
+        category.children.forEach((child) => {
+          count += countCategoryFilters(child);
+        });
+      }
+
+      return count;
+    },
+    [filterValues]
+  );
+
+  const renderCategory = (
+    category: FilterCategoryConfig,
+    depth: number = 0
+  ) => {
+    const Icon = category.icon;
+    const hasChildren = category.children && category.children.length > 0;
+    const hasFilters = category.filters && category.filters.length > 0;
+    const isExpanded = expandedIds.has(category.id);
+    const isSelected = selectedCategoryId === category.id;
+    const filterCount = countCategoryFilters(category);
+
+    // Skip if searching and no match
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      const hasMatchingFilters =
+        category.filters?.some((f) =>
+          f.label.toLowerCase().includes(query)
+        ) ||
+        category.children?.some((c) =>
+          c.filters?.some((f) =>
+            f.label.toLowerCase().includes(query)
+          )
+        );
+      if (!hasMatchingFilters && !category.label.toLowerCase().includes(query)) {
+        return null;
+      }
+    }
+
+    return (
+      <div key={category.id}>
+        <button
+          onClick={() => {
+            if (hasChildren) {
+              toggleExpand(category.id);
+              // Select the first child with filters
+              if (!isExpanded && category.children) {
+                const firstChildWithFilters = category.children.find(c => c.filters && c.filters.length > 0);
+                if (firstChildWithFilters) {
+                  onSelectCategory(firstChildWithFilters.id);
+                }
+              }
+            } else if (hasFilters) {
+              onSelectCategory(category.id);
+            }
+          }}
+          className={cn(
+            "w-full flex items-center gap-2 px-3 py-2.5 text-sm rounded-lg transition-all duration-150",
+            isSelected
+              ? "bg-primary text-white font-medium shadow-sm"
+              : "text-text-secondary hover:bg-background-sidebar hover:text-text-primary",
+            depth > 0 && "ml-3 text-xs"
+          )}
+        >
+          <Icon
+            className={cn(
+              "h-4 w-4 shrink-0",
+              isSelected ? "text-white" : "text-text-muted"
+            )}
+          />
+          <span className="truncate flex-1 text-left">{category.label}</span>
+          {hasChildren && (
+            <ChevronRight
+              className={cn(
+                "h-4 w-4 shrink-0 transition-transform duration-200",
+                isExpanded && "rotate-90"
+              )}
+            />
+          )}
+          {filterCount > 0 && (
+            <span
+              className={cn(
+                "text-xs px-1.5 py-0.5 rounded-full min-w-[20px] text-center",
+                isSelected
+                  ? "bg-white/20 text-white"
+                  : "bg-primary text-white"
+              )}
+            >
+              {filterCount}
+            </span>
+          )}
+        </button>
+
+        {/* Subcategories */}
+        {hasChildren && isExpanded && (
+          <div className="mt-1 space-y-1">
+            {category.children!.map((child) => renderCategory(child, depth + 1))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-1">
+      {FILTER_CATEGORIES.map((cat) => renderCategory(cat))}
+    </div>
+  );
+}
+
+// ============================================================================
+// Category Content Panel
+// ============================================================================
+
+interface CategoryContentPanelProps {
+  category: FilterCategoryConfig | null;
   filterValues: Map<string, SimpleFilterValue>;
   onFilterChange: (filterId: string, value: SimpleFilterValue) => void;
   exposureOptions: Record<string, FilterOption[]>;
   loadingExposureOptions: Record<string, boolean>;
   onLoadExposureOptions: (exposureType: string, endpoint: string) => void;
+  columnOptions: Record<string, FilterOption[]>;
+  loadingColumnOptions: Record<string, boolean>;
+  onLoadColumnOptions: (column: string, endpoint: string) => void;
 }
 
-function CategoryTabContent({
+// Helper to check if a filter should be displayed in compact grid
+function isCompactFilter(filterDef: ExtendedFilterDefinition): boolean {
+  return filterDef.dataType === "number" || filterDef.dataType === "percent";
+}
+
+function CategoryContentPanel({
   category,
   filterValues,
   onFilterChange,
   exposureOptions,
   loadingExposureOptions,
   onLoadExposureOptions,
-}: CategoryTabContentProps) {
+  columnOptions,
+  loadingColumnOptions,
+  onLoadColumnOptions,
+}: CategoryContentPanelProps) {
+  if (!category) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full text-center p-6">
+        <div className="w-12 h-12 rounded-full bg-primary-light flex items-center justify-center mb-3">
+          <Filter className="h-6 w-6 text-primary" />
+        </div>
+        <h3 className="text-sm font-medium text-text-primary mb-1">
+          Selecciona una categoría
+        </h3>
+        <p className="text-xs text-text-muted">
+          Elige una categoría de la izquierda para ver los filtros disponibles
+        </p>
+      </div>
+    );
+  }
+
   // Collect all filters from category and its children
   const allFilters = useMemo(() => {
     const filters: { filter: ExtendedFilterDefinition; subcategoryLabel?: string }[] = [];
@@ -869,60 +1434,94 @@ function CategoryTabContent({
     return filters;
   }, [category]);
 
-  // Group filters by subcategory
+  // Group filters by subcategory, and within each group separate compact from regular
   const groupedFilters = useMemo(() => {
-    const groups = new Map<string, ExtendedFilterDefinition[]>();
+    const groups = new Map<string, { compact: ExtendedFilterDefinition[]; regular: ExtendedFilterDefinition[] }>();
 
     allFilters.forEach(({ filter, subcategoryLabel }) => {
       const key = subcategoryLabel || "main";
       if (!groups.has(key)) {
-        groups.set(key, []);
+        groups.set(key, { compact: [], regular: [] });
       }
-      groups.get(key)!.push(filter);
+      const group = groups.get(key)!;
+      if (isCompactFilter(filter)) {
+        group.compact.push(filter);
+      } else {
+        group.regular.push(filter);
+      }
     });
 
     return groups;
   }, [allFilters]);
 
+  // Helper to render a filter field
+  const renderFilterField = (filterDef: ExtendedFilterDefinition, compact: boolean) => {
+    const currentValue = filterValues.get(filterDef.id) || {
+      filterId: filterDef.id,
+      filterDef,
+    };
+
+    return (
+      <FilterField
+        key={filterDef.id}
+        filterDef={filterDef}
+        value={currentValue}
+        onChange={(newValue) => onFilterChange(filterDef.id, newValue)}
+        exposureOptions={exposureOptions}
+        loadingExposureOptions={loadingExposureOptions}
+        onLoadExposureOptions={onLoadExposureOptions}
+        columnOptions={columnOptions}
+        loadingColumnOptions={loadingColumnOptions}
+        onLoadColumnOptions={onLoadColumnOptions}
+        compact={compact}
+      />
+    );
+  };
+
   return (
-    <ScrollArea className="h-[500px]">
-      <div className="p-4 space-y-6">
-        {Array.from(groupedFilters.entries()).map(([groupLabel, filters]) => (
-          <div key={groupLabel}>
-            {groupLabel !== "main" && (
-              <h3 className="text-sm font-semibold text-text-secondary mb-3 flex items-center gap-2">
-                <div className="h-px flex-1 bg-border-light" />
-                <span>{groupLabel}</span>
-                <div className="h-px flex-1 bg-border-light" />
-              </h3>
-            )}
-
-            <div className="space-y-3">
-              {filters.map((filterDef) => {
-                const currentValue = filterValues.get(filterDef.id) || {
-                  filterId: filterDef.id,
-                  filterDef,
-                };
-
-                return (
-                  <FilterField
-                    key={filterDef.id}
-                    filterDef={filterDef}
-                    value={currentValue}
-                    onChange={(newValue) =>
-                      onFilterChange(filterDef.id, newValue)
-                    }
-                    exposureOptions={exposureOptions}
-                    loadingExposureOptions={loadingExposureOptions}
-                    onLoadExposureOptions={onLoadExposureOptions}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        ))}
+    <div className="h-full flex flex-col">
+      {/* Category header */}
+      <div className="px-4 py-2 border-b border-border-light bg-background-sidebar/30">
+        <h3 className="font-medium text-text-primary flex items-center gap-2">
+          {category.icon && <category.icon className="h-4 w-4 text-primary" />}
+          {category.label}
+        </h3>
+        <p className="text-xs text-text-muted mt-0.5">
+          {allFilters.length} filtros disponibles
+        </p>
       </div>
-    </ScrollArea>
+
+      {/* Filters content */}
+      <ScrollArea className="flex-1">
+        <div className="p-3 space-y-4">
+          {Array.from(groupedFilters.entries()).map(([groupLabel, { compact, regular }]) => (
+            <div key={groupLabel}>
+              {groupLabel !== "main" && (
+                <h3 className="text-sm font-semibold text-text-secondary mb-2 flex items-center gap-2">
+                  <div className="h-px flex-1 bg-border-light" />
+                  <span>{groupLabel}</span>
+                  <div className="h-px flex-1 bg-border-light" />
+                </h3>
+              )}
+
+              {/* Compact filters in 2-column grid */}
+              {compact.length > 0 && (
+                <div className="grid grid-cols-2 gap-2 mb-2">
+                  {compact.map((filterDef) => renderFilterField(filterDef, true))}
+                </div>
+              )}
+
+              {/* Regular filters in single column */}
+              {regular.length > 0 && (
+                <div className="space-y-2">
+                  {regular.map((filterDef) => renderFilterField(filterDef, false))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </ScrollArea>
+    </div>
   );
 }
 
@@ -972,7 +1571,7 @@ function ActiveFiltersSummary({
         } else if (value.rangeMode === "lt" && value.singleValue !== undefined) {
           summary = `< ${value.singleValue}${filterDef.unit === "percent" ? "%" : ""}`;
         } else if (value.booleanValue !== null && value.booleanValue !== undefined) {
-          summary = value.booleanValue ? "Si" : "No";
+          summary = value.booleanValue ? "Sí" : "No";
         } else if (value.exposureSubtype) {
           summary =
             value.exposureMode === "gte" && value.exposureWeight
@@ -1040,14 +1639,21 @@ export function SimpleFiltersModal() {
   const [filterValues, setFilterValues] = useState<Map<string, SimpleFilterValue>>(
     new Map()
   );
-  const [activeTab, setActiveTab] = useState("identification");
+  const [selectedCategoryId, setSelectedCategoryId] = useState("identification");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Exposure options state
+  // Dynamic options state (for exposures and category columns)
   const [exposureOptions, setExposureOptions] = useState<
     Record<string, FilterOption[]>
   >({});
   const [loadingExposureOptions, setLoadingExposureOptions] = useState<
+    Record<string, boolean>
+  >({});
+  // Category column options (separate from exposure options)
+  const [columnOptions, setColumnOptions] = useState<
+    Record<string, FilterOption[]>
+  >({});
+  const [loadingColumnOptions, setLoadingColumnOptions] = useState<
     Record<string, boolean>
   >({});
 
@@ -1058,15 +1664,22 @@ export function SimpleFiltersModal() {
     );
   }, [querySpec.filters.children]);
 
-  // Reset state when modal opens
+  // Get all filter definitions once
+  const allFilterDefs = useMemo(() => getAllFilters(), []);
+
+  // Initialize state when modal opens - parse existing filters
   useEffect(() => {
     if (advancedFiltersOpen) {
-      // Initialize filter values from current querySpec
-      // For now, start fresh - could parse existing filters later
-      setFilterValues(new Map());
+      // Parse existing filters from querySpec
+      const existingFilters = parseExistingFilters(
+        querySpec.filters,
+        allFilterDefs,
+        SEARCH_TEXT_GROUP_ID
+      );
+      setFilterValues(existingFilters);
       setSearchQuery("");
     }
-  }, [advancedFiltersOpen]);
+  }, [advancedFiltersOpen, querySpec.filters, allFilterDefs]);
 
   // Load exposure options
   const loadExposureOptions = useCallback(
@@ -1086,10 +1699,9 @@ export function SimpleFiltersModal() {
         const response = await fetch(fullUrl);
         if (response.ok) {
           const data = await response.json();
-          const options: FilterOption[] = data.options.map((opt: string) => ({
-            value: opt,
-            label: opt,
-          }));
+          const options: FilterOption[] = data.options.map((opt: { value: string; label: string } | string) =>
+            typeof opt === "string" ? { value: opt, label: opt } : { value: opt.value, label: opt.label }
+          );
           setExposureOptions((prev) => ({ ...prev, [exposureType]: options }));
         }
       } catch (error) {
@@ -1099,6 +1711,39 @@ export function SimpleFiltersModal() {
       }
     },
     [exposureOptions, loadingExposureOptions]
+  );
+
+  // Load column options for category filters
+  const loadColumnOptions = useCallback(
+    async (column: string, endpoint: string) => {
+      if (columnOptions[column] || loadingColumnOptions[column]) {
+        return;
+      }
+
+      setLoadingColumnOptions((prev) => ({ ...prev, [column]: true }));
+
+      try {
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+        const fullUrl = endpoint.startsWith("http")
+          ? endpoint
+          : `${apiUrl}${endpoint.replace("/api/v1", "")}`;
+
+        const response = await fetch(fullUrl);
+        if (response.ok) {
+          const data = await response.json();
+          const options: FilterOption[] = data.options.map((opt: { value: string; label: string; count?: number }) => ({
+            value: opt.value,
+            label: opt.label,
+          }));
+          setColumnOptions((prev) => ({ ...prev, [column]: options }));
+        }
+      } catch (error) {
+        console.error(`Failed to load column options for ${column}:`, error);
+      } finally {
+        setLoadingColumnOptions((prev) => ({ ...prev, [column]: false }));
+      }
+    },
+    [columnOptions, loadingColumnOptions]
   );
 
   // Handle filter value change
@@ -1149,57 +1794,32 @@ export function SimpleFiltersModal() {
   // Count active filters
   const activeFilterCount = countActiveFilters(filterValues);
 
-  // Filter categories for search
-  const filteredCategories = useMemo(() => {
-    if (!searchQuery.trim()) return FILTER_CATEGORIES;
-
-    const query = searchQuery.toLowerCase();
-    return FILTER_CATEGORIES.filter((cat) => {
-      // Check category name
-      if (cat.label.toLowerCase().includes(query)) return true;
-
-      // Check filters in category
-      if (cat.filters?.some((f) => f.label.toLowerCase().includes(query)))
-        return true;
-
-      // Check children
-      if (
-        cat.children?.some(
-          (child) =>
-            child.label.toLowerCase().includes(query) ||
-            child.filters?.some((f) => f.label.toLowerCase().includes(query))
-        )
-      )
-        return true;
-
-      return false;
-    });
-  }, [searchQuery]);
+  // Find selected category (including nested children)
+  const selectedCategory = useMemo(() => {
+    function findCategory(cats: FilterCategoryConfig[]): FilterCategoryConfig | null {
+      for (const cat of cats) {
+        if (cat.id === selectedCategoryId) return cat;
+        if (cat.children) {
+          const found = findCategory(cat.children);
+          if (found) return found;
+        }
+      }
+      return null;
+    }
+    return findCategory(FILTER_CATEGORIES);
+  }, [selectedCategoryId]);
 
   return (
     <Dialog open={advancedFiltersOpen} onOpenChange={setAdvancedFiltersOpen}>
       <DialogContent className="max-w-4xl w-[95vw] h-[85vh] max-h-[700px] flex flex-col p-0">
         <DialogHeader className="px-6 py-4 border-b border-border-light shrink-0">
-          <div className="flex items-center justify-between">
-            <DialogTitle className="flex items-center gap-2">
-              <Filter className="h-5 w-5 text-primary" />
-              Filtros
-              {activeFilterCount > 0 && (
-                <Badge className="ml-2">{activeFilterCount}</Badge>
-              )}
-            </DialogTitle>
-
-            {/* Search */}
-            <div className="relative w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" />
-              <Input
-                placeholder="Buscar filtros..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 h-9 text-sm"
-              />
-            </div>
-          </div>
+          <DialogTitle className="flex items-center gap-2">
+            <Filter className="h-5 w-5 text-primary" />
+            Filtros Avanzados
+            {activeFilterCount > 0 && (
+              <Badge className="ml-2">{activeFilterCount}</Badge>
+            )}
+          </DialogTitle>
         </DialogHeader>
 
         {/* Active filters summary */}
@@ -1208,68 +1828,51 @@ export function SimpleFiltersModal() {
           onRemoveFilter={handleRemoveFilter}
         />
 
-        {/* Tabs */}
-        <Tabs
-          value={activeTab}
-          onValueChange={setActiveTab}
-          className="flex-1 flex flex-col overflow-hidden"
-        >
-          <div className="border-b border-border-light px-6">
-            <TabsList className="h-12 bg-transparent p-0 gap-1">
-              {filteredCategories.map((cat) => {
-                // Count active filters in this category
-                let catFilterCount = 0;
-                const catFilters = cat.filters || [];
-                const childFilters =
-                  cat.children?.flatMap((c) => c.filters || []) || [];
-                [...catFilters, ...childFilters].forEach((f) => {
-                  const value = filterValues.get(f.id);
-                  if (value && simpleValueToConditions(value).length > 0) {
-                    catFilterCount++;
-                  }
-                });
+        {/* Main content: Sidebar + Filters */}
+        <div className="flex-1 flex overflow-hidden">
+          {/* Left Sidebar - Categories */}
+          <div className="w-56 border-r border-border-light bg-background-sidebar/30 flex flex-col shrink-0">
+            {/* Search */}
+            <div className="p-3 border-b border-border-light">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" />
+                <Input
+                  placeholder="Buscar filtros..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9 h-9 text-sm"
+                />
+              </div>
+            </div>
 
-                return (
-                  <TabsTrigger
-                    key={cat.id}
-                    value={cat.id}
-                    className={cn(
-                      "data-[state=active]:bg-primary data-[state=active]:text-white",
-                      "px-4 py-2 rounded-t-lg text-sm font-medium",
-                      "transition-colors"
-                    )}
-                  >
-                    <cat.icon className="h-4 w-4 mr-2" />
-                    {cat.label}
-                    {catFilterCount > 0 && (
-                      <span className="ml-2 px-1.5 py-0.5 text-xs rounded-full bg-white/20">
-                        {catFilterCount}
-                      </span>
-                    )}
-                  </TabsTrigger>
-                );
-              })}
-            </TabsList>
+            {/* Categories list */}
+            <ScrollArea className="flex-1">
+              <div className="p-3">
+                <CategoriesSidebar
+                  selectedCategoryId={selectedCategoryId}
+                  onSelectCategory={setSelectedCategoryId}
+                  filterValues={filterValues}
+                  searchQuery={searchQuery}
+                />
+              </div>
+            </ScrollArea>
           </div>
 
-          {/* Tab content */}
-          {filteredCategories.map((cat) => (
-            <TabsContent
-              key={cat.id}
-              value={cat.id}
-              className="flex-1 overflow-hidden m-0"
-            >
-              <CategoryTabContent
-                category={cat}
-                filterValues={filterValues}
-                onFilterChange={handleFilterChange}
-                exposureOptions={exposureOptions}
-                loadingExposureOptions={loadingExposureOptions}
-                onLoadExposureOptions={loadExposureOptions}
-              />
-            </TabsContent>
-          ))}
-        </Tabs>
+          {/* Right Content - Filters */}
+          <div className="flex-1 bg-white overflow-hidden">
+            <CategoryContentPanel
+              category={selectedCategory}
+              filterValues={filterValues}
+              onFilterChange={handleFilterChange}
+              exposureOptions={exposureOptions}
+              loadingExposureOptions={loadingExposureOptions}
+              onLoadExposureOptions={loadExposureOptions}
+              columnOptions={columnOptions}
+              loadingColumnOptions={loadingColumnOptions}
+              onLoadColumnOptions={loadColumnOptions}
+            />
+          </div>
+        </div>
 
         <DialogFooter className="px-6 py-4 border-t border-border-light shrink-0">
           <div className="flex items-center justify-between w-full">

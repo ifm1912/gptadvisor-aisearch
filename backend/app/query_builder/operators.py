@@ -239,14 +239,14 @@ FUZZY_WORD_SIMILARITY_COLUMNS: frozenset[str] = frozenset({
 FUZZY_COLUMNS: frozenset[str] = FUZZY_SIMILARITY_COLUMNS | FUZZY_WORD_SIMILARITY_COLUMNS
 
 
-# Valid exposure types
+# Valid exposure types (must match database values exactly)
 VALID_EXPOSURE_TYPES: frozenset[str] = frozenset({
-    "assettype",
-    "bondsector",
-    "countries",
-    "currencies",
-    "equitysector",
-    "top10positions",
+    "assetType",
+    "bondSector",
+    "country",
+    "currency",
+    "equitySector",
+    "topTenPositions",
 })
 
 

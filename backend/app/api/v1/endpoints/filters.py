@@ -53,7 +53,7 @@ async def get_exposure_options(
     type: ExposureType = Query(
         ...,
         description="Exposure type to get options for",
-        examples=["countries", "equitysector"],
+        examples=["country", "equitySector"],
     ),
     db: AsyncSession = Depends(get_db),
 ) -> ExposureOptionsResponse:

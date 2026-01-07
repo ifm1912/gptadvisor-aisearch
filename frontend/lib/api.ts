@@ -13,6 +13,7 @@ import type {
   TextSearchResponse,
   SchemaResponse,
   FeaturedFundsResponse,
+  SearchContext,
 } from "@/types/api";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
@@ -124,12 +125,15 @@ export const api = {
   /**
    * Natural language search (uses AI agent)
    * POST /search/nl
+   *
+   * @param query - The natural language query
+   * @param context - Optional conversation context for follow-up refinements
    */
-  async searchNL(query: string): Promise<SearchNLResponse> {
+  async searchNL(query: string, context?: SearchContext): Promise<SearchNLResponse> {
     const response = await fetch(`${API_BASE}/search/nl`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query }),
+      body: JSON.stringify({ query, context }),
     });
     return handleResponse<SearchNLResponse>(response);
   },
