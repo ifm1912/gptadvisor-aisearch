@@ -175,26 +175,75 @@ Features:
 
 ## Filter Components
 
-### QueryBuilder
+### SimpleFiltersModal (ACTIVE)
 
-**File**: `components/filters/query-builder/QueryBuilder.tsx`
+**File**: `components/filters/SimpleFiltersModal.tsx`
 
-Advanced filter builder modal.
+**This is the current active advanced filters modal.** Simplified UX for end users.
 
 ```tsx
-<QueryBuilder />  // Renders via portal when open
+<SimpleFiltersModal />  // Renders via portal when open
 ```
 
 Features:
+- **Tab-based categories** (9 categories matching filter-config.ts)
+- **Simplified inputs by data type**:
+  - Text: Single input with fuzzy search
+  - Category: Multi-select checkboxes (OR logic internal)
+  - Numeric/Percent: Range mode (from/to) or comparison (greater/less than)
+  - Boolean: Three-state toggle (Yes/No/Any)
+  - Exposure: Dropdown + exists or minimum weight
+- **All filters combined with AND** (no user-facing AND/OR)
+- **Multi-select creates OR groups automatically** (invisible to user)
+- **Active filters summary bar** showing all applied filters
+- **Real-time filter counting** per category tab
+
+**Store State Used**:
+- `advancedFiltersOpen`
+- `querySpec.filters`
+- `updateFilters()`
+
+**Internal Logic**:
+```typescript
+// User selects multiple categories (e.g., Equity + Fixed Income)
+// Internally generates:
+{
+  logicalOperator: "OR",
+  children: [
+    { operator: "equals", value: "Equity" },
+    { operator: "equals", value: "Fixed Income" }
+  ]
+}
+// This OR group is then ANDed with other filters
+```
+
+---
+
+### QueryBuilder (DEPRECATED - Not in use)
+
+**File**: `components/filters/query-builder/QueryBuilder.tsx`
+
+> **Note**: This component is disabled and not used in the current UI.
+> It was replaced by `SimpleFiltersModal` for better UX.
+> The code is preserved for potential future use or advanced users.
+
+Advanced filter builder modal with full AND/OR control.
+
+```tsx
+// Currently disabled in app/page.tsx
+// import { QueryBuilder } from "@/components/filters/query-builder";
+// <QueryBuilder />
+```
+
+Features (when enabled):
 - Visual filter tree
 - AND/OR group nesting
 - Drag & drop reordering
 - Category-based filter selection
 - Type-specific value inputs
+- Up to 4 levels of nesting
 
-**Store State Used**:
-- `advancedFiltersOpen`
-- `querySpec.filters`
+---
 
 ### QueryBuilderContext
 

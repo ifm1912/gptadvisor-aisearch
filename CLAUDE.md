@@ -82,7 +82,7 @@ gptadvisor-aisearch/
     │   ├── ui/                  # shadcn/ui
     │   ├── search/              # SearchBar, Filters
     │   ├── table/               # DataTable
-    │   └── filters/             # QueryBuilder
+    │   └── filters/             # SimpleFiltersModal (active), query-builder (deprecated)
     ├── lib/
     │   ├── store.ts             # Zustand (QuerySpec state)
     │   ├── api.ts               # API client
@@ -202,7 +202,9 @@ ANTHROPIC_MODEL=claude-3-5-haiku-latest
 - `lib/hooks/useSearchQuery.ts` - TanStack Query hooks
 - `components/search/SearchBar.tsx` - Quick search
 - `components/table/DataTable.tsx` - Results display
-- `components/filters/query-builder/` - Advanced filters
+- `components/filters/SimpleFiltersModal.tsx` - **Advanced filters (ACTIVE)**
+- `components/filters/query-builder/` - Complex filters (DEPRECATED, not in use)
+- `components/filters/filter-config.ts` - Filter categories and definitions
 
 ---
 
@@ -214,6 +216,10 @@ ANTHROPIC_MODEL=claude-3-5-haiku-latest
 4. **LLM provider configurable** - OpenAI or Anthropic via env vars
 5. **No default filters** - User controls all filtering
 6. **Agent tests queries** - execute_query tool validates before returning
+7. **Simplified filters UI** - `SimpleFiltersModal` hides AND/OR complexity from users:
+   - All filters combined with AND automatically
+   - Multi-select on categories creates internal OR groups
+   - Operators simplified per data type (range for numbers, fuzzy for text, etc.)
 
 ---
 

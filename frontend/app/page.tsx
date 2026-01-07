@@ -8,7 +8,9 @@ import { AIMessageBox } from "@/components/search/AIMessageBox";
 import { QuickFilters } from "@/components/search/QuickFilters";
 import { ActiveFilters } from "@/components/search/ActiveFilters";
 import { DataTable } from "@/components/table/DataTable";
-import { QueryBuilder } from "@/components/filters/query-builder";
+// Old complex QueryBuilder - disabled in favor of SimpleFiltersModal
+// import { QueryBuilder } from "@/components/filters/query-builder";
+import { SimpleFiltersModal } from "@/components/filters/SimpleFiltersModal";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { HomeState } from "@/components/home";
 import { useHomeState } from "@/lib/hooks";
@@ -39,8 +41,8 @@ export default function SearchPage() {
           {isHomeState ? <HomeState /> : <DataTable />}
         </div>
 
-        {/* Advanced Filters Modal */}
-        <QueryBuilder />
+        {/* Advanced Filters Modal - Using simplified version */}
+        <SimpleFiltersModal />
       </MainLayout>
     </TooltipProvider>
   );
