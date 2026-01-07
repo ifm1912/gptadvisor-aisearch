@@ -5,10 +5,12 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from app.schemas.common import Pagination
-from app.schemas.query import QuerySpec
+from app.schemas.query import FilterGroup, QuerySpec
 
 # Re-export Pagination for backwards compatibility
 __all__ = [
+    "ConversationTurn",
+    "SearchContext",
     "SearchNLRequest",
     "SearchNLResponse",
     "SearchStructuredRequest",
@@ -16,6 +18,30 @@ __all__ = [
     "QuickSearchResponse",
     "Pagination",
 ]
+
+
+class ConversationTurn(BaseModel):
+    """A single turn in the search conversation history."""
+
+    user_query: str = Field(alias="userQuery", description="User's query in this turn")
+    ai_response: str = Field(alias="aiResponse", description="AI's response message")
+    applied_filters: FilterGroup = Field(
+        alias="appliedFilters", description="Filters applied in this turn"
+    )
+
+    model_config = {"populate_by_name": True}
+
+
+class SearchContext(BaseModel):
+    """Conversation context for search refinement."""
+
+    conversation_history: list[ConversationTurn] = Field(
+        default_factory=list,
+        alias="conversationHistory",
+        description="History of conversation turns for refinement",
+    )
+
+    model_config = {"populate_by_name": True}
 
 
 class SearchNLRequest(BaseModel):
@@ -26,6 +52,10 @@ class SearchNLRequest(BaseModel):
         max_length=1000,
         description="Natural language search query",
         examples=["fondos de renta variable con exposición a tecnología"],
+    )
+    context: SearchContext | None = Field(
+        default=None,
+        description="Conversation context for follow-up refinements",
     )
 
 

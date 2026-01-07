@@ -13,6 +13,7 @@ from app.schemas import (
     Pagination,
     QuerySpec,
     QuickSearchResponse,
+    SearchContext,
     SearchNLResponse,
     SearchStructuredResponse,
 )
@@ -86,6 +87,7 @@ class SearchService:
         self,
         query: str,
         db: AsyncSession,
+        context: SearchContext | None = None,
     ) -> SearchNLResponse:
         """
         Generate a QuerySpec from a natural language query.
@@ -103,15 +105,18 @@ class SearchService:
         Args:
             query: Natural language query
             db: Database session for the agent's execute_query tool
+            context: Optional conversation context for follow-up refinements
 
         Returns:
             SearchNLResponse with QuerySpec, AI message, and suggestions
         """
         try:
             logger.info(f"Processing NL query: {query}")
+            if context and context.conversation_history:
+                logger.info(f"With conversation context: {len(context.conversation_history)} turns")
 
             # Run the agent to generate QuerySpec (agent can test queries using db)
-            agent_response = await run_search_agent(query, db)
+            agent_response = await run_search_agent(query, db, context)
 
             logger.info(f"Agent generated QuerySpec: {agent_response.query_spec}")
 

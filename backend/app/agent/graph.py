@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.schemas.query import QuerySpec
+from app.schemas.search import SearchContext
 
 from .prompts import load_system_prompt
 from .tools import create_execute_query_tool
@@ -164,13 +165,40 @@ def _log_cache_usage(messages: list) -> None:
             break  # Only log first message with usage
 
 
-async def run_search_agent(query: str, db: AsyncSession) -> AgentResponse:
+def _build_conversation_context(context: SearchContext) -> str:
+    """
+    Build conversation history text for refinement prompts.
+
+    Args:
+        context: SearchContext with conversation history.
+
+    Returns:
+        Formatted string with conversation history for the LLM.
+    """
+    lines = ["CONVERSATION HISTORY:", ""]
+
+    for i, turn in enumerate(context.conversation_history, 1):
+        lines.append(f"--- Turn {i} ---")
+        lines.append(f"User: {turn.user_query}")
+        lines.append(f"Assistant: {turn.ai_response}")
+        lines.append(f"Applied filters: {turn.applied_filters.model_dump_json()}")
+        lines.append("")
+
+    return "\n".join(lines)
+
+
+async def run_search_agent(
+    query: str,
+    db: AsyncSession,
+    context: SearchContext | None = None,
+) -> AgentResponse:
     """
     Run the search agent with a natural language query.
 
     Args:
         query: The user's natural language search query.
         db: AsyncSession for database operations (used by execute_query tool).
+        context: Optional conversation context for follow-up refinements.
 
     Returns:
         AgentResponse with query_spec, ai_message, and follow_ups.
@@ -180,8 +208,30 @@ async def run_search_agent(query: str, db: AsyncSession) -> AgentResponse:
     """
     agent = create_search_agent(db)
 
+    # Build user message - with conversation context if this is a refinement
+    if context and context.conversation_history:
+        conversation_text = _build_conversation_context(context)
+        last_filters = context.conversation_history[-1].applied_filters
+
+        user_content = f"""REFINEMENT REQUEST
+
+{conversation_text}
+--- Current request ---
+User: {query}
+
+CURRENT FILTERS (from last turn):
+{last_filters.model_dump_json(indent=2)}
+
+IMPORTANT: This is a REFINEMENT of the conversation above.
+- ADD new filters to the existing ones
+- Keep all previous filters unless user explicitly asks to remove them
+- Use AND logic to combine filters"""
+        logger.info(f"Processing refinement request with {len(context.conversation_history)} turns")
+    else:
+        user_content = query
+
     result = await agent.ainvoke(
-        {"messages": [{"role": "user", "content": query}]},
+        {"messages": [{"role": "user", "content": user_content}]},
         config={"recursion_limit": settings.agent_max_iterations},
     )
 

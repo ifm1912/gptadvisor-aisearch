@@ -126,7 +126,7 @@ function TypewriterText({
 
 export function AIMessageBox({ className }: AIMessageBoxProps) {
   const { aiMessage, followUps, setAIMessage, setFollowUps } = useSearchStore();
-  const { searchNL, isSearching } = useNLSearch();
+  const { searchFollowUp, isSearching } = useNLSearch();
   const [showFollowUps, setShowFollowUps] = useState(false);
   const [hasAnimated, setHasAnimated] = useState(false);
   const [messageKey, setMessageKey] = useState(0);
@@ -152,8 +152,8 @@ export function AIMessageBox({ className }: AIMessageBoxProps) {
   }, [aiMessage]);
 
   const handleFollowUpClick = useCallback((followUp: string) => {
-    searchNL(followUp);
-  }, [searchNL]);
+    searchFollowUp(followUp);
+  }, [searchFollowUp]);
 
   const handleDismiss = useCallback(() => {
     setAIMessage(null);
@@ -194,10 +194,10 @@ export function AIMessageBox({ className }: AIMessageBoxProps) {
       <button
         onClick={handleDismiss}
         className={cn(
-          "absolute top-2 right-2 p-1.5 rounded-lg",
+          "absolute top-2 right-2 p-2 rounded-lg",
           "hover:bg-primary/10 transition-all duration-200",
           "hover:scale-110 active:scale-95",
-          "z-10"
+          "z-20"
         )}
         aria-label="Cerrar mensaje"
       >

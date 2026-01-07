@@ -2,7 +2,7 @@
  * API Types - DTOs matching the backend responses
  */
 
-import type { QuerySpec, FilterOperator, FilterCategory, FilterDefinition } from "./index";
+import type { QuerySpec, FilterOperator, FilterCategory, FilterDefinition, FilterGroup } from "./index";
 
 // ============================================================================
 // Instrument Types (Backend data model)
@@ -213,6 +213,20 @@ export interface APIError {
 }
 
 // ============================================================================
+// Conversation Types (for follow-up context)
+// ============================================================================
+
+export interface ConversationTurn {
+  userQuery: string;
+  aiResponse: string;
+  appliedFilters: FilterGroup;
+}
+
+export interface SearchContext {
+  conversationHistory: ConversationTurn[];
+}
+
+// ============================================================================
 // Request Types
 // ============================================================================
 
@@ -222,4 +236,5 @@ export interface SearchStructuredRequest {
 
 export interface SearchNLRequest {
   query: string;
+  context?: SearchContext;
 }

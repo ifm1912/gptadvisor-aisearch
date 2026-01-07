@@ -13,14 +13,14 @@ export type DataType =
   | "exposure"
   | "exposure_fuzzy";
 
-// Exposure types matching backend
+// Exposure types matching backend (must match database values exactly)
 export type ExposureType =
-  | "countries"
-  | "equitysector"
-  | "bondsector"
-  | "currencies"
-  | "assettype"
-  | "top10positions";
+  | "country"
+  | "equitySector"
+  | "bondSector"
+  | "currency"
+  | "assetType"
+  | "topTenPositions";
 
 // Value type for operator inputs
 export type ValueType = "single" | "range" | "array" | "none";
@@ -55,6 +55,7 @@ export interface ExtendedFilterDefinition {
   min?: number;                           // For range validation
   max?: number;
   step?: number;                          // For number inputs
+  useContainsOperator?: boolean;          // Use "contains" instead of "equals" for category filters (for comma-separated values)
 }
 
 // Categories organized hierarchically
@@ -113,12 +114,12 @@ export const EXPOSURE_TYPES: {
   loadOptionsFrom?: string;
   useFuzzy?: boolean;
 }[] = [
-  { type: "countries", label: "Paises", loadOptionsFrom: "/api/v1/filters/exposure-options?type=countries" },
-  { type: "equitysector", label: "Sector RV", loadOptionsFrom: "/api/v1/filters/exposure-options?type=equitysector" },
-  { type: "bondsector", label: "Sector RF", loadOptionsFrom: "/api/v1/filters/exposure-options?type=bondsector" },
-  { type: "currencies", label: "Divisas", loadOptionsFrom: "/api/v1/filters/exposure-options?type=currencies" },
-  { type: "assettype", label: "Tipo activo", loadOptionsFrom: "/api/v1/filters/exposure-options?type=assettype" },
-  { type: "top10positions", label: "Top 10 posiciones", useFuzzy: true },
+  { type: "country", label: "Paises", loadOptionsFrom: "/api/v1/filters/exposure-options?type=country" },
+  { type: "equitySector", label: "Sector RV", loadOptionsFrom: "/api/v1/filters/exposure-options?type=equitySector" },
+  { type: "bondSector", label: "Sector RF", loadOptionsFrom: "/api/v1/filters/exposure-options?type=bondSector" },
+  { type: "currency", label: "Divisas", loadOptionsFrom: "/api/v1/filters/exposure-options?type=currency" },
+  { type: "assetType", label: "Tipo activo", loadOptionsFrom: "/api/v1/filters/exposure-options?type=assetType" },
+  { type: "topTenPositions", label: "Top 10 posiciones", useFuzzy: true },
 ];
 
 // Helper to get operator definition

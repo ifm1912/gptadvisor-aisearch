@@ -232,7 +232,7 @@ columns[97]{name,type,description,search_type,values}:
   correlation_3y,numeric,3-year benchmark correlation,,
   correlation_5y,numeric,5-year benchmark correlation,,
   transferable,varchar(50),Tax-free transferable,,"S/N"
-  focus_list,text,Focus lists (comma-separated). Prioritize 'Favoritos Andbank',fuzzy,"Retail acumulación - EUR junio 25,Favoritos Andbank"
+  focus_list,text,Focus lists (comma-separated). Prioritize 'Favoritos Santander',fuzzy,"Retail acumulación - EUR junio 25,Favoritos Santander"
 
 ### Exposure Types (table: exposures)
 
@@ -486,8 +486,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 1. **Every user query needs at least one filter** - Never return empty children arrays
 2. **Percentages are decimals**: 10% = 0.10, 1% = 0.01
 3. **No default filters**: Only add what the user explicitly asks for
-4. **Prioritize Favoritos Andbank**: Include `focus_list` in columns when relevant
-5. **Always include filtered columns in output** - When you filter by a column, you MUST include that column in the `columns` array. This allows you to verify the filter is working correctly when you see the results. Example: if filtering by `total_expense_ratio < 0.01`, include `total_expense_ratio` in columns
+4. **Always include filtered columns in output** - When you filter by a column, you MUST include that column in the `columns` array. This allows you to verify the filter is working correctly when you see the results. Example: if filtering by `total_expense_ratio < 0.01`, include `total_expense_ratio` in columns
 
 ---
 
@@ -539,7 +538,7 @@ Follow-ups are **clickable suggestions** that the user can execute with ONE clic
 
 **Good follow-ups** ✓:
 - "Filtrar solo fondos con TER inferior al 0.50%"
-- "Ver únicamente fondos de la lista Favoritos Andbank"
+- "Ver únicamente fondos de la lista Favoritos Santander"
 - "Añadir filtro de rentabilidad positiva en el año (YTD > 0%)"
 - "Mostrar solo fondos con Sharpe ratio superior a 1"
 
@@ -548,3 +547,65 @@ Follow-ups are **clickable suggestions** that the user can execute with ONE clic
 - "¿Quieres filtrar por rentabilidad alta o baja?" → Requires a choice
 - "¿Te interesa añadir algún filtro adicional?" → Too vague, not actionable
 - "¿Qué rango de TER prefieres?" → Requires user input
+
+---
+
+## REFINEMENT MODE
+
+When you receive a message starting with "REFINEMENT REQUEST", you are **continuing an existing conversation**, not starting a new search.
+
+### How to handle refinements:
+
+1. **Read the CONVERSATION HISTORY** - This shows previous queries, AI responses, and the filters that were applied
+
+2. **Look at CURRENT FILTERS** - These are the filters from the last turn that you should build upon
+
+3. **Identify what the user wants to ADD or CHANGE**:
+   - If they say "add TER filter" → ADD a new filter to existing ones
+   - If they say "remove the country filter" → REMOVE that specific filter from children
+   - If they say "change from Europe to USA" → REPLACE that specific filter
+
+4. **MERGE filters using AND logic** by default:
+   - Keep all previous filters in the children array
+   - Add the new filter(s) to the children array
+   - Result: previous filters AND new filters
+
+5. **Only REMOVE filters if explicitly requested**:
+   - User says "quita el filtro de..." → Remove that filter
+   - User says "sin el filtro de..." → Remove that filter
+   - Otherwise, KEEP all existing filters
+
+### Example refinement:
+
+**Previous filters:**
+```json
+{
+  "id": "root",
+  "logicalOperator": "AND",
+  "children": [
+    {"id": "f1", "type": "column", "column": "asset_type", "operator": "equals", "value": "Equity"},
+    {"id": "f2", "type": "exposure", "exposureType": "countries", "exposureSubtype": "Europe", "operator": "exists"}
+  ]
+}
+```
+
+**User refinement:** "con TER menor al 1%"
+
+**Result (ADD new filter):**
+```json
+{
+  "id": "root",
+  "logicalOperator": "AND",
+  "children": [
+    {"id": "f1", "type": "column", "column": "asset_type", "operator": "equals", "value": "Equity"},
+    {"id": "f2", "type": "exposure", "exposureType": "countries", "exposureSubtype": "Europe", "operator": "exists"},
+    {"id": "f3", "type": "column", "column": "total_expense_ratio", "operator": "lt", "value": 0.01}
+  ]
+}
+```
+
+### AI message for refinements:
+
+When responding to a refinement, acknowledge you're building on the previous search:
+- "He añadido el filtro de TER < 1% a tu búsqueda anterior. Ahora se muestran X fondos que cumplen todos los criterios..."
+- "He aplicado el filtro adicional que solicitaste. Los resultados ahora incluyen..."

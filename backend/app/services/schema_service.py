@@ -349,37 +349,37 @@ class SchemaService:
         """Build exposure types schema."""
         return [
             ExposureTypeSchema(
-                type="countries",
+                type="country",
                 description="Geographic exposure by country",
                 subtypes=["USA", "GBR", "DEU", "FRA", "ESP", "JPN", "CHN", "CHE", "NLD", "ITA"],
                 use_fuzzy=False,
             ),
             ExposureTypeSchema(
-                type="equitysector",
+                type="equitySector",
                 description="Equity sector exposure",
                 subtypes=["Technology", "Healthcare", "Financial Services", "Consumer Cyclical", "Industrials", "Energy"],
                 use_fuzzy=False,
             ),
             ExposureTypeSchema(
-                type="bondsector",
+                type="bondSector",
                 description="Fixed income sector exposure",
                 subtypes=["Corporate Bond", "Government", "Agency Mortgage Backed", "Covered Bond"],
                 use_fuzzy=False,
             ),
             ExposureTypeSchema(
-                type="currencies",
+                type="currency",
                 description="Currency exposure",
                 subtypes=["USD", "EUR", "GBP", "JPY", "CHF"],
                 use_fuzzy=False,
             ),
             ExposureTypeSchema(
-                type="assettype",
+                type="assetType",
                 description="Asset type exposure",
                 subtypes=["EQUITY", "FIXED INCOME", "MONETARY", "Cash", "Bond", "Stock"],
                 use_fuzzy=False,
             ),
             ExposureTypeSchema(
-                type="top10positions",
+                type="topTenPositions",
                 description="Top 10 holdings - use fuzzy search",
                 subtypes=None,
                 use_fuzzy=True,
@@ -454,10 +454,10 @@ class SchemaService:
                         FilterDefinition(
                             id="exp_country",
                             label="Pais",
-                            exposure_type="countries",
+                            exposure_type="country",
                             data_type="exposure",
                             operators=["exists", "gt", "gte", "lt", "lte"],
-                            load_options_from="/api/v1/filters/exposure-options?type=countries",
+                            load_options_from="/api/v1/filters/exposure-options?type=country",
                         ),
                     ],
                 ),
@@ -468,10 +468,10 @@ class SchemaService:
                         FilterDefinition(
                             id="exp_sector",
                             label="Sector RV",
-                            exposure_type="equitysector",
+                            exposure_type="equitySector",
                             data_type="exposure",
                             operators=["exists", "gt", "gte", "lt", "lte"],
-                            load_options_from="/api/v1/filters/exposure-options?type=equitysector",
+                            load_options_from="/api/v1/filters/exposure-options?type=equitySector",
                         ),
                     ],
                 ),
@@ -482,10 +482,10 @@ class SchemaService:
                         FilterDefinition(
                             id="exp_bond_sector",
                             label="Sector RF",
-                            exposure_type="bondsector",
+                            exposure_type="bondSector",
                             data_type="exposure",
                             operators=["exists", "gt", "gte", "lt", "lte"],
-                            load_options_from="/api/v1/filters/exposure-options?type=bondsector",
+                            load_options_from="/api/v1/filters/exposure-options?type=bondSector",
                         ),
                     ],
                 ),
@@ -496,10 +496,10 @@ class SchemaService:
                         FilterDefinition(
                             id="exp_currency",
                             label="Divisa",
-                            exposure_type="currencies",
+                            exposure_type="currency",
                             data_type="exposure",
                             operators=["exists", "gt", "gte", "lt", "lte"],
-                            load_options_from="/api/v1/filters/exposure-options?type=currencies",
+                            load_options_from="/api/v1/filters/exposure-options?type=currency",
                         ),
                     ],
                 ),
@@ -510,10 +510,10 @@ class SchemaService:
                         FilterDefinition(
                             id="exp_asset",
                             label="Tipo de Activo",
-                            exposure_type="assettype",
+                            exposure_type="assetType",
                             data_type="exposure",
                             operators=["exists", "gt", "gte", "lt", "lte"],
-                            load_options_from="/api/v1/filters/exposure-options?type=assettype",
+                            load_options_from="/api/v1/filters/exposure-options?type=assetType",
                         ),
                     ],
                 ),
@@ -524,7 +524,7 @@ class SchemaService:
                         FilterDefinition(
                             id="exp_position",
                             label="Posicion",
-                            exposure_type="top10positions",
+                            exposure_type="topTenPositions",
                             data_type="exposure",
                             operators=["fuzzy"],
                         ),
@@ -549,7 +549,7 @@ class SchemaService:
             "ITA": "Italia",
         }
 
-        if exposure_type == "countries" and value in country_labels:
+        if exposure_type == "country" and value in country_labels:
             return country_labels[value]
 
         return value

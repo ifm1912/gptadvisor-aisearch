@@ -326,8 +326,8 @@ class QueryCompiler:
                 subtype_param = self._add_param(exposure_subtype, "exp_subtype")
                 subquery_conditions.append(f"e.exposure_subtype = {subtype_param}")
 
-        elif operator == "fuzzy" and exposure_type == "top10positions":
-            # Fuzzy search on top10positions using word_similarity
+        elif operator == "fuzzy" and exposure_type == "topTenPositions":
+            # Fuzzy search on topTenPositions using word_similarity
             if value:
                 fuzzy_param = self._add_param(value, "fuzzy")
                 subquery_conditions.append(f"e.exposure_subtype %> {fuzzy_param}")

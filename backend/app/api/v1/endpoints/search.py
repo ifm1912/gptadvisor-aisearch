@@ -58,6 +58,7 @@ async def search_natural_language(
     return await search_service.search_nl(
         query=request.query,
         db=db,
+        context=request.context,
     )
 
 

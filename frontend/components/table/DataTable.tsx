@@ -142,7 +142,7 @@ export function DataTable({ className }: DataTableProps) {
 
   // Handler for row clicks - tracks the fund as recently viewed
   const handleRowClick = (instrument: Instrument) => {
-    addFund(instrument.id);
+    addFund(String(instrument.id));
   };
 
   const getSortIcon = (columnKey: string) => {
