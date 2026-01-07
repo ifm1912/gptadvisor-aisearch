@@ -110,12 +110,20 @@ class QueryCompiler:
     def _build_select(self, query_spec: QuerySpec) -> str:
         """Build SELECT clause."""
         # Always include id for tracking
+        columns_set = {"id"}
         columns = ["i.id"]
 
         # Add requested columns
         for col in query_spec.columns:
-            if col != "id":
+            if col not in columns_set:
+                columns_set.add(col)
                 columns.append(f"i.{col}")
+
+        # Add sort columns (required for SELECT DISTINCT with ORDER BY)
+        for sort in query_spec.sort:
+            if sort.column not in columns_set:
+                columns_set.add(sort.column)
+                columns.append(f"i.{sort.column}")
 
         return f"SELECT DISTINCT {', '.join(columns)}"
 

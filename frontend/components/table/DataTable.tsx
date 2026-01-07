@@ -4,7 +4,7 @@ import React, { useMemo } from "react";
 import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle } from "lucide-react";
 import { cn, formatPercent, formatTER } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
-import { useSearchQuery } from "@/lib/hooks";
+import { useSearchQuery, useRecentlyViewed } from "@/lib/hooks";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Instrument } from "@/types/api";
 
@@ -32,10 +32,28 @@ const columns: Column[] = [
     ),
   },
   {
-    key: "asset_type",
-    label: "Tipo",
+    key: "product_type",
+    label: "Tipo Producto",
     sortable: true,
-    width: "w-[140px]",
+    width: "w-[130px]",
+    render: (value) => (
+      <span className="text-sm text-text-secondary">{value || "-"}</span>
+    ),
+  },
+  {
+    key: "asset_type",
+    label: "Categoria",
+    sortable: true,
+    width: "w-[130px]",
+    render: (value) => (
+      <span className="text-sm text-text-secondary">{value || "-"}</span>
+    ),
+  },
+  {
+    key: "market",
+    label: "Mercado",
+    sortable: true,
+    width: "w-[100px]",
     render: (value) => (
       <span className="text-sm text-text-secondary">{value || "-"}</span>
     ),
@@ -111,15 +129,6 @@ const columns: Column[] = [
       </span>
     ),
   },
-  {
-    key: "geography",
-    label: "Geografia",
-    sortable: true,
-    width: "w-[120px]",
-    render: (value) => (
-      <span className="text-sm text-text-secondary">{value || "-"}</span>
-    ),
-  },
 ];
 
 interface DataTableProps {
@@ -129,6 +138,12 @@ interface DataTableProps {
 export function DataTable({ className }: DataTableProps) {
   const { querySpec, toggleSort, setPage } = useSearchStore();
   const { data, isPending, isError, error } = useSearchQuery();
+  const { addFund } = useRecentlyViewed();
+
+  // Handler for row clicks - tracks the fund as recently viewed
+  const handleRowClick = (instrument: Instrument) => {
+    addFund(instrument.id);
+  };
 
   const getSortIcon = (columnKey: string) => {
     const sortCriteria = querySpec.sort[0];
@@ -267,9 +282,10 @@ export function DataTable({ className }: DataTableProps) {
                     key={instrument.id}
                     className={cn(
                       "hover:bg-background-sidebar/50 transition-colors duration-150",
-                      "animate-fade-in"
+                      "animate-fade-in cursor-pointer"
                     )}
                     style={{ animationDelay: `${index * 20}ms` }}
+                    onClick={() => handleRowClick(instrument)}
                   >
                     {columns.map((column) => (
                       <td

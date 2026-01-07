@@ -1,0 +1,123 @@
+"use client";
+
+import React from "react";
+import { cn } from "@/lib/utils";
+import { formatPercent } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Sparkline } from "./Sparkline";
+import type { FundCardData } from "@/types/api";
+
+interface FundCardProps {
+  /** Fund data to display */
+  fund: FundCardData;
+  /** Additional CSS classes */
+  className?: string;
+  /** Click handler (e.g., to track recently viewed) */
+  onClick?: () => void;
+  /** Animation delay in milliseconds */
+  animationDelay?: number;
+}
+
+/**
+ * Fund card component for the home state.
+ *
+ * Displays:
+ * - Fund name (main title)
+ * - ISIN | Management company (secondary text)
+ * - Product type badge (top right)
+ * - 3-month return with color coding
+ * - Sparkline visualization
+ */
+export function FundCard({
+  fund,
+  className,
+  onClick,
+  animationDelay = 0,
+}: FundCardProps) {
+  const rate3m = fund.rate_3m;
+  const hasReturn = rate3m !== null && rate3m !== undefined;
+  const isPositive = hasReturn && rate3m >= 0;
+
+  // Build secondary text from ISIN and management company
+  const secondaryParts: string[] = [];
+  if (fund.isin) {
+    secondaryParts.push(fund.isin);
+  }
+  if (fund.management_company_name) {
+    secondaryParts.push(fund.management_company_name);
+  }
+  const secondaryText = secondaryParts.join(" | ");
+
+  return (
+    <div
+      className={cn(
+        "group relative cursor-pointer",
+        "bg-white rounded-xl border border-border-light",
+        "p-4",
+        "shadow-soft hover:shadow-card",
+        "transition-all duration-200",
+        "animate-fade-in",
+        "min-w-[200px] max-w-[280px] w-full",
+        className
+      )}
+      style={{ animationDelay: `${animationDelay}ms` }}
+      onClick={onClick}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          onClick?.();
+        }
+      }}
+    >
+      {/* Product Type Badge - Top Right */}
+      {fund.product_type && (
+        <Badge
+          variant="secondary"
+          className="absolute top-3 right-3 text-2xs"
+        >
+          {fund.product_type}
+        </Badge>
+      )}
+
+      {/* Fund Name */}
+      <h3 className="font-medium text-text-primary text-sm leading-tight pr-16 line-clamp-2 mb-1">
+        {fund.name}
+      </h3>
+
+      {/* Secondary Info: ISIN | Management Company */}
+      {secondaryText && (
+        <p className="text-xs text-text-muted truncate mb-3">
+          {secondaryText}
+        </p>
+      )}
+
+      {/* Bottom Row: Return + Sparkline */}
+      <div className="flex items-center justify-between mt-auto">
+        {/* 3-Month Return */}
+        <span
+          className={cn(
+            "text-sm font-semibold tabular-nums",
+            hasReturn
+              ? isPositive
+                ? "text-positive"
+                : "text-negative"
+              : "text-text-muted"
+          )}
+        >
+          {hasReturn ? formatPercent(rate3m) : "-"}
+        </span>
+
+        {/* Sparkline */}
+        {fund.sparkline_data && fund.sparkline_data.length > 1 && (
+          <Sparkline
+            data={fund.sparkline_data}
+            width={80}
+            height={28}
+            className="ml-2"
+          />
+        )}
+      </div>
+    </div>
+  );
+}

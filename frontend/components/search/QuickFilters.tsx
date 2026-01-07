@@ -201,13 +201,6 @@ export function QuickFilters({ className }: QuickFiltersProps) {
 
   return (
     <div className={cn("w-full", className)}>
-      {/* Header */}
-      <div className="flex items-center gap-2 mb-3">
-        <span className="text-sm font-medium text-text-secondary">
-          Filtros rapidos
-        </span>
-      </div>
-
       {/* Filter Fields */}
       <div className="flex flex-wrap gap-3 items-center justify-between">
         {/* Quick Filters Group */}

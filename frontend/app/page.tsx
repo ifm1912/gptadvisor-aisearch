@@ -10,8 +10,12 @@ import { ActiveFilters } from "@/components/search/ActiveFilters";
 import { DataTable } from "@/components/table/DataTable";
 import { QueryBuilder } from "@/components/filters/query-builder";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { HomeState } from "@/components/home";
+import { useHomeState } from "@/lib/hooks";
 
 export default function SearchPage() {
+  const isHomeState = useHomeState();
+
   return (
     <TooltipProvider delayDuration={300}>
       <MainLayout>
@@ -31,8 +35,8 @@ export default function SearchPage() {
           {/* Active Filters */}
           <ActiveFilters />
 
-          {/* Data Table */}
-          <DataTable />
+          {/* Home State (cards) or Data Table */}
+          {isHomeState ? <HomeState /> : <DataTable />}
         </div>
 
         {/* Advanced Filters Modal */}

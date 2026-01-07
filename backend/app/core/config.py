@@ -64,6 +64,12 @@ class Settings(BaseSettings):
     default_page_size: int = Field(default=25)
     max_page_size: int = Field(default=100)
 
+    # Featured Funds (Home State)
+    popular_fund_ids: str = Field(
+        default="",
+        description="Comma-separated list of instrument IDs to show as featured funds",
+    )
+
     # Table names (configurable for different environments)
     table_instruments: str = Field(
         default="instruments",

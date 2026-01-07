@@ -1,13 +1,13 @@
 """LangGraph agent for natural language fund search.
 
-Uses LangGraph 1.0+ create_react_agent with structured output.
+Uses LangChain 1.x create_agent with structured output.
+Includes Anthropic prompt caching for reduced latency and costs.
 """
 import logging
 
 from pydantic import BaseModel, Field
-from langgraph.prebuilt import create_react_agent
-from langchain_openai import ChatOpenAI
-from langchain_anthropic import ChatAnthropic
+from langchain.agents import create_agent
+from langchain.messages import SystemMessage
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -19,31 +19,50 @@ from .tools import create_execute_query_tool
 logger = logging.getLogger(__name__)
 
 
-def create_chat_model():
+def _get_model_string() -> str:
     """
-    Factory function to create the LLM model based on configuration.
-
-    Returns the appropriate chat model (OpenAI or Anthropic) based on
-    the LLM_PROVIDER environment variable.
+    Get the model string for create_agent based on configuration.
 
     Returns:
-        Configured chat model instance.
+        Model string in format "provider:model_name" (e.g., "anthropic:claude-3-5-haiku-latest").
     """
     if settings.llm_provider == "anthropic":
         logger.info(f"Using Anthropic model: {settings.anthropic_model}")
-        return ChatAnthropic(
-            model=settings.anthropic_model,
-            api_key=settings.anthropic_api_key,
-            temperature=0,
-        )
+        return f"anthropic:{settings.anthropic_model}"
 
     # Default: OpenAI
     logger.info(f"Using OpenAI model: {settings.openai_model}")
-    return ChatOpenAI(
-        model=settings.openai_model,
-        api_key=settings.openai_api_key,
-        temperature=0,
-    )
+    return f"openai:{settings.openai_model}"
+
+
+def _create_system_prompt_with_caching(prompt_text: str) -> SystemMessage | str:
+    """
+    Create system prompt with caching support for Anthropic.
+
+    For Anthropic: Returns SystemMessage with cache_control to enable
+    prompt caching, reducing latency by ~80% and costs by ~90%.
+    For OpenAI: Returns plain string (caching is automatic for prompts ≥1024 tokens).
+
+    Args:
+        prompt_text: The system prompt text to wrap.
+
+    Returns:
+        SystemMessage with cache_control for Anthropic, or plain string for OpenAI.
+    """
+    if settings.llm_provider == "anthropic":
+        logger.info("Creating system prompt with Anthropic cache_control")
+        return SystemMessage(
+            content=[
+                {
+                    "type": "text",
+                    "text": prompt_text,
+                    "cache_control": {"type": "ephemeral"}
+                }
+            ]
+        )
+
+    # OpenAI: caching is automatic, no special structure needed
+    return prompt_text
 
 
 class AgentResponse(BaseModel):
@@ -63,39 +82,74 @@ class AgentResponse(BaseModel):
 
 def create_search_agent(db: AsyncSession):
     """
-    Create the search agent with LangGraph's create_react_agent.
+    Create the search agent with LangChain's create_agent.
 
-    Uses LangGraph 1.0+ API with:
-    - model: ChatAnthropic or ChatOpenAI instance
+    Uses LangChain 1.x API with:
+    - model: string identifier (e.g., "anthropic:claude-3-5-haiku-latest")
     - tools: list of tools (execute_query)
-    - prompt: system prompt with schema
+    - system_prompt: SystemMessage with cache_control for Anthropic
     - response_format: Pydantic model for structured output
 
     Args:
         db: AsyncSession for database operations (used by execute_query tool)
 
     Returns:
-        A compiled LangGraph agent ready to invoke.
+        A compiled agent graph ready to invoke.
     """
     # Create execute_query tool with db closure
     execute_query = create_execute_query_tool(db)
 
-    # Initialize the model using factory function
-    model = create_chat_model()
+    # Get model string based on configuration
+    model = _get_model_string()
 
     # Load system prompt from markdown file (includes full schema)
-    system_prompt = load_system_prompt()
+    system_prompt_text = load_system_prompt()
 
-    # Create the agent using LangGraph 1.0+ create_react_agent
+    # Apply caching based on provider (Anthropic uses cache_control)
+    system_prompt = _create_system_prompt_with_caching(system_prompt_text)
+
+    # Create the agent using LangChain 1.x create_agent
     # response_format enables structured output via AgentResponse
-    agent = create_react_agent(
+    agent = create_agent(
         model=model,
         tools=[execute_query],
-        prompt=system_prompt,
+        system_prompt=system_prompt,
         response_format=AgentResponse,
     )
 
     return agent
+
+
+def _log_cache_usage(messages: list) -> None:
+    """
+    Log cache usage statistics from agent messages.
+
+    For Anthropic: logs cache_creation_input_tokens and cache_read_input_tokens
+    For OpenAI: logs cached_tokens
+
+    Args:
+        messages: List of messages from agent invocation.
+    """
+    if not messages or settings.llm_provider != "anthropic":
+        return
+
+    for msg in messages:
+        if hasattr(msg, "usage_metadata") and msg.usage_metadata:
+            usage = msg.usage_metadata
+            details = usage.get("input_token_details", {})
+
+            if details:
+                cache_created = details.get("cache_creation_input_tokens", 0)
+                cache_read = details.get("cache_read_input_tokens", 0)
+
+                if cache_created > 0:
+                    logger.info(f"Anthropic cache CREATED: {cache_created} tokens")
+                if cache_read > 0:
+                    logger.info(f"Anthropic cache HIT: {cache_read} tokens read from cache")
+
+                if cache_created == 0 and cache_read == 0:
+                    logger.debug("No cache activity in this request")
+            break  # Only log first message with usage
 
 
 async def run_search_agent(query: str, db: AsyncSession) -> AgentResponse:
@@ -118,6 +172,9 @@ async def run_search_agent(query: str, db: AsyncSession) -> AgentResponse:
         {"messages": [{"role": "user", "content": query}]},
         config={"recursion_limit": settings.agent_max_iterations},
     )
+
+    # Log cache usage for monitoring (Anthropic prompt caching)
+    _log_cache_usage(result.get("messages", []))
 
     # In LangGraph 1.0+, structured output is in "structured_response"
     if "structured_response" in result and result["structured_response"]:

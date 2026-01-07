@@ -183,6 +183,24 @@ export interface SchemaResponse {
 }
 
 // ============================================================================
+// Fund Card Types (Home State)
+// ============================================================================
+
+export interface FundCardData {
+  id: string;  // UUID string
+  name: string;
+  isin: string | null;
+  management_company_name: string | null;
+  product_type: string | null;
+  rate_3m: number | null;
+  sparkline_data: number[];
+}
+
+export interface FeaturedFundsResponse {
+  funds: FundCardData[];
+}
+
+// ============================================================================
 // Error Types
 // ============================================================================
 

@@ -127,7 +127,9 @@ const DEFAULT_COLUMNS = [
   "name",
   "isin",
   "management_company_name",
+  "product_type",
   "asset_type",
+  "market",
   "total_expense_ratio",
   "ytd_rate_of_return",
   "rate_1y",
@@ -327,5 +329,12 @@ export const useSearchStore = create<SearchState>((set, get) => ({
   setFollowUps: (followUps) => set({ followUps }),
 
   // QuerySpec Actions
-  setQuerySpec: (querySpec) => set({ querySpec }),
+  setQuerySpec: (querySpec) =>
+    set({
+      querySpec: {
+        ...querySpec,
+        // Always use DEFAULT_COLUMNS regardless of what the agent returns
+        columns: DEFAULT_COLUMNS,
+      },
+    }),
 }));

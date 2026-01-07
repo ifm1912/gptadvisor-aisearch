@@ -12,6 +12,7 @@ import type {
   ColumnOptionsResponse,
   TextSearchResponse,
   SchemaResponse,
+  FeaturedFundsResponse,
 } from "@/types/api";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
@@ -222,6 +223,30 @@ export const api = {
     });
     const response = await fetch(`${API_BASE}/filters/text-options?${params}`);
     return handleResponse<ColumnOptionsResponse>(response);
+  },
+
+  /**
+   * Get featured/popular funds for home state
+   * GET /funds/featured
+   */
+  async getFeaturedFunds(): Promise<FeaturedFundsResponse> {
+    const response = await fetch(`${API_BASE}/funds/featured`);
+    return handleResponse<FeaturedFundsResponse>(response);
+  },
+
+  /**
+   * Get funds by IDs (for recently viewed)
+   * GET /funds/by-ids?ids={ids}
+   */
+  async getFundsByIds(ids: string[]): Promise<FeaturedFundsResponse> {
+    if (ids.length === 0) {
+      return { funds: [] };
+    }
+    const params = new URLSearchParams({
+      ids: ids.join(","),
+    });
+    const response = await fetch(`${API_BASE}/funds/by-ids?${params}`);
+    return handleResponse<FeaturedFundsResponse>(response);
   },
 };
 
