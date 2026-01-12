@@ -220,7 +220,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               <span className="truncate">
                 {productTypeValue
                   ? productTypeOptions.find(o => o.value === productTypeValue)?.label || productTypeValue
-                  : "Tipo producto"}
+                  : "Tipo de producto"}
               </span>
               {productTypeValue ? (
                 <X

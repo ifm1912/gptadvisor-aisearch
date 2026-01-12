@@ -3,10 +3,10 @@ import "./globals.css";
 import { QueryProvider } from "@/lib/providers/QueryProvider";
 
 export const metadata: Metadata = {
-  title: "GPTadvisor - AI Search",
+  title: "Santander - AI Search",
   description: "Buscador inteligente de fondos de inversión con IA",
   icons: {
-    icon: "/img/Logo square.png",
+    icon: "/img/santander-icon.png",
   },
 };
 

@@ -93,6 +93,7 @@ Formato: decimal (0.12 = 12%)
 | `performance_2022` | Rent. 2022 | equals, not_equals, gt, gte, lt, lte, between, is_empty, is_not_empty |
 | `performance_2023` | Rent. 2023 | equals, not_equals, gt, gte, lt, lte, between, is_empty, is_not_empty |
 | `performance_2024` | Rent. 2024 | equals, not_equals, gt, gte, lt, lte, between, is_empty, is_not_empty |
+| `performance_2025` | Rent. 2025 | equals, not_equals, gt, gte, lt, lte, between, is_empty, is_not_empty |
 
 ### 3.4 Riesgo - Volatilidad (PERCENT)
 

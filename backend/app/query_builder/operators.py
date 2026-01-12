@@ -178,6 +178,7 @@ COLUMN_TYPES: dict[str, DataType] = {
     "performance_2022": DataType.PERCENT,
     "performance_2023": DataType.PERCENT,
     "performance_2024": DataType.PERCENT,
+    "performance_2025": DataType.PERCENT,
     "ytd_rate_of_return": DataType.PERCENT,
     "mtd_rate_of_return": DataType.PERCENT,
     "rate_3m": DataType.PERCENT,

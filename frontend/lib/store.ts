@@ -91,6 +91,9 @@ interface SearchState {
   // Conversation History (for follow-up context)
   conversationHistory: ConversationTurn[];
 
+  // Search Results State
+  lastResultCount: number | null; // null = no search yet, 0+ = actual count
+
   // Actions
   setSearchQuery: (query: string) => void;
   setQuickSearchTerm: (term: string) => void;
@@ -128,6 +131,9 @@ interface SearchState {
 
   // QuerySpec Actions
   setQuerySpec: (querySpec: QuerySpec) => void;
+
+  // Search Results Actions
+  setLastResultCount: (count: number | null) => void;
 }
 
 // Default columns for instruments
@@ -168,6 +174,7 @@ export const useSearchStore = create<SearchState>((set, get) => ({
   aiMessage: null,
   followUps: [],
   conversationHistory: [],
+  lastResultCount: null,
 
   // Basic Actions
   setSearchQuery: (query) => set({ searchQuery: query }),
@@ -175,6 +182,7 @@ export const useSearchStore = create<SearchState>((set, get) => ({
   setQuickSearchTerm: (term) =>
     set((state) => ({
       quickSearchTerm: term,
+      lastResultCount: null, // Reset when search term changes
       querySpec: {
         ...state.querySpec,
         filters: {
@@ -188,6 +196,7 @@ export const useSearchStore = create<SearchState>((set, get) => ({
   clearQuickSearch: () =>
     set((state) => ({
       quickSearchTerm: "",
+      lastResultCount: null, // Reset when search cleared
       querySpec: {
         ...state.querySpec,
         filters: {
@@ -266,6 +275,10 @@ export const useSearchStore = create<SearchState>((set, get) => ({
           },
           page: 1,
         },
+        // Clear AI message and follow-ups when filters are cleared
+        aiMessage: null,
+        followUps: [],
+        conversationHistory: [],
       };
     }),
 
@@ -354,4 +367,7 @@ export const useSearchStore = create<SearchState>((set, get) => ({
         columns: DEFAULT_COLUMNS,
       },
     }),
+
+  // Search Results Actions
+  setLastResultCount: (count) => set({ lastResultCount: count }),
 }));

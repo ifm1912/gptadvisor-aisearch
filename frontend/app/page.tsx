@@ -31,14 +31,26 @@ export default function SearchPage() {
           {/* AI Message Box (shown after NL search) */}
           <AIMessageBox />
 
-          {/* Quick Filters */}
-          <QuickFilters />
+          {/* Home State (cards) - shown only in home state, before filters */}
+          {isHomeState && <HomeState />}
 
-          {/* Active Filters */}
-          <ActiveFilters />
+          {/* All Instruments Section - with title in home state */}
+          <div className="space-y-3">
+            {isHomeState && (
+              <h2 className="text-sm font-medium text-text-secondary">
+                Todos los instrumentos
+              </h2>
+            )}
 
-          {/* Home State (cards) or Data Table */}
-          {isHomeState ? <HomeState /> : <DataTable />}
+            {/* Quick Filters */}
+            <QuickFilters />
+
+            {/* Active Filters */}
+            <ActiveFilters />
+
+            {/* Data Table - always shown */}
+            <DataTable />
+          </div>
         </div>
 
         {/* Advanced Filters Modal - Using simplified version */}

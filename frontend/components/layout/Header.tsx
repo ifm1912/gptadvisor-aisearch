@@ -20,7 +20,7 @@ export function Header({ className }: HeaderProps) {
   return (
     <header
       className={cn(
-        "fixed top-0 left-0 right-0 z-40 h-12",
+        "fixed top-0 left-0 right-0 z-40 h-14",
         "flex items-center justify-between px-4 lg:px-6",
         "bg-transparent",
         className
@@ -28,10 +28,10 @@ export function Header({ className }: HeaderProps) {
     >
       {/* Logo Section */}
       <div className="flex items-center justify-center ml-4">
-        <div className="relative h-8 w-32 flex-shrink-0">
+        <div className="relative h-8 w-36 flex-shrink-0">
           <Image
-            src="/img/LOGO 216res.png"
-            alt="GPTadvisor"
+            src="/img/santander-logo.png"
+            alt="Santander"
             fill
             className="object-contain object-left"
             priority

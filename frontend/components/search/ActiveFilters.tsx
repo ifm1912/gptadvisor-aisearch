@@ -66,7 +66,7 @@ export function ActiveFilters({ className }: ActiveFiltersProps) {
     <div className={cn("w-full", className)}>
       <div className="flex items-center flex-wrap gap-2">
         <span className="text-sm text-text-secondary mr-1">
-          Tu busqueda:
+          Tu búsqueda:
         </span>
 
         {activeFilters.map((filter) => (

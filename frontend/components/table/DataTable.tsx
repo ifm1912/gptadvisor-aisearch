@@ -33,7 +33,7 @@ const columns: Column[] = [
   },
   {
     key: "product_type",
-    label: "Tipo Producto",
+    label: "Tipo de Producto",
     sortable: true,
     width: "w-[130px]",
     render: (value) => (
@@ -42,7 +42,7 @@ const columns: Column[] = [
   },
   {
     key: "asset_type",
-    label: "Categoria",
+    label: "Categoría",
     sortable: true,
     width: "w-[130px]",
     render: (value) => (
@@ -205,7 +205,7 @@ export function DataTable({ className }: DataTableProps) {
             {error instanceof Error ? error.message : "Error desconocido"}
           </p>
           <p className="text-xs text-red-500 mt-2">
-            Verifica que el backend este corriendo en http://localhost:8000
+            Verifica que el backend esté corriendo en http://localhost:8000
           </p>
         </div>
       </div>
@@ -271,9 +271,24 @@ export function DataTable({ className }: DataTableProps) {
                 <tr>
                   <td
                     colSpan={columns.length}
-                    className="px-4 py-12 text-center text-text-muted"
+                    className="px-4 py-12 text-center"
                   >
-                    No se encontraron fondos con los filtros actuales
+                    <div className="flex flex-col items-center gap-2">
+                      <p className="text-text-muted">
+                        No se encontraron fondos con los filtros actuales
+                      </p>
+                      <p className="text-sm text-text-secondary">
+                        Pulsa{" "}
+                        <kbd className="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono">
+                          Enter
+                        </kbd>{" "}
+                        o usa el botón{" "}
+                        <span className="font-medium text-primary">
+                          Buscar con IA
+                        </span>{" "}
+                        para una búsqueda inteligente
+                      </p>
+                    </div>
                   </td>
                 </tr>
               ) : (

@@ -41,6 +41,10 @@ import type {
   ExtendedFilterDefinition,
   FilterOption,
 } from "./filter-types";
+import {
+  parseAllFilters,
+  type ParsedFilter,
+} from "./filter-parsing";
 
 // ============================================================================
 // Types for simplified filter values
@@ -247,13 +251,19 @@ function simpleValueToConditions(
  */
 function buildFilterGroup(
   values: Map<string, SimpleFilterValue>,
-  preserveSearchGroup?: FilterGroup | FilterCondition
+  preserveSearchGroup?: FilterGroup | FilterCondition,
+  preserveReadOnly?: (FilterCondition | FilterGroup)[]
 ): FilterGroup {
   const children: (FilterCondition | FilterGroup)[] = [];
 
   // Preserve search text group if it exists
   if (preserveSearchGroup) {
     children.push(preserveSearchGroup);
+  }
+
+  // Preserve read-only filters (AI-generated with unsupported operators)
+  if (preserveReadOnly && preserveReadOnly.length > 0) {
+    children.push(...preserveReadOnly);
   }
 
   // Convert each simple filter value to conditions
@@ -1639,6 +1649,8 @@ export function SimpleFiltersModal() {
   const [filterValues, setFilterValues] = useState<Map<string, SimpleFilterValue>>(
     new Map()
   );
+  // Read-only filters (AI-generated with unsupported operators like not_equals, not_contains)
+  const [readOnlyFilters, setReadOnlyFilters] = useState<ParsedFilter[]>([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState("identification");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -1670,13 +1682,15 @@ export function SimpleFiltersModal() {
   // Initialize state when modal opens - parse existing filters
   useEffect(() => {
     if (advancedFiltersOpen) {
-      // Parse existing filters from querySpec
-      const existingFilters = parseExistingFilters(
+      // Parse existing filters using centralized parsing module
+      // This handles AI-generated filters with different operators (contains, in, etc.)
+      const { editableFilters, readOnlyFilters: readOnly } = parseAllFilters(
         querySpec.filters,
         allFilterDefs,
         SEARCH_TEXT_GROUP_ID
       );
-      setFilterValues(existingFilters);
+      setFilterValues(editableFilters);
+      setReadOnlyFilters(readOnly);
       setSearchQuery("");
     }
   }, [advancedFiltersOpen, querySpec.filters, allFilterDefs]);
@@ -1776,14 +1790,22 @@ export function SimpleFiltersModal() {
 
   // Handle apply
   const handleApply = useCallback(() => {
-    const newFilters = buildFilterGroup(filterValues, searchTextGroup);
+    // Extract original conditions/groups from read-only filters to preserve them
+    const readOnlyOriginals = readOnlyFilters.map((f) => f.original);
+    const newFilters = buildFilterGroup(filterValues, searchTextGroup, readOnlyOriginals);
     updateFilters(newFilters);
     setAdvancedFiltersOpen(false);
-  }, [filterValues, searchTextGroup, updateFilters, setAdvancedFiltersOpen]);
+  }, [filterValues, searchTextGroup, readOnlyFilters, updateFilters, setAdvancedFiltersOpen]);
 
   // Handle clear
   const handleClear = useCallback(() => {
     setFilterValues(new Map());
+    setReadOnlyFilters([]);
+  }, []);
+
+  // Handle remove read-only filter
+  const handleRemoveReadOnlyFilter = useCallback((filterId: string) => {
+    setReadOnlyFilters((prev) => prev.filter((f) => f.original.id !== filterId));
   }, []);
 
   // Handle cancel
@@ -1791,8 +1813,8 @@ export function SimpleFiltersModal() {
     setAdvancedFiltersOpen(false);
   }, [setAdvancedFiltersOpen]);
 
-  // Count active filters
-  const activeFilterCount = countActiveFilters(filterValues);
+  // Count active filters (including read-only)
+  const activeFilterCount = countActiveFilters(filterValues) + readOnlyFilters.length;
 
   // Find selected category (including nested children)
   const selectedCategory = useMemo(() => {
@@ -1827,6 +1849,36 @@ export function SimpleFiltersModal() {
           filterValues={filterValues}
           onRemoveFilter={handleRemoveFilter}
         />
+
+        {/* Read-only filters section (AI-generated with unsupported operators) */}
+        {readOnlyFilters.length > 0 && (
+          <div className="px-6 py-3 bg-amber-50 border-b border-amber-200 shrink-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-medium text-amber-700">
+                Filtros de solo lectura:
+              </span>
+              {readOnlyFilters.map((filter) => (
+                <Badge
+                  key={filter.original.id}
+                  variant="outline"
+                  className="flex items-center gap-1 pr-1 border-amber-300 bg-amber-100 text-amber-800"
+                >
+                  <span>{filter.displayLabel}</span>
+                  <button
+                    onClick={() => handleRemoveReadOnlyFilter(filter.original.id)}
+                    className="ml-1 p-0.5 rounded hover:bg-amber-200"
+                    title="Eliminar filtro"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </Badge>
+              ))}
+            </div>
+            <p className="text-xs text-amber-600 mt-1">
+              Estos filtros fueron generados por IA y no pueden editarse, solo eliminarse.
+            </p>
+          </div>
+        )}
 
         {/* Main content: Sidebar + Filters */}
         <div className="flex-1 flex overflow-hidden">

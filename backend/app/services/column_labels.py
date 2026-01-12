@@ -57,6 +57,7 @@ COLUMN_LABELS: dict[str, str] = {
     "performance_2022": "Rentabilidad 2022",
     "performance_2023": "Rentabilidad 2023",
     "performance_2024": "Rentabilidad 2024",
+    "performance_2025": "Rentabilidad 2025",
     # Risk
     "standard_deviation_1y": "Volatilidad 1A",
     "standard_deviation_3y": "Volatilidad 3A",
@@ -180,6 +181,7 @@ CATEGORY_MAPPING: dict[str, dict] = {
             "performance_2022",
             "performance_2023",
             "performance_2024",
+            "performance_2025",
         ],
     },
     "risk": {

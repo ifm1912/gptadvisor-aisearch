@@ -10,26 +10,26 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Brand colors
+        // Brand colors - Santander
         primary: {
-          DEFAULT: "#7C4DFF",
-          hover: "#651FFF",
-          light: "#EDE7F6",
-          50: "#F3E5F5",
-          100: "#E1BEE7",
-          200: "#CE93D8",
-          300: "#BA68C8",
-          400: "#AB47BC",
-          500: "#7C4DFF",
-          600: "#651FFF",
-          700: "#5E35B1",
-          800: "#4527A0",
-          900: "#311B92",
+          DEFAULT: "#EC0000",
+          hover: "#CC0000",
+          light: "#FEE2E2",
+          50: "#FEF2F2",
+          100: "#FEE2E2",
+          200: "#FECACA",
+          300: "#FCA5A5",
+          400: "#F87171",
+          500: "#EC0000",
+          600: "#CC0000",
+          700: "#B91C1C",
+          800: "#991B1B",
+          900: "#7F1D1D",
         },
         accent: {
-          DEFAULT: "#4DD0E1",
-          light: "#E0F7FA",
-          dark: "#00ACC1",
+          DEFAULT: "#374151",
+          light: "#F3F4F6",
+          dark: "#1F2937",
         },
         // Background colors
         background: {
@@ -68,7 +68,7 @@ const config: Config = {
         card: "0 4px 24px -4px rgba(0, 0, 0, 0.08)",
         elevated: "0 8px 32px -8px rgba(0, 0, 0, 0.12)",
         search: "0 4px 12px rgba(0, 0, 0, 0.08)",
-        glow: "0 0 20px rgba(124, 77, 255, 0.15)",
+        glow: "0 0 20px rgba(236, 0, 0, 0.15)",
       },
       borderRadius: {
         "2xl": "1rem",
@@ -96,6 +96,11 @@ const config: Config = {
         "text-reveal": "textReveal 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards",
         "chip-in": "chipIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards",
         "row-in": "rowIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards",
+        "thinking-dots": "thinkingDots 1.4s ease-in-out infinite",
+        "skeleton-pulse": "skeletonPulse 1.5s ease-in-out infinite",
+        "skeleton-shimmer": "skeletonShimmer 2s linear infinite",
+        "suggestion-active": "suggestionActive 0.3s ease-out forwards",
+        "loading-bar": "loadingBar 2s ease-in-out infinite",
       },
       keyframes: {
         fadeIn: {
@@ -144,8 +149,8 @@ const config: Config = {
           "50%": { opacity: "0.7" },
         },
         glowPulse: {
-          "0%, 100%": { boxShadow: "0 0 20px rgba(124, 77, 255, 0.15)" },
-          "50%": { boxShadow: "0 0 30px rgba(124, 77, 255, 0.25)" },
+          "0%, 100%": { boxShadow: "0 0 20px rgba(236, 0, 0, 0.15)" },
+          "50%": { boxShadow: "0 0 30px rgba(236, 0, 0, 0.25)" },
         },
         textReveal: {
           "0%": { opacity: "0", transform: "translateY(4px)", filter: "blur(2px)" },
@@ -158,6 +163,27 @@ const config: Config = {
         rowIn: {
           "0%": { opacity: "0", transform: "translateX(-8px)" },
           "100%": { opacity: "1", transform: "translateX(0)" },
+        },
+        thinkingDots: {
+          "0%, 80%, 100%": { opacity: "0.4" },
+          "40%": { opacity: "1" },
+        },
+        skeletonPulse: {
+          "0%, 100%": { opacity: "0.4" },
+          "50%": { opacity: "0.7" },
+        },
+        skeletonShimmer: {
+          "0%": { transform: "translateX(-100%)" },
+          "100%": { transform: "translateX(100%)" },
+        },
+        suggestionActive: {
+          "0%": { boxShadow: "0 0 0 0 rgba(236, 0, 0, 0.4)" },
+          "100%": { boxShadow: "0 0 0 4px rgba(236, 0, 0, 0.1)" },
+        },
+        loadingBar: {
+          "0%": { width: "0%", marginLeft: "0%" },
+          "50%": { width: "60%", marginLeft: "20%" },
+          "100%": { width: "0%", marginLeft: "100%" },
         },
       },
       transitionDuration: {
