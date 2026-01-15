@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useCallback, useState, useEffect } from "react";
-import { Search, Loader2, X, Sparkles } from "lucide-react";
+import { Search, Loader2, X, Sparkles, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
-import { useSearchQuery, useZeroResultsAISearch } from "@/lib/hooks";
+import { useSearchQuery, useZeroResultsAISearch, useNLSearch } from "@/lib/hooks";
 
 const DEBOUNCE_MS = 300;
 
@@ -17,11 +17,16 @@ export function SearchBar({ className }: SearchBarProps) {
     quickSearchTerm,
     setQuickSearchTerm,
     clearQuickSearch,
+    userQuery,
   } = useSearchStore();
 
   const { isPending } = useSearchQuery();
   const { hasZeroResults, canTriggerAISearch, triggerAISearch, isAISearching } =
     useZeroResultsAISearch();
+  const { searchFollowUp, isSearching: isFollowUpSearching } = useNLSearch();
+
+  // Check if we're in AI conversation mode
+  const hasAIConversation = userQuery !== null;
 
   // Local input state for immediate UI feedback
   const [inputValue, setInputValue] = useState(quickSearchTerm);
@@ -33,8 +38,11 @@ export function SearchBar({ className }: SearchBarProps) {
     setInputValue(quickSearchTerm);
   }, [quickSearchTerm]);
 
-  // Debounce the store update
+  // Debounce the store update (only in traditional mode)
   useEffect(() => {
+    // Skip debounce in AI conversation mode
+    if (hasAIConversation) return;
+
     const timer = setTimeout(() => {
       if (inputValue !== quickSearchTerm) {
         setQuickSearchTerm(inputValue);
@@ -42,7 +50,7 @@ export function SearchBar({ className }: SearchBarProps) {
     }, DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-  }, [inputValue, quickSearchTerm, setQuickSearchTerm]);
+  }, [inputValue, quickSearchTerm, setQuickSearchTerm, hasAIConversation]);
 
   const handleInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -59,16 +67,25 @@ export function SearchBar({ className }: SearchBarProps) {
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
-      // Immediately trigger search on Enter
-      if (inputValue !== quickSearchTerm) {
-        setQuickSearchTerm(inputValue);
-      }
-      // Mark pending AI search - will trigger if results are 0
-      if (inputValue.trim().length >= 2) {
-        setPendingAISearch(true);
+
+      if (hasAIConversation) {
+        // AI conversation mode: send as follow-up
+        if (inputValue.trim().length >= 2) {
+          searchFollowUp(inputValue.trim());
+          setInputValue(""); // Clear input after sending
+        }
+      } else {
+        // Traditional mode: trigger search on Enter
+        if (inputValue !== quickSearchTerm) {
+          setQuickSearchTerm(inputValue);
+        }
+        // Mark pending AI search - will trigger if results are 0
+        if (inputValue.trim().length >= 2) {
+          setPendingAISearch(true);
+        }
       }
     },
-    [inputValue, quickSearchTerm, setQuickSearchTerm]
+    [inputValue, quickSearchTerm, setQuickSearchTerm, hasAIConversation, searchFollowUp]
   );
 
   // Effect to trigger AI search when pending and zero results confirmed
@@ -103,9 +120,16 @@ export function SearchBar({ className }: SearchBarProps) {
           "group"
         )}
       >
-        {/* Search Icon or Loading */}
-        {isPending ? (
+        {/* Icon changes based on mode */}
+        {isPending || isFollowUpSearching ? (
           <Loader2 className="h-5 w-5 text-primary flex-shrink-0 animate-spin" />
+        ) : hasAIConversation ? (
+          <MessageSquare
+            className={cn(
+              "h-5 w-5 text-primary flex-shrink-0",
+              "transition-colors duration-200"
+            )}
+          />
         ) : (
           <Search
             className={cn(
@@ -116,12 +140,16 @@ export function SearchBar({ className }: SearchBarProps) {
           />
         )}
 
-        {/* Input */}
+        {/* Input with dynamic placeholder */}
         <input
           type="text"
           value={inputValue}
           onChange={handleInputChange}
-          placeholder="Buscar por nombre, ISIN, gestora o pregunta lo que quieras"
+          placeholder={
+            hasAIConversation
+              ? "Refina tu búsqueda o haz otra pregunta..."
+              : "Buscar por nombre, ISIN, gestora o pregunta lo que quieras"
+          }
           className={cn(
             "flex-1 h-full bg-transparent",
             "text-base text-text-primary placeholder:text-text-muted",
@@ -145,8 +173,8 @@ export function SearchBar({ className }: SearchBarProps) {
           </button>
         )}
 
-        {/* AI Search Button (only when zero results) */}
-        {hasZeroResults && inputValue.trim().length >= 2 && (
+        {/* AI Search Button (only when zero results and not in AI conversation mode) */}
+        {!hasAIConversation && hasZeroResults && inputValue.trim().length >= 2 && (
           <button
             type="button"
             onClick={() => triggerAISearch(inputValue)}

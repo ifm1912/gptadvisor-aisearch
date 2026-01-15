@@ -4,7 +4,6 @@ import React, { useState, useEffect } from "react";
 import { Sparkles, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNLSearch } from "@/lib/hooks";
-import { useSearchStore } from "@/lib/store";
 import { aiSuggestions } from "@/data/mockFunds";
 
 interface AISuggestionsProps {
@@ -20,7 +19,6 @@ const LOADING_MESSAGES = [
 
 export function AISuggestions({ className }: AISuggestionsProps) {
   const { searchNL, isSearching } = useNLSearch();
-  const { setQuickSearchTerm } = useSearchStore();
   const [activeSuggestion, setActiveSuggestion] = useState<string | null>(null);
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
 
@@ -45,7 +43,6 @@ export function AISuggestions({ className }: AISuggestionsProps) {
 
   const handleSuggestionClick = (suggestion: string) => {
     setActiveSuggestion(suggestion);
-    setQuickSearchTerm(suggestion);
     searchNL(suggestion);
   };
 
