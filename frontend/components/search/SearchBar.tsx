@@ -4,7 +4,7 @@ import React, { useCallback, useState, useEffect } from "react";
 import { Search, Loader2, X, Sparkles, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
-import { useSearchQuery, useZeroResultsAISearch, useNLSearch } from "@/lib/hooks";
+import { useSearchQuery, useZeroResultsAISearch, useNLSearch, useIsMobile } from "@/lib/hooks";
 
 const DEBOUNCE_MS = 300;
 
@@ -27,6 +27,9 @@ export function SearchBar({ className }: SearchBarProps) {
 
   // Check if we're in AI conversation mode
   const hasAIConversation = userQuery !== null;
+
+  // Mobile detection for shorter placeholders
+  const isMobile = useIsMobile();
 
   // Local input state for immediate UI feedback
   const [inputValue, setInputValue] = useState(quickSearchTerm);
@@ -140,15 +143,19 @@ export function SearchBar({ className }: SearchBarProps) {
           />
         )}
 
-        {/* Input with dynamic placeholder */}
+        {/* Input with dynamic placeholder - shorter on mobile */}
         <input
           type="text"
           value={inputValue}
           onChange={handleInputChange}
           placeholder={
             hasAIConversation
-              ? "Refina tu búsqueda o haz otra pregunta..."
-              : "Buscar por nombre, ISIN, gestora o pregunta lo que quieras"
+              ? isMobile
+                ? "Refina o pregunta..."
+                : "Refina tu búsqueda o haz otra pregunta..."
+              : isMobile
+                ? "Buscar fondos o preguntar..."
+                : "Buscar por nombre, ISIN, gestora o pregunta lo que quieras"
           }
           className={cn(
             "flex-1 h-full bg-transparent",
@@ -158,13 +165,13 @@ export function SearchBar({ className }: SearchBarProps) {
           )}
         />
 
-        {/* Clear Button (only show when there's text) */}
+        {/* Clear Button (only show when there's text) - 44px touch target on mobile */}
         {inputValue && (
           <button
             type="button"
             onClick={handleClear}
             className={cn(
-              "h-8 w-8 flex items-center justify-center rounded-full",
+              "h-11 w-11 md:h-8 md:w-8 flex items-center justify-center rounded-full",
               "text-text-muted hover:text-text-primary hover:bg-background-sidebar",
               "transition-colors duration-150"
             )}
@@ -180,12 +187,13 @@ export function SearchBar({ className }: SearchBarProps) {
             onClick={() => triggerAISearch(inputValue)}
             disabled={isAISearching}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg",
+              "flex items-center gap-1.5 px-3 py-2 md:py-1.5 rounded-lg",
               "text-sm font-medium whitespace-nowrap",
               "bg-primary text-white",
               "hover:bg-primary/90",
               "transition-all duration-200",
-              "disabled:opacity-50 disabled:cursor-not-allowed"
+              "disabled:opacity-50 disabled:cursor-not-allowed",
+              "min-h-[44px] md:min-h-0" // 44px touch target on mobile
             )}
           >
             {isAISearching ? (
@@ -193,7 +201,7 @@ export function SearchBar({ className }: SearchBarProps) {
             ) : (
               <Sparkles className="h-3.5 w-3.5" />
             )}
-            Buscar con IA
+            {isMobile ? "IA" : "Buscar con IA"}
           </button>
         )}
       </div>

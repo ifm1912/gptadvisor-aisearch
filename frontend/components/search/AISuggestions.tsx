@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Sparkles, Loader2 } from "lucide-react";
+import { Sparkles, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useNLSearch } from "@/lib/hooks";
+import { useNLSearch, useIsMobile } from "@/lib/hooks";
 import { aiSuggestions } from "@/data/mockFunds";
 
 interface AISuggestionsProps {
@@ -17,10 +17,21 @@ const LOADING_MESSAGES = [
   "Preparando resultados...",
 ];
 
+// Number of visible suggestions on mobile when collapsed
+const MOBILE_VISIBLE_COUNT = 3;
+
 export function AISuggestions({ className }: AISuggestionsProps) {
   const { searchNL, isSearching } = useNLSearch();
   const [activeSuggestion, setActiveSuggestion] = useState<string | null>(null);
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
+  const [showAll, setShowAll] = useState(false);
+  const isMobile = useIsMobile();
+
+  // Determine visible suggestions
+  const visibleSuggestions = isMobile && !showAll
+    ? aiSuggestions.slice(0, MOBILE_VISIBLE_COUNT)
+    : aiSuggestions;
+  const hiddenCount = aiSuggestions.length - MOBILE_VISIBLE_COUNT;
 
   // Limpiar la sugerencia activa cuando termina la búsqueda
   useEffect(() => {
@@ -68,7 +79,7 @@ export function AISuggestions({ className }: AISuggestionsProps) {
 
       {/* Suggestions Chips */}
       <div className="flex flex-wrap gap-2">
-        {aiSuggestions.map((suggestion, index) => {
+        {visibleSuggestions.map((suggestion, index) => {
           const isActive = activeSuggestion === suggestion && isSearching;
           const isOtherActive = activeSuggestion !== null && activeSuggestion !== suggestion && isSearching;
 
@@ -78,13 +89,15 @@ export function AISuggestions({ className }: AISuggestionsProps) {
               onClick={() => handleSuggestionClick(suggestion)}
               disabled={isSearching}
               className={cn(
-                "px-3.5 py-2 rounded-xl",
-                "text-sm",
+                // Compact on mobile
+                isMobile ? "px-2.5 py-1.5 text-xs" : "px-3.5 py-2 text-sm",
+                "rounded-xl",
                 "backdrop-blur-sm",
                 "shadow-sm",
                 "transition-all duration-200",
                 "opacity-0 animate-chip-in",
                 "group",
+                "min-h-[44px] md:min-h-0", // 44px touch target on mobile
                 // Estado activo (sugerencia clicada durante la carga)
                 isActive ? [
                   "bg-primary/10 border border-primary/50 text-primary",
@@ -114,6 +127,39 @@ export function AISuggestions({ className }: AISuggestionsProps) {
             </button>
           );
         })}
+
+        {/* Show more/less button on mobile */}
+        {isMobile && hiddenCount > 0 && (
+          <button
+            onClick={() => setShowAll(!showAll)}
+            className={cn(
+              "px-2.5 py-1.5 text-xs rounded-xl",
+              "text-primary bg-primary-light/50",
+              "border border-primary/20",
+              "hover:bg-primary-light hover:border-primary/40",
+              "transition-all duration-200",
+              "flex items-center gap-1",
+              "min-h-[44px]",
+              "opacity-0 animate-chip-in"
+            )}
+            style={{
+              animationDelay: `${200 + MOBILE_VISIBLE_COUNT * 60}ms`,
+              animationFillMode: "forwards"
+            }}
+          >
+            {showAll ? (
+              <>
+                Menos
+                <ChevronUp className="h-3 w-3" />
+              </>
+            ) : (
+              <>
+                +{hiddenCount} más
+                <ChevronDown className="h-3 w-3" />
+              </>
+            )}
+          </button>
+        )}
       </div>
     </div>
   );

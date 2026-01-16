@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { ChevronDown, X, Search, Loader2, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, ChevronUp, X, Search, Loader2, SlidersHorizontal } from "lucide-react";
 import { cn, debounce } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
+import { useIsMobile } from "@/lib/hooks";
 import { api } from "@/lib/api";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
@@ -76,6 +77,10 @@ function removeFilterById(filters: FilterGroup, id: string): FilterGroup {
 
 export function QuickFilters({ className }: QuickFiltersProps) {
   const { querySpec, updateFilters, setAdvancedFiltersOpen } = useSearchStore();
+
+  // Mobile detection and collapsed state
+  const isMobile = useIsMobile();
+  const [expanded, setExpanded] = useState(false);
 
   // Options loaded from API
   const [currencyOptions, setCurrencyOptions] = useState<ColumnOption[]>([]);
@@ -203,9 +208,9 @@ export function QuickFilters({ className }: QuickFiltersProps) {
   return (
     <div className={cn("w-full", className)}>
       {/* Filter Fields */}
-      <div className="flex flex-wrap gap-3 items-center justify-between">
+      <div className="flex flex-wrap gap-2 md:gap-3 items-center justify-between">
         {/* Quick Filters Group */}
-        <div className="flex flex-wrap gap-3 items-center">
+        <div className="flex flex-wrap gap-2 md:gap-3 items-center">
         {/* 1. Product Type */}
         <Popover>
           <PopoverTrigger asChild>
@@ -213,14 +218,14 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               variant="outline"
               role="combobox"
               className={cn(
-                "w-[160px] h-9 justify-between font-normal bg-white",
+                "w-auto md:w-[160px] h-11 md:h-9 justify-between font-normal bg-white",
                 !productTypeValue && "text-muted-foreground"
               )}
             >
               <span className="truncate">
                 {productTypeValue
                   ? productTypeOptions.find(o => o.value === productTypeValue)?.label || productTypeValue
-                  : "Tipo de producto"}
+                  : isMobile ? "Producto" : "Tipo de producto"}
               </span>
               {productTypeValue ? (
                 <X
@@ -260,7 +265,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               variant="outline"
               role="combobox"
               className={cn(
-                "w-[160px] h-9 justify-between font-normal bg-white",
+                "w-auto md:w-[160px] h-11 md:h-9 justify-between font-normal bg-white",
                 !assetTypeValue && "text-muted-foreground"
               )}
             >
@@ -300,6 +305,22 @@ export function QuickFilters({ className }: QuickFiltersProps) {
           </PopoverContent>
         </Popover>
 
+        {/* Mobile: Show expand button after 2 filters */}
+        {isMobile && !expanded && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setExpanded(true)}
+            className="h-11 px-3 text-primary hover:text-primary hover:bg-primary-light"
+          >
+            +3 filtros
+            <ChevronDown className="ml-1 h-4 w-4" />
+          </Button>
+        )}
+
+        {/* Collapsible filters 3-5 (always visible on desktop, collapsible on mobile) */}
+        {(!isMobile || expanded) && (
+          <>
         {/* 3. Currency */}
         <Popover>
           <PopoverTrigger asChild>
@@ -307,7 +328,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               variant="outline"
               role="combobox"
               className={cn(
-                "w-[130px] h-9 justify-between font-normal bg-white",
+                "w-[130px] h-11 md:h-9 justify-between font-normal bg-white",
                 !currencyValue && "text-muted-foreground"
               )}
             >
@@ -354,7 +375,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               variant="outline"
               role="combobox"
               className={cn(
-                "w-[140px] h-9 justify-between font-normal bg-white",
+                "w-auto md:w-[140px] h-11 md:h-9 justify-between font-normal bg-white",
                 !riskValue && "text-muted-foreground"
               )}
             >
@@ -402,12 +423,12 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               role="combobox"
               aria-expanded={managerOpen}
               className={cn(
-                "w-[200px] h-9 justify-between font-normal bg-white",
+                "w-auto md:w-[200px] h-11 md:h-9 justify-between font-normal bg-white",
                 !managerValue && "text-muted-foreground"
               )}
             >
               <span className="truncate">
-                {managerValue || "Gestora..."}
+                {managerValue || (isMobile ? "Gestora" : "Gestora...")}
               </span>
               {managerValue ? (
                 <X
@@ -493,6 +514,21 @@ export function QuickFilters({ className }: QuickFiltersProps) {
             </div>
           </PopoverContent>
         </Popover>
+
+        {/* Mobile: Show collapse button when expanded */}
+        {isMobile && expanded && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setExpanded(false)}
+            className="h-11 px-3 text-text-muted hover:text-text-primary"
+          >
+            Menos
+            <ChevronUp className="ml-1 h-4 w-4" />
+          </Button>
+        )}
+          </>
+        )}
         </div>
 
         {/* Advanced Filters Button */}
@@ -502,12 +538,14 @@ export function QuickFilters({ className }: QuickFiltersProps) {
           size="sm"
           onClick={() => setAdvancedFiltersOpen(true)}
           className={cn(
-            "h-9 px-3 gap-2",
-            "hover:border-primary hover:bg-primary-light hover:text-primary"
+            "h-11 md:h-9 px-3 gap-2",
+            "hover:border-primary hover:bg-primary-light hover:text-primary",
+            isMobile && "w-full mt-2" // Full width on mobile
           )}
         >
           <SlidersHorizontal className="h-4 w-4" />
-          <span>Filtros Avanzados</span>
+          <span className="hidden md:inline">Filtros Avanzados</span>
+          <span className="md:hidden">Avanzados</span>
         </Button>
       </div>
     </div>

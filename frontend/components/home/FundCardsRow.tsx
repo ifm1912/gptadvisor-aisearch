@@ -4,6 +4,7 @@ import React, { useRef, useState, useCallback, useEffect, useMemo } from "react"
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { FundCard } from "./FundCard";
+import { useIsMobile } from "@/lib/hooks";
 import type { FundCardData } from "@/types/api";
 
 interface FundCardsRowProps {
@@ -23,10 +24,14 @@ interface FundCardsRowProps {
 
 /** Card width including gap (280px card + 16px gap) */
 const CARD_WIDTH = 296;
+/** Mobile card width (smaller for peek effect) */
+const MOBILE_CARD_WIDTH = 280;
 /** Number of clones on each side for infinite effect */
 const CLONE_COUNT = 4;
 /** Animation duration in ms */
 const ANIMATION_DURATION = 300;
+/** Minimum swipe distance to trigger navigation */
+const SWIPE_THRESHOLD = 50;
 
 /**
  * Skeleton card for loading state.
@@ -70,6 +75,16 @@ export function FundCardsRow({
   const [isAnimating, setIsAnimating] = useState(false);
   const [translateX, setTranslateX] = useState(0);
 
+  // Mobile detection
+  const isMobile = useIsMobile();
+
+  // Touch/swipe state
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [touchEnd, setTouchEnd] = useState<number | null>(null);
+
+  // Get card width based on viewport
+  const cardWidth = isMobile ? MOBILE_CARD_WIDTH : CARD_WIDTH;
+
   // Create extended array with clones for infinite effect
   const extendedFunds = useMemo(() => {
     if (funds.length === 0) return [];
@@ -87,17 +102,18 @@ export function FundCardsRow({
   // Calculate visible cards
   const getVisibleCards = useCallback(() => {
     if (typeof window === 'undefined') return 4;
+    if (isMobile) return 1.2; // Show 1 card + peek of next
     const containerWidth = window.innerWidth - 300; // Approximate
-    return Math.floor(containerWidth / CARD_WIDTH);
-  }, []);
+    return Math.floor(containerWidth / cardWidth);
+  }, [isMobile, cardWidth]);
 
   // Initialize position
   useEffect(() => {
     if (funds.length > CLONE_COUNT) {
-      setTranslateX(-realStartIndex * CARD_WIDTH);
+      setTranslateX(-realStartIndex * cardWidth);
       setCurrentIndex(0);
     }
-  }, [funds.length, realStartIndex]);
+  }, [funds.length, realStartIndex, cardWidth]);
 
   // Handle transition end for infinite loop
   const handleTransitionEnd = useCallback(() => {
@@ -108,14 +124,14 @@ export function FundCardsRow({
       // We're at end clones, jump to start
       const newIndex = currentIndex % funds.length;
       setCurrentIndex(newIndex);
-      setTranslateX(-(realStartIndex + newIndex) * CARD_WIDTH);
+      setTranslateX(-(realStartIndex + newIndex) * cardWidth);
     } else if (currentIndex < 0) {
       // We're at start clones, jump to end
       const newIndex = funds.length + currentIndex;
       setCurrentIndex(newIndex);
-      setTranslateX(-(realStartIndex + newIndex) * CARD_WIDTH);
+      setTranslateX(-(realStartIndex + newIndex) * cardWidth);
     }
-  }, [currentIndex, funds.length, realStartIndex]);
+  }, [currentIndex, funds.length, realStartIndex, cardWidth]);
 
   // Navigate to next card
   const handleNext = useCallback(() => {
@@ -124,8 +140,8 @@ export function FundCardsRow({
     setIsAnimating(true);
     const newIndex = currentIndex + 1;
     setCurrentIndex(newIndex);
-    setTranslateX(-(realStartIndex + newIndex) * CARD_WIDTH);
-  }, [currentIndex, funds.length, realStartIndex, isAnimating]);
+    setTranslateX(-(realStartIndex + newIndex) * cardWidth);
+  }, [currentIndex, funds.length, realStartIndex, isAnimating, cardWidth]);
 
   // Navigate to previous card
   const handlePrevious = useCallback(() => {
@@ -134,8 +150,55 @@ export function FundCardsRow({
     setIsAnimating(true);
     const newIndex = currentIndex - 1;
     setCurrentIndex(newIndex);
-    setTranslateX(-(realStartIndex + newIndex) * CARD_WIDTH);
-  }, [currentIndex, funds.length, realStartIndex, isAnimating]);
+    setTranslateX(-(realStartIndex + newIndex) * cardWidth);
+  }, [currentIndex, funds.length, realStartIndex, isAnimating, cardWidth]);
+
+  // Navigate to specific page (for dots)
+  const goToPage = useCallback((pageIndex: number) => {
+    if (isAnimating || funds.length <= CLONE_COUNT) return;
+
+    setIsAnimating(true);
+    setCurrentIndex(pageIndex);
+    setTranslateX(-(realStartIndex + pageIndex) * cardWidth);
+  }, [funds.length, realStartIndex, isAnimating, cardWidth]);
+
+  // Touch handlers for swipe
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    setTouchEnd(null);
+    setTouchStart(e.targetTouches[0].clientX);
+  }, []);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    setTouchEnd(e.targetTouches[0].clientX);
+  }, []);
+
+  const handleTouchEnd = useCallback(() => {
+    if (!touchStart || !touchEnd) return;
+
+    const distance = touchStart - touchEnd;
+    const isLeftSwipe = distance > SWIPE_THRESHOLD;
+    const isRightSwipe = distance < -SWIPE_THRESHOLD;
+
+    if (isLeftSwipe) {
+      handleNext();
+    } else if (isRightSwipe) {
+      handlePrevious();
+    }
+
+    setTouchStart(null);
+    setTouchEnd(null);
+  }, [touchStart, touchEnd, handleNext, handlePrevious]);
+
+  // Calculate current page for dots (normalized to actual fund count)
+  const normalizedIndex = useMemo(() => {
+    if (funds.length === 0) return 0;
+    let idx = currentIndex % funds.length;
+    if (idx < 0) idx += funds.length;
+    return idx;
+  }, [currentIndex, funds.length]);
+
+  // Total pages for dots
+  const totalPages = funds.length;
 
   // Loading state
   if (isLoading) {
@@ -169,7 +232,7 @@ export function FundCardsRow({
     return null;
   }
 
-  const showArrows = funds.length > getVisibleCards();
+  const showArrows = !isMobile && funds.length > getVisibleCards();
 
   return (
     <div className={cn("space-y-3", className)}>
@@ -182,7 +245,7 @@ export function FundCardsRow({
         role="region"
         aria-label={`Carrusel de ${title}`}
       >
-        {/* Left Arrow */}
+        {/* Left Arrow - hidden on mobile */}
         {showArrows && (
           <button
             onClick={handlePrevious}
@@ -204,7 +267,7 @@ export function FundCardsRow({
           </button>
         )}
 
-        {/* Right Arrow */}
+        {/* Right Arrow - hidden on mobile */}
         {showArrows && (
           <button
             onClick={handleNext}
@@ -227,11 +290,22 @@ export function FundCardsRow({
         )}
 
         {/* Carousel viewport */}
-        <div className="overflow-hidden">
+        <div
+          className={cn(
+            "overflow-hidden",
+            isMobile && "-mx-4 px-4" // Peek effect on mobile
+          )}
+          onTouchStart={isMobile ? handleTouchStart : undefined}
+          onTouchMove={isMobile ? handleTouchMove : undefined}
+          onTouchEnd={isMobile ? handleTouchEnd : undefined}
+        >
           {/* Sliding track */}
           <div
             ref={trackRef}
-            className="flex gap-4"
+            className={cn(
+              "flex gap-4",
+              isMobile && "touch-pan-x"
+            )}
             style={{
               transform: `translateX(${translateX}px)`,
               transition: isAnimating ? `transform ${ANIMATION_DURATION}ms ease-out` : 'none',
@@ -249,6 +323,42 @@ export function FundCardsRow({
             ))}
           </div>
         </div>
+
+        {/* Pagination dots - only on mobile */}
+        {isMobile && funds.length > 1 && (
+          <div className="flex justify-center gap-1.5 mt-4" role="tablist" aria-label="Página del carrusel">
+            {Array.from({ length: Math.min(totalPages, 7) }).map((_, i) => {
+              // For many pages, show: first, ..., current-1, current, current+1, ..., last
+              let pageIndex = i;
+              if (totalPages > 7) {
+                if (i === 0) pageIndex = 0;
+                else if (i === 6) pageIndex = totalPages - 1;
+                else if (normalizedIndex <= 2) pageIndex = i;
+                else if (normalizedIndex >= totalPages - 3) pageIndex = totalPages - 7 + i;
+                else pageIndex = normalizedIndex - 3 + i;
+              }
+
+              const isActive = pageIndex === normalizedIndex;
+
+              return (
+                <button
+                  key={pageIndex}
+                  onClick={() => goToPage(pageIndex)}
+                  disabled={isAnimating}
+                  className={cn(
+                    "transition-all duration-200 rounded-full",
+                    isActive
+                      ? "w-6 h-2 bg-primary"
+                      : "w-2 h-2 bg-border-medium hover:bg-text-muted"
+                  )}
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={`Ir a página ${pageIndex + 1} de ${totalPages}`}
+                />
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

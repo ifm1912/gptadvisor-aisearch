@@ -13,7 +13,7 @@ import { DataTable } from "@/components/table/DataTable";
 import { SimpleFiltersModal } from "@/components/filters/SimpleFiltersModal";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { HomeState } from "@/components/home";
-import { useHomeState } from "@/lib/hooks";
+import { useHomeState, useIsMobile } from "@/lib/hooks";
 import { useSearchStore } from "@/lib/store";
 
 export default function SearchPage() {
@@ -21,19 +21,33 @@ export default function SearchPage() {
   const userQuery = useSearchStore((state) => state.userQuery);
   const isLoading = useSearchStore((state) => state.isLoading);
   const hasAISearch = userQuery !== null || isLoading;
+  const isMobile = useIsMobile();
 
   return (
     <TooltipProvider delayDuration={300}>
       <MainLayout>
-        <div className="p-6 lg:p-8 space-y-6">
-          {/* HOME STATE: Show AI suggestions before search bar */}
-          {isHomeState && <AISuggestions />}
-
-          {/* AI SEARCH STATE: Show AI response box (query + response) BEFORE search bar */}
-          {hasAISearch && <AIMessageBox />}
-
-          {/* Search Bar - always visible */}
-          <SearchBar />
+        <div className="p-4 md:p-6 lg:p-8 space-y-4 md:space-y-6">
+          {/*
+            Mobile: SearchBar always first for easy access
+            Desktop: AI content before search bar
+          */}
+          {isMobile ? (
+            <>
+              {/* Mobile: SearchBar first */}
+              <SearchBar />
+              {/* Then AI suggestions if in home state */}
+              {isHomeState && <AISuggestions />}
+              {/* Then AI response if searching */}
+              {hasAISearch && <AIMessageBox />}
+            </>
+          ) : (
+            <>
+              {/* Desktop: Original order */}
+              {isHomeState && <AISuggestions />}
+              {hasAISearch && <AIMessageBox />}
+              <SearchBar />
+            </>
+          )}
 
           {/* Home State (cards) - shown only in home state, before filters */}
           {isHomeState && <HomeState />}

@@ -11,3 +11,11 @@ export { useColumnOptions } from "./useColumnOptions";
 export { useRecentlyViewed } from "./useRecentlyViewed";
 export { useFeaturedFunds, useRecentlyViewedFunds } from "./useFeaturedFunds";
 export { useHomeState } from "./useHomeState";
+
+// Responsive hooks
+export {
+  useMediaQuery,
+  useIsMobile,
+  useIsTablet,
+  useIsDesktop,
+} from "./useMediaQuery";

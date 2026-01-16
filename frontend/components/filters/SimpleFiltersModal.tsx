@@ -9,7 +9,9 @@ import {
   ChevronDown,
   ChevronUp,
   ChevronRight,
+  ChevronLeft,
 } from "lucide-react";
+import { useIsMobile } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import {
   Dialog,
@@ -18,6 +20,13 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerFooter,
+} from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -1637,6 +1646,9 @@ function ActiveFiltersSummary({
 
 const SEARCH_TEXT_GROUP_ID = "search_text_group";
 
+// Mobile view type for navigation
+type MobileView = "categories" | "filters";
+
 export function SimpleFiltersModal() {
   const {
     advancedFiltersOpen,
@@ -1644,6 +1656,9 @@ export function SimpleFiltersModal() {
     querySpec,
     updateFilters,
   } = useSearchStore();
+
+  // Responsive detection
+  const isMobile = useIsMobile();
 
   // Local state for filter values
   const [filterValues, setFilterValues] = useState<Map<string, SimpleFilterValue>>(
@@ -1653,6 +1668,9 @@ export function SimpleFiltersModal() {
   const [readOnlyFilters, setReadOnlyFilters] = useState<ParsedFilter[]>([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState("identification");
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Mobile navigation state
+  const [mobileView, setMobileView] = useState<MobileView>("categories");
 
   // Dynamic options state (for exposures and category columns)
   const [exposureOptions, setExposureOptions] = useState<
@@ -1692,6 +1710,8 @@ export function SimpleFiltersModal() {
       setFilterValues(editableFilters);
       setReadOnlyFilters(readOnly);
       setSearchQuery("");
+      // Reset mobile view to categories when opening
+      setMobileView("categories");
     }
   }, [advancedFiltersOpen, querySpec.filters, allFilterDefs]);
 
@@ -1816,6 +1836,17 @@ export function SimpleFiltersModal() {
   // Count active filters (including read-only)
   const activeFilterCount = countActiveFilters(filterValues) + readOnlyFilters.length;
 
+  // Handle category selection in mobile - navigate to filters view
+  const handleMobileCategorySelect = useCallback((categoryId: string) => {
+    setSelectedCategoryId(categoryId);
+    setMobileView("filters");
+  }, []);
+
+  // Handle back navigation in mobile
+  const handleMobileBack = useCallback(() => {
+    setMobileView("categories");
+  }, []);
+
   // Find selected category (including nested children)
   const selectedCategory = useMemo(() => {
     function findCategory(cats: FilterCategoryConfig[]): FilterCategoryConfig | null {
@@ -1831,6 +1862,208 @@ export function SimpleFiltersModal() {
     return findCategory(FILTER_CATEGORIES);
   }, [selectedCategoryId]);
 
+  // Shared content for both mobile and desktop
+  const filtersContent = (
+    <>
+      {/* Active filters summary */}
+      <ActiveFiltersSummary
+        filterValues={filterValues}
+        onRemoveFilter={handleRemoveFilter}
+      />
+
+      {/* Read-only filters section (AI-generated with unsupported operators) */}
+      {readOnlyFilters.length > 0 && (
+        <div className="px-4 md:px-6 py-3 bg-amber-50 border-b border-amber-200 shrink-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-medium text-amber-700">
+              Filtros de solo lectura:
+            </span>
+            {readOnlyFilters.map((filter) => (
+              <Badge
+                key={filter.original.id}
+                variant="outline"
+                className="flex items-center gap-1 pr-1 border-amber-300 bg-amber-100 text-amber-800"
+              >
+                <span>{filter.displayLabel}</span>
+                <button
+                  onClick={() => handleRemoveReadOnlyFilter(filter.original.id)}
+                  className="ml-1 p-0.5 rounded hover:bg-amber-200"
+                  title="Eliminar filtro"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </Badge>
+            ))}
+          </div>
+          <p className="text-xs text-amber-600 mt-1">
+            Estos filtros fueron generados por IA y no pueden editarse, solo eliminarse.
+          </p>
+        </div>
+      )}
+    </>
+  );
+
+  // Footer buttons for both mobile and desktop
+  const footerButtons = (
+    <div className="flex items-center justify-between w-full">
+      <Button
+        variant="ghost"
+        onClick={handleClear}
+        className="text-text-muted hover:text-negative h-11 md:h-9"
+        disabled={activeFilterCount === 0}
+      >
+        <Trash2 className="h-4 w-4 mr-2" />
+        <span className="hidden md:inline">Limpiar todo</span>
+        <span className="md:hidden">Limpiar</span>
+      </Button>
+      <div className="flex gap-2">
+        <Button variant="outline" onClick={handleCancel} className="h-11 md:h-9">
+          Cancelar
+        </Button>
+        <Button onClick={handleApply} className="h-11 md:h-9">
+          Aplicar{activeFilterCount > 0 && ` (${activeFilterCount})`}
+        </Button>
+      </div>
+    </div>
+  );
+
+  // ========== MOBILE VERSION: Drawer with list->detail navigation ==========
+  if (isMobile) {
+    return (
+      <Drawer open={advancedFiltersOpen} onOpenChange={setAdvancedFiltersOpen}>
+        <DrawerContent className="h-[90vh] max-h-[90vh] flex flex-col">
+          <DrawerHeader className="border-b border-border-light px-4 py-3 shrink-0">
+            <div className="flex items-center gap-2">
+              {mobileView === "filters" && (
+                <button
+                  onClick={handleMobileBack}
+                  className="p-2 -ml-2 rounded-lg hover:bg-background-sidebar transition-colors"
+                  aria-label="Volver a categorías"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+              )}
+              <DrawerTitle className="flex items-center gap-2 flex-1">
+                <Filter className="h-5 w-5 text-primary" />
+                {mobileView === "categories" ? (
+                  <>
+                    Filtros Avanzados
+                    {activeFilterCount > 0 && (
+                      <Badge className="ml-2">{activeFilterCount}</Badge>
+                    )}
+                  </>
+                ) : (
+                  selectedCategory?.label || "Filtros"
+                )}
+              </DrawerTitle>
+            </div>
+          </DrawerHeader>
+
+          {filtersContent}
+
+          {/* Mobile Content - Categories List OR Filters Panel */}
+          <div className="flex-1 overflow-y-auto">
+            {mobileView === "categories" ? (
+              /* Categories List View */
+              <div className="p-4 space-y-2">
+                {FILTER_CATEGORIES.map((category) => {
+                  const Icon = category.icon;
+                  const filterCount = countCategoryFilters(category, filterValues);
+                  const hasChildren = category.children && category.children.length > 0;
+                  const hasFilters = category.filters && category.filters.length > 0;
+
+                  // For categories with children, show each child as a separate item
+                  if (hasChildren && !hasFilters) {
+                    return (
+                      <div key={category.id} className="space-y-2">
+                        <div className="flex items-center gap-2 px-2 py-1">
+                          <Icon className="h-4 w-4 text-text-muted" />
+                          <span className="text-sm font-medium text-text-secondary">
+                            {category.label}
+                          </span>
+                        </div>
+                        {category.children!.map((child) => {
+                          const ChildIcon = child.icon;
+                          const childFilterCount = countCategoryFilters(child, filterValues);
+                          return (
+                            <button
+                              key={child.id}
+                              onClick={() => handleMobileCategorySelect(child.id)}
+                              className="w-full flex items-center gap-3 p-4 rounded-xl border border-border-light bg-white hover:bg-background-sidebar transition-colors ml-4"
+                            >
+                              <div className="w-10 h-10 rounded-lg bg-primary-light flex items-center justify-center shrink-0">
+                                <ChildIcon className="h-5 w-5 text-primary" />
+                              </div>
+                              <div className="flex-1 text-left">
+                                <span className="font-medium text-text-primary">
+                                  {child.label}
+                                </span>
+                                <p className="text-xs text-text-muted">
+                                  {child.filters?.length || 0} filtros
+                                </p>
+                              </div>
+                              {childFilterCount > 0 && (
+                                <Badge className="shrink-0">{childFilterCount}</Badge>
+                              )}
+                              <ChevronRight className="h-5 w-5 text-text-muted shrink-0" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  }
+
+                  // Regular category with filters
+                  return (
+                    <button
+                      key={category.id}
+                      onClick={() => handleMobileCategorySelect(category.id)}
+                      className="w-full flex items-center gap-3 p-4 rounded-xl border border-border-light bg-white hover:bg-background-sidebar transition-colors"
+                    >
+                      <div className="w-10 h-10 rounded-lg bg-primary-light flex items-center justify-center shrink-0">
+                        <Icon className="h-5 w-5 text-primary" />
+                      </div>
+                      <div className="flex-1 text-left">
+                        <span className="font-medium text-text-primary">
+                          {category.label}
+                        </span>
+                        <p className="text-xs text-text-muted">
+                          {category.filters?.length || 0} filtros
+                        </p>
+                      </div>
+                      {filterCount > 0 && (
+                        <Badge className="shrink-0">{filterCount}</Badge>
+                      )}
+                      <ChevronRight className="h-5 w-5 text-text-muted shrink-0" />
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              /* Filters Panel View */
+              <CategoryContentPanel
+                category={selectedCategory}
+                filterValues={filterValues}
+                onFilterChange={handleFilterChange}
+                exposureOptions={exposureOptions}
+                loadingExposureOptions={loadingExposureOptions}
+                onLoadExposureOptions={loadExposureOptions}
+                columnOptions={columnOptions}
+                loadingColumnOptions={loadingColumnOptions}
+                onLoadColumnOptions={loadColumnOptions}
+              />
+            )}
+          </div>
+
+          <DrawerFooter className="border-t border-border-light px-4 py-3 shrink-0">
+            {footerButtons}
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
+    );
+  }
+
+  // ========== DESKTOP VERSION: Dialog with sidebar ==========
   return (
     <Dialog open={advancedFiltersOpen} onOpenChange={setAdvancedFiltersOpen}>
       <DialogContent className="max-w-4xl w-[95vw] h-[85vh] max-h-[700px] flex flex-col p-0">
@@ -1844,41 +2077,7 @@ export function SimpleFiltersModal() {
           </DialogTitle>
         </DialogHeader>
 
-        {/* Active filters summary */}
-        <ActiveFiltersSummary
-          filterValues={filterValues}
-          onRemoveFilter={handleRemoveFilter}
-        />
-
-        {/* Read-only filters section (AI-generated with unsupported operators) */}
-        {readOnlyFilters.length > 0 && (
-          <div className="px-6 py-3 bg-amber-50 border-b border-amber-200 shrink-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-medium text-amber-700">
-                Filtros de solo lectura:
-              </span>
-              {readOnlyFilters.map((filter) => (
-                <Badge
-                  key={filter.original.id}
-                  variant="outline"
-                  className="flex items-center gap-1 pr-1 border-amber-300 bg-amber-100 text-amber-800"
-                >
-                  <span>{filter.displayLabel}</span>
-                  <button
-                    onClick={() => handleRemoveReadOnlyFilter(filter.original.id)}
-                    className="ml-1 p-0.5 rounded hover:bg-amber-200"
-                    title="Eliminar filtro"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </Badge>
-              ))}
-            </div>
-            <p className="text-xs text-amber-600 mt-1">
-              Estos filtros fueron generados por IA y no pueden editarse, solo eliminarse.
-            </p>
-          </div>
-        )}
+        {filtersContent}
 
         {/* Main content: Sidebar + Filters */}
         <div className="flex-1 flex overflow-hidden">
@@ -1927,28 +2126,34 @@ export function SimpleFiltersModal() {
         </div>
 
         <DialogFooter className="px-6 py-4 border-t border-border-light shrink-0">
-          <div className="flex items-center justify-between w-full">
-            <Button
-              variant="ghost"
-              onClick={handleClear}
-              className="text-text-muted hover:text-state-negative"
-              disabled={activeFilterCount === 0}
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              Limpiar todo
-            </Button>
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={handleCancel}>
-                Cancelar
-              </Button>
-              <Button onClick={handleApply}>
-                Aplicar filtros
-                {activeFilterCount > 0 && ` (${activeFilterCount})`}
-              </Button>
-            </div>
-          </div>
+          {footerButtons}
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
+}
+
+// Helper function to count filters in a category (used for mobile view)
+function countCategoryFilters(
+  category: FilterCategoryConfig,
+  filterValues: Map<string, SimpleFilterValue>
+): number {
+  let count = 0;
+
+  if (category.filters) {
+    category.filters.forEach((f) => {
+      const value = filterValues.get(f.id);
+      if (value && simpleValueToConditions(value).length > 0) {
+        count++;
+      }
+    });
+  }
+
+  if (category.children) {
+    category.children.forEach((child) => {
+      count += countCategoryFilters(child, filterValues);
+    });
+  }
+
+  return count;
 }

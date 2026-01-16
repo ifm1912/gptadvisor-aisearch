@@ -4,7 +4,7 @@ import React, { useMemo } from "react";
 import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle } from "lucide-react";
 import { cn, formatPercent, formatTER, formatProductType, formatAssetType } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
-import { useSearchQuery, useRecentlyViewed } from "@/lib/hooks";
+import { useSearchQuery, useRecentlyViewed, useIsMobile } from "@/lib/hooks";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Instrument } from "@/types/api";
 
@@ -346,6 +346,8 @@ interface PaginationProps {
 }
 
 function Pagination({ currentPage, totalPages, onPageChange }: PaginationProps) {
+  const isMobile = useIsMobile();
+
   const pages = useMemo(() => {
     const items: (number | "...")[] = [];
 
@@ -379,6 +381,48 @@ function Pagination({ currentPage, totalPages, onPageChange }: PaginationProps) 
 
   if (totalPages <= 1) return null;
 
+  // Mobile: Simplified pagination with large touch targets
+  if (isMobile) {
+    return (
+      <div className="sticky bottom-0 bg-white border-t border-border-light p-4 -mx-4 mt-4">
+        <div className="flex items-center justify-between gap-4">
+          <button
+            onClick={() => onPageChange(currentPage - 1)}
+            disabled={currentPage === 1}
+            className={cn(
+              "flex-1 h-11 px-4 rounded-xl text-sm font-medium",
+              "bg-background-sidebar text-text-primary",
+              "hover:bg-primary-light hover:text-primary",
+              "disabled:opacity-50 disabled:cursor-not-allowed",
+              "transition-all duration-150"
+            )}
+          >
+            Anterior
+          </button>
+
+          <span className="text-sm text-text-secondary whitespace-nowrap">
+            {currentPage} / {totalPages}
+          </span>
+
+          <button
+            onClick={() => onPageChange(currentPage + 1)}
+            disabled={currentPage === totalPages}
+            className={cn(
+              "flex-1 h-11 px-4 rounded-xl text-sm font-medium",
+              "bg-primary text-white",
+              "hover:bg-primary-hover",
+              "disabled:opacity-50 disabled:cursor-not-allowed",
+              "transition-all duration-150"
+            )}
+          >
+            Siguiente
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Desktop: Standard pagination with page numbers
   return (
     <div className="flex items-center justify-center gap-1 mt-6">
       {/* Previous */}
