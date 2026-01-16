@@ -24,8 +24,8 @@ interface FundCardsRowProps {
 
 /** Card width including gap (280px card + 16px gap) */
 const CARD_WIDTH = 296;
-/** Mobile card width (smaller for peek effect) */
-const MOBILE_CARD_WIDTH = 280;
+/** Mobile card width including gap (280px card + 16px gap) - same as desktop for consistent calculations */
+const MOBILE_CARD_WIDTH = 296;
 /** Number of clones on each side for infinite effect */
 const CLONE_COUNT = 4;
 /** Animation duration in ms */
@@ -117,19 +117,31 @@ export function FundCardsRow({
 
   // Handle transition end for infinite loop
   const handleTransitionEnd = useCallback(() => {
-    setIsAnimating(false);
-
     // Check if we need to jump to create infinite effect
     if (currentIndex >= funds.length) {
       // We're at end clones, jump to start
       const newIndex = currentIndex % funds.length;
-      setCurrentIndex(newIndex);
-      setTranslateX(-(realStartIndex + newIndex) * cardWidth);
+      // First disable animation, then wait for browser to apply transition:none before moving
+      setIsAnimating(false);
+      // Double rAF ensures the DOM has transition:none applied before we change position
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setCurrentIndex(newIndex);
+          setTranslateX(-(realStartIndex + newIndex) * cardWidth);
+        });
+      });
     } else if (currentIndex < 0) {
       // We're at start clones, jump to end
       const newIndex = funds.length + currentIndex;
-      setCurrentIndex(newIndex);
-      setTranslateX(-(realStartIndex + newIndex) * cardWidth);
+      setIsAnimating(false);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setCurrentIndex(newIndex);
+          setTranslateX(-(realStartIndex + newIndex) * cardWidth);
+        });
+      });
+    } else {
+      setIsAnimating(false);
     }
   }, [currentIndex, funds.length, realStartIndex, cardWidth]);
 
