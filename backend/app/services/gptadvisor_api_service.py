@@ -29,6 +29,23 @@ class GPTAdvisorAPIService:
         self.entity = settings.gptadvisor_entity
         self.token = settings.gptadvisor_token
         self.timeout = settings.gptadvisor_timeout
+        self.client: httpx.AsyncClient | None = None
+
+    async def start(self):
+        """Initialize the shared HTTP client."""
+        if self.client is None:
+            self.client = httpx.AsyncClient(
+                timeout=self.timeout,
+                limits=httpx.Limits(max_keepalive_connections=20, max_connections=100),
+            )
+            logger.info("GPTAdvisor API service started")
+
+    async def close(self):
+        """Close the shared HTTP client."""
+        if self.client:
+            await self.client.aclose()
+            self.client = None
+            logger.info("GPTAdvisor API service stopped")
 
     def _get_headers(self) -> dict[str, str]:
         """Get common headers for API requests."""
@@ -72,21 +89,31 @@ class GPTAdvisorAPIService:
         all_params = {**self._get_auth_params(), **(params or {})}
 
         try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
-                response = await client.request(
+            # Use shared client if available, otherwise create one (fallback)
+            if self.client:
+                response = await self.client.request(
                     method=method,
                     url=url,
                     headers=self._get_headers(),
                     params=all_params,
                     json=json_data,
                 )
+            else:
+                async with httpx.AsyncClient(timeout=self.timeout) as client:
+                    response = await client.request(
+                        method=method,
+                        url=url,
+                        headers=self._get_headers(),
+                        params=all_params,
+                        json=json_data,
+                    )
 
-                if response.status_code == 404:
-                    logger.warning(f"Resource not found: {endpoint}")
-                    return {}
+            if response.status_code == 404:
+                logger.warning(f"Resource not found: {endpoint}")
+                return {}
 
-                response.raise_for_status()
-                return response.json()
+            response.raise_for_status()
+            return response.json()
 
         except httpx.TimeoutException as e:
             logger.error(f"Timeout calling GPTAdvisor API: {endpoint}")
@@ -218,14 +245,13 @@ class GPTAdvisorAPIService:
         """
         Get all product data in parallel.
 
-        Makes 4 concurrent API calls to fetch:
+        Makes concurrent API calls to fetch:
         - Instrument details
         - Risk metrics
         - Exposure data
         - Documents
-
-        Performance data is fetched separately as it may need the benchmark ID
-        from the instrument details.
+        
+        Then fetches Performance data once Instrument is available (for benchmark ID).
 
         Args:
             instrument_id: UUID of the instrument
@@ -237,8 +263,20 @@ class GPTAdvisorAPIService:
 
         logger.info(f"Fetching full product detail: {instrument_id}")
 
-        # Fetch instrument first to get benchmark ID
-        instrument_data = await self.get_instrument(instrument_id)
+        # Start independent tasks immediately
+        # These don't depend on instrument data, so we can start them now
+        instrument_task = asyncio.create_task(self.get_instrument(instrument_id))
+        risks_task = asyncio.create_task(self.get_risks(instrument_id))
+        exposure_task = asyncio.create_task(self.get_exposure(instrument_id))
+        documents_task = asyncio.create_task(self.get_documents(instrument_id))
+
+        # We need instrument data to proceed with performance (need benchmark ID)
+        try:
+            instrument_data = await instrument_task
+        except Exception as e:
+            # If instrument fails, we can't proceed. 
+            # Let the error propagate. Other tasks will eventually complete or fail in background.
+            raise e
 
         if not instrument_data:
             raise ExternalAPIError(
@@ -257,12 +295,11 @@ class GPTAdvisorAPIService:
         if benchmark_id:
             performance_ids.append(benchmark_id)
 
-        # Fetch remaining data in parallel
-        risks_task = self.get_risks(instrument_id)
-        exposure_task = self.get_exposure(instrument_id)
-        documents_task = self.get_documents(instrument_id)
-        performance_task = self.get_performance(performance_ids)
+        # Fetch performance now that we have IDs
+        performance_task = asyncio.create_task(self.get_performance(performance_ids))
 
+        # Wait for remaining tasks
+        # Note: instrument_task is already done.
         risks_data, exposure_data, documents_data, performance_data = await asyncio.gather(
             risks_task,
             exposure_task,

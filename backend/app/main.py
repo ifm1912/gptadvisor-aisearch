@@ -27,15 +27,19 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
 
+from app.services.gptadvisor_api_service import gptadvisor_api_service
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan events."""
     # Startup
     logger.info("Starting GPTAdvisor AI Search API...")
     logger.info(f"Debug mode: {settings.debug}")
+    await gptadvisor_api_service.start()
     yield
     # Shutdown
     logger.info("Shutting down...")
+    await gptadvisor_api_service.close()
 
 
 def create_application() -> FastAPI:
