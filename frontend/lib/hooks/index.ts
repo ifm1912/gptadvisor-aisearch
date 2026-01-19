@@ -1,6 +1,7 @@
 // Re-export all hooks
 export { useSearchQuery } from "./useSearchQuery";
 export { useNLSearch } from "./useNLSearch";
+export { useZeroResultsAISearch } from "./useZeroResultsAISearch";
 export { useQuickSearch, useDebounce } from "./useQuickSearch";
 export { useFilterCategories } from "./useFilterCategories";
 export { useExposureOptions } from "./useExposureOptions";
@@ -10,3 +11,11 @@ export { useColumnOptions } from "./useColumnOptions";
 export { useRecentlyViewed } from "./useRecentlyViewed";
 export { useFeaturedFunds, useRecentlyViewedFunds } from "./useFeaturedFunds";
 export { useHomeState } from "./useHomeState";
+
+// Responsive hooks
+export {
+  useMediaQuery,
+  useIsMobile,
+  useIsTablet,
+  useIsDesktop,
+} from "./useMediaQuery";

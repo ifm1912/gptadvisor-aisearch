@@ -95,19 +95,24 @@ export function FundCard({
 
       {/* Bottom Row: Return + Sparkline */}
       <div className="flex items-center justify-between mt-auto">
-        {/* 3-Month Return */}
-        <span
-          className={cn(
-            "text-sm font-semibold tabular-nums",
-            hasReturn
-              ? isPositive
-                ? "text-positive"
-                : "text-negative"
-              : "text-text-muted"
+        {/* 3-Month Return with period label */}
+        <div className="flex items-baseline gap-1">
+          <span
+            className={cn(
+              "text-sm font-semibold tabular-nums",
+              hasReturn
+                ? isPositive
+                  ? "text-positive"
+                  : "text-negative"
+                : "text-text-muted"
+            )}
+          >
+            {hasReturn ? formatPercent(rate3m) : "-"}
+          </span>
+          {hasReturn && (
+            <span className="text-2xs text-text-muted font-normal">3M</span>
           )}
-        >
-          {hasReturn ? formatPercent(rate3m) : "-"}
-        </span>
+        </div>
 
         {/* Sparkline */}
         {fund.sparkline_data && fund.sparkline_data.length > 1 && (

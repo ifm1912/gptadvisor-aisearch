@@ -4,7 +4,7 @@ import React, { useMemo } from "react";
 import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle } from "lucide-react";
 import { cn, formatPercent, formatTER, formatProductType, formatAssetType } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
-import { useSearchQuery, useRecentlyViewed } from "@/lib/hooks";
+import { useSearchQuery, useRecentlyViewed, useIsMobile } from "@/lib/hooks";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Instrument } from "@/types/api";
 
@@ -33,7 +33,7 @@ const columns: Column[] = [
   },
   {
     key: "product_type",
-    label: "Tipo Producto",
+    label: "Tipo de Producto",
     sortable: true,
     width: "w-[130px]",
     render: (value) => (
@@ -42,7 +42,7 @@ const columns: Column[] = [
   },
   {
     key: "asset_type",
-    label: "Categoria",
+    label: "Categoría",
     sortable: true,
     width: "w-[130px]",
     render: (value) => (
@@ -205,7 +205,7 @@ export function DataTable({ className }: DataTableProps) {
             {error instanceof Error ? error.message : "Error desconocido"}
           </p>
           <p className="text-xs text-red-500 mt-2">
-            Verifica que el backend este corriendo en http://localhost:8000
+            Verifica que el backend esté corriendo en http://localhost:8000
           </p>
         </div>
       </div>
@@ -271,9 +271,24 @@ export function DataTable({ className }: DataTableProps) {
                 <tr>
                   <td
                     colSpan={columns.length}
-                    className="px-4 py-12 text-center text-text-muted"
+                    className="px-4 py-12 text-center"
                   >
-                    No se encontraron fondos con los filtros actuales
+                    <div className="flex flex-col items-center gap-2">
+                      <p className="text-text-muted">
+                        No se encontraron fondos con los filtros actuales
+                      </p>
+                      <p className="text-sm text-text-secondary">
+                        Pulsa{" "}
+                        <kbd className="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono">
+                          Enter
+                        </kbd>{" "}
+                        o usa el botón{" "}
+                        <span className="font-medium text-primary">
+                          Buscar con IA
+                        </span>{" "}
+                        para una búsqueda inteligente
+                      </p>
+                    </div>
                   </td>
                 </tr>
               ) : (
@@ -331,6 +346,8 @@ interface PaginationProps {
 }
 
 function Pagination({ currentPage, totalPages, onPageChange }: PaginationProps) {
+  const isMobile = useIsMobile();
+
   const pages = useMemo(() => {
     const items: (number | "...")[] = [];
 
@@ -364,6 +381,48 @@ function Pagination({ currentPage, totalPages, onPageChange }: PaginationProps) 
 
   if (totalPages <= 1) return null;
 
+  // Mobile: Simplified pagination with large touch targets
+  if (isMobile) {
+    return (
+      <div className="sticky bottom-0 bg-white border-t border-border-light p-4 -mx-4 mt-4">
+        <div className="flex items-center justify-between gap-4">
+          <button
+            onClick={() => onPageChange(currentPage - 1)}
+            disabled={currentPage === 1}
+            className={cn(
+              "flex-1 h-11 px-4 rounded-xl text-sm font-medium",
+              "bg-background-sidebar text-text-primary",
+              "hover:bg-primary-light hover:text-primary",
+              "disabled:opacity-50 disabled:cursor-not-allowed",
+              "transition-all duration-150"
+            )}
+          >
+            Anterior
+          </button>
+
+          <span className="text-sm text-text-secondary whitespace-nowrap">
+            {currentPage} / {totalPages}
+          </span>
+
+          <button
+            onClick={() => onPageChange(currentPage + 1)}
+            disabled={currentPage === totalPages}
+            className={cn(
+              "flex-1 h-11 px-4 rounded-xl text-sm font-medium",
+              "bg-primary text-white",
+              "hover:bg-primary-hover",
+              "disabled:opacity-50 disabled:cursor-not-allowed",
+              "transition-all duration-150"
+            )}
+          >
+            Siguiente
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Desktop: Standard pagination with page numbers
   return (
     <div className="flex items-center justify-center gap-1 mt-6">
       {/* Previous */}

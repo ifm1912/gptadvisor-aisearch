@@ -1,21 +1,67 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { ChevronRight, Loader2, X, Sparkles } from "lucide-react";
+import { ChevronRight, ChevronDown, ChevronUp, Loader2, X, Sparkles, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
 import { useNLSearch } from "@/lib/hooks";
+import type { ConversationTurn } from "@/types/api";
 
 interface AIMessageBoxProps {
   className?: string;
 }
 
-/**
- * Parses text with markdown-like formatting and returns React elements.
- * Supports:
- * - Line breaks (\n)
- * - Bold text (**text** or *text*)
- */
+const THINKING_MESSAGES = [
+  "Analizando tu consulta...",
+  "Buscando fondos relevantes...",
+  "Procesando filtros...",
+  "Preparando resultados...",
+];
+
+function ThinkingIndicator() {
+  const [messageIndex, setMessageIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setMessageIndex((prev) => (prev + 1) % THINKING_MESSAGES.length);
+    }, 4000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <span className="text-sm text-text-secondary animate-fade-in" key={messageIndex}>
+          {THINKING_MESSAGES[messageIndex]}
+        </span>
+        <span className="flex gap-1">
+          {[0, 1, 2].map((i) => (
+            <span
+              key={i}
+              className="w-1.5 h-1.5 rounded-full bg-primary animate-thinking-dots"
+              style={{ animationDelay: `${i * 0.2}s` }}
+            />
+          ))}
+        </span>
+      </div>
+      <div className="space-y-2">
+        <div className="h-4 rounded-md bg-primary/10 overflow-hidden relative w-full">
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/5 to-transparent animate-skeleton-shimmer" />
+        </div>
+        <div className="h-4 rounded-md bg-primary/10 overflow-hidden relative w-3/4">
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/5 to-transparent animate-skeleton-shimmer" style={{ animationDelay: "0.2s" }} />
+        </div>
+        <div className="h-4 rounded-md bg-primary/10 overflow-hidden relative w-5/6">
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/5 to-transparent animate-skeleton-shimmer" style={{ animationDelay: "0.4s" }} />
+        </div>
+      </div>
+      <div className="h-0.5 rounded-full bg-primary/10 overflow-hidden mt-4">
+        <div className="h-full bg-primary/40 animate-loading-bar rounded-full" />
+      </div>
+    </div>
+  );
+}
+
 function parseMarkdownText(text: string): React.ReactNode[] {
   const lines = text.split('\n');
   const elements: React.ReactNode[] = [];
@@ -25,7 +71,6 @@ function parseMarkdownText(text: string): React.ReactNode[] {
       elements.push(<br key={`br-${lineIndex}`} />);
     }
 
-    // Parse bold text: **text** or *text*
     const boldPattern = /\*\*([^*]+)\*\*|\*([^*]+)\*/g;
     let lastIndex = 0;
     let match;
@@ -71,11 +116,9 @@ function parseMarkdownText(text: string): React.ReactNode[] {
 
 function TypewriterText({
   text,
-  speed = 5,
   onComplete
 }: {
   text: string;
-  speed?: number;
   onComplete?: () => void;
 }) {
   const [displayedText, setDisplayedText] = useState("");
@@ -83,8 +126,14 @@ function TypewriterText({
   const indexRef = useRef(0);
   const textRef = useRef(text);
 
+  const { speed, charsPerTick } = useMemo(() => {
+    const length = text.length;
+    if (length > 300) return { speed: 3, charsPerTick: 5 };
+    if (length > 150) return { speed: 4, charsPerTick: 3 };
+    return { speed: 5, charsPerTick: 2 };
+  }, [text.length]);
+
   useEffect(() => {
-    // Only reset if text actually changed
     if (textRef.current !== text) {
       setDisplayedText("");
       indexRef.current = 0;
@@ -94,8 +143,7 @@ function TypewriterText({
 
     const interval = setInterval(() => {
       if (indexRef.current < text.length) {
-        // Type 2-3 characters at a time for faster feel
-        const charsToAdd = Math.min(2, text.length - indexRef.current);
+        const charsToAdd = Math.min(charsPerTick, text.length - indexRef.current);
         indexRef.current += charsToAdd;
         setDisplayedText(text.slice(0, indexRef.current));
       } else {
@@ -108,7 +156,7 @@ function TypewriterText({
     }, speed);
 
     return () => clearInterval(interval);
-  }, [text, speed, onComplete, isComplete]);
+  }, [text, speed, charsPerTick, onComplete, isComplete]);
 
   const parsedContent = useMemo(() => {
     return parseMarkdownText(displayedText);
@@ -124,72 +172,145 @@ function TypewriterText({
   );
 }
 
+/**
+ * Renders a single conversation turn (user query + AI response)
+ */
+function ConversationTurnItem({
+  turn,
+  isLast,
+  showTypewriter,
+  onTypewriterComplete,
+}: {
+  turn: ConversationTurn;
+  isLast: boolean;
+  showTypewriter: boolean;
+  onTypewriterComplete?: () => void;
+}) {
+  const parsedResponse = useMemo(() => parseMarkdownText(turn.aiResponse), [turn.aiResponse]);
+
+  return (
+    <div className="space-y-0">
+      {/* User Query */}
+      <div className="px-4 pt-4 pb-3 border-b border-primary/10">
+        <div className="flex items-start gap-3">
+          <div className="flex-shrink-0">
+            <div className="h-8 w-8 rounded-full flex items-center justify-center bg-primary/10">
+              <Search className="h-3.5 w-3.5 text-primary" />
+            </div>
+          </div>
+          <p className="text-sm font-medium text-text-primary leading-relaxed pt-1.5">
+            "{turn.userQuery}"
+          </p>
+        </div>
+      </div>
+
+      {/* AI Response */}
+      <div className={cn(
+        "px-4 py-3 flex gap-3",
+        !isLast && "border-b border-primary/5 bg-primary/[0.02]"
+      )}>
+        <div className="flex-shrink-0">
+          <div className="h-8 w-8 rounded-full flex items-center justify-center bg-primary/20">
+            <Sparkles className="h-3.5 w-3.5 text-primary" />
+          </div>
+        </div>
+        <div className="flex-1 min-w-0 pt-1">
+          <div className="text-sm text-text-primary leading-relaxed">
+            {isLast && showTypewriter ? (
+              <TypewriterText text={turn.aiResponse} onComplete={onTypewriterComplete} />
+            ) : (
+              parsedResponse
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AIMessageBox({ className }: AIMessageBoxProps) {
-  const { aiMessage, followUps, setAIMessage, setFollowUps } = useSearchStore();
-  const { searchFollowUp, isSearching } = useNLSearch();
+  const {
+    aiMessage,
+    followUps,
+    isLoading,
+    setAIMessage,
+    setFollowUps,
+    userQuery,
+    setUserQuery,
+    conversationHistory,
+    clearConversation,
+  } = useSearchStore();
+  const { searchFollowUp, isSearching: isFollowUpSearching } = useNLSearch();
+
+  const isSearching = isLoading || isFollowUpSearching;
+  const [isExpanded, setIsExpanded] = useState(false);
   const [showFollowUps, setShowFollowUps] = useState(false);
-  const [hasAnimated, setHasAnimated] = useState(false);
   const [messageKey, setMessageKey] = useState(0);
-  const prevMessageRef = useRef<string | null>(null);
+  const [activeFollowUp, setActiveFollowUp] = useState<string | null>(null);
+  const prevHistoryLengthRef = useRef(0);
 
+  // Detect new message and trigger animations
   useEffect(() => {
-    if (aiMessage && aiMessage !== prevMessageRef.current) {
-      // New message arrived - trigger animation
+    if (conversationHistory.length > prevHistoryLengthRef.current) {
       setShowFollowUps(false);
-      setHasAnimated(false);
       setMessageKey(prev => prev + 1);
-      prevMessageRef.current = aiMessage;
-
-      // Mark animation as completed after it plays
-      requestAnimationFrame(() => {
-        setTimeout(() => setHasAnimated(true), 600);
-      });
-    } else if (!aiMessage) {
-      setShowFollowUps(false);
-      setHasAnimated(false);
-      prevMessageRef.current = null;
+      setActiveFollowUp(null);
     }
-  }, [aiMessage]);
+    prevHistoryLengthRef.current = conversationHistory.length;
+  }, [conversationHistory.length]);
+
+  // Clear active follow-up when search completes
+  useEffect(() => {
+    if (!isSearching) {
+      setActiveFollowUp(null);
+    }
+  }, [isSearching]);
 
   const handleFollowUpClick = useCallback((followUp: string) => {
+    setActiveFollowUp(followUp);
     searchFollowUp(followUp);
   }, [searchFollowUp]);
 
   const handleDismiss = useCallback(() => {
     setAIMessage(null);
     setFollowUps([]);
-  }, [setAIMessage, setFollowUps]);
+    setUserQuery(null);
+    clearConversation();
+    setIsExpanded(false);
+  }, [setAIMessage, setFollowUps, setUserQuery, clearConversation]);
 
   const handleTypewriterComplete = useCallback(() => {
     setTimeout(() => setShowFollowUps(true), 150);
   }, []);
 
-  if (!aiMessage) return null;
+  const toggleExpanded = useCallback(() => {
+    setIsExpanded(prev => !prev);
+  }, []);
+
+  // Determine what to show
+  const hasHistory = conversationHistory.length > 0;
+  const hasPreviousTurns = conversationHistory.length > 1;
+  const lastTurn = hasHistory ? conversationHistory[conversationHistory.length - 1] : null;
+  const previousTurns = hasPreviousTurns ? conversationHistory.slice(0, -1) : [];
+
+  // Show if there's history, loading, or pending query
+  const isCurrentlySearching = isSearching && userQuery;
+  const shouldShow = hasHistory || isCurrentlySearching;
+
+  if (!shouldShow) return null;
 
   return (
     <div
       key={messageKey}
       className={cn(
-        "w-full p-4 rounded-xl",
-        "bg-gradient-to-br from-primary/10 via-primary/5 to-accent/10",
+        "w-full rounded-xl",
+        "bg-[#fbf1ea]",
         "border border-primary/20",
         "relative overflow-hidden",
-        !hasAnimated && "animate-slide-up-spring",
+        "animate-fade-in-up",
         className
       )}
     >
-      {/* Animated gradient background */}
-      <div
-        className={cn(
-          "absolute inset-0 opacity-30",
-          "bg-gradient-to-r from-primary/0 via-primary/10 to-primary/0",
-          "animate-shimmer bg-[length:200%_100%]"
-        )}
-      />
-
-      {/* Subtle glow effect */}
-      <div className="absolute inset-0 animate-glow-pulse rounded-xl" />
-
       {/* Dismiss button */}
       <button
         onClick={handleDismiss}
@@ -199,85 +320,153 @@ export function AIMessageBox({ className }: AIMessageBoxProps) {
           "hover:scale-110 active:scale-95",
           "z-20"
         )}
-        aria-label="Cerrar mensaje"
+        aria-label="Cerrar conversación"
       >
         <X className="h-4 w-4 text-text-muted hover:text-text-primary transition-colors" />
       </button>
 
-      {/* AI Message */}
-      <div className="flex gap-3 pr-6 relative z-10">
-        <div className="flex-shrink-0">
-          <div
-            className={cn(
-              "h-9 w-9 rounded-full flex items-center justify-center",
-              "bg-gradient-to-br from-primary/30 to-accent/20",
-              "border border-primary/20"
-            )}
-          >
-            {isSearching ? (
-              <Loader2 className="h-4 w-4 text-primary animate-spin" />
-            ) : (
-              <Sparkles className="h-4 w-4 text-primary" />
-            )}
-          </div>
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="text-sm text-text-primary leading-relaxed">
-            <TypewriterText
-              key={messageKey}
-              text={aiMessage}
-              speed={5}
-              onComplete={handleTypewriterComplete}
+      {/* Expand/Collapse button for previous turns */}
+      {hasPreviousTurns && (
+        <button
+          onClick={toggleExpanded}
+          className={cn(
+            "w-full px-4 py-2.5 flex items-center justify-center gap-2",
+            "text-xs font-medium text-text-secondary",
+            "hover:bg-primary/5 transition-colors",
+            "border-b border-primary/10"
+          )}
+        >
+          {isExpanded ? (
+            <>
+              <ChevronUp className="h-3.5 w-3.5" />
+              Ocultar conversación anterior ({previousTurns.length} {previousTurns.length === 1 ? 'mensaje' : 'mensajes'})
+            </>
+          ) : (
+            <>
+              <ChevronDown className="h-3.5 w-3.5" />
+              Ver conversación anterior ({previousTurns.length} {previousTurns.length === 1 ? 'mensaje' : 'mensajes'})
+            </>
+          )}
+        </button>
+      )}
+
+      {/* Previous turns (collapsible) */}
+      {isExpanded && previousTurns.length > 0 && (
+        <div className="border-b border-primary/10 bg-primary/[0.02]">
+          {previousTurns.map((turn, index) => (
+            <ConversationTurnItem
+              key={index}
+              turn={turn}
+              isLast={false}
+              showTypewriter={false}
             />
+          ))}
+        </div>
+      )}
+
+      {/* Last turn OR current loading state */}
+      {lastTurn ? (
+        <ConversationTurnItem
+          key={`last-${conversationHistory.length}`}
+          turn={lastTurn}
+          isLast={true}
+          showTypewriter={true}
+          onTypewriterComplete={handleTypewriterComplete}
+        />
+      ) : isCurrentlySearching ? (
+        <>
+          {/* User Query (pending) */}
+          <div className="px-4 pt-4 pb-3 border-b border-primary/10">
+            <div className="flex items-start gap-3 pr-6">
+              <div className="flex-shrink-0">
+                <div className="h-8 w-8 rounded-full flex items-center justify-center bg-primary/10">
+                  <Search className="h-3.5 w-3.5 text-primary" />
+                </div>
+              </div>
+              <p className="text-sm font-medium text-text-primary leading-relaxed pt-1.5">
+                "{userQuery}"
+              </p>
+            </div>
           </div>
 
-          {/* Follow-up Suggestions */}
-          {followUps.length > 0 && !isSearching && showFollowUps && (
-            <div className="mt-4 space-y-2">
-              <p className="text-xs font-medium text-text-muted uppercase tracking-wide animate-fade-in-up">
-                Sugerencias
-              </p>
-              <div className="space-y-1.5">
-                {followUps.map((followUp, index) => (
-                  <button
-                    key={index}
-                    onClick={() => handleFollowUpClick(followUp)}
-                    disabled={isSearching}
-                    className={cn(
-                      "flex items-center gap-2 w-full text-left",
-                      "px-3 py-2.5 rounded-lg",
-                      "text-sm text-text-secondary",
-                      "bg-white/70 backdrop-blur-sm",
+          {/* Loading indicator */}
+          <div className="p-4 flex gap-3">
+            <div className="flex-shrink-0">
+              <div className="h-8 w-8 rounded-full flex items-center justify-center bg-primary/20 animate-pulse">
+                <Loader2 className="h-3.5 w-3.5 text-primary animate-spin" />
+              </div>
+            </div>
+            <div className="flex-1 min-w-0 pt-1">
+              <ThinkingIndicator />
+            </div>
+          </div>
+        </>
+      ) : null}
+
+      {/* Follow-up Suggestions (only for last message) */}
+      {followUps.length > 0 && showFollowUps && !isSearching && (
+        <div className="px-4 pb-4 space-y-2">
+          <p className="text-xs font-medium text-text-muted uppercase tracking-wide animate-fade-in-up">
+            Sugerencias
+          </p>
+          <div className="space-y-1.5">
+            {followUps.map((followUp, index) => {
+              const isActive = activeFollowUp === followUp && isSearching;
+              const isOtherActive = activeFollowUp !== null && activeFollowUp !== followUp && isSearching;
+
+              return (
+                <button
+                  key={index}
+                  onClick={() => handleFollowUpClick(followUp)}
+                  disabled={isSearching}
+                  className={cn(
+                    "flex items-center gap-2 w-full text-left",
+                    "px-3 py-2.5 rounded-lg",
+                    "text-sm",
+                    "backdrop-blur-sm",
+                    "transition-all duration-200",
+                    "group",
+                    "animate-chip-in",
+                    isActive ? [
+                      "bg-primary/10 border-primary/50 text-primary",
+                      "shadow-glow",
+                    ] : [
+                      "text-text-secondary",
+                      "bg-white/70",
                       "border border-transparent",
-                      "transition-all duration-200",
                       "hover:bg-white hover:border-primary/30 hover:shadow-soft",
                       "hover:translate-x-1",
-                      "group",
-                      "disabled:opacity-50 disabled:cursor-not-allowed",
-                      "animate-chip-in"
-                    )}
-                    style={{
-                      animationDelay: `${index * 80}ms`
-                    }}
-                  >
+                    ],
+                    isOtherActive && "opacity-40 cursor-not-allowed hover:translate-x-0 hover:border-transparent hover:bg-white/70"
+                  )}
+                  style={{
+                    animationDelay: `${index * 80}ms`
+                  }}
+                >
+                  {isActive ? (
+                    <Loader2 className="h-3.5 w-3.5 text-primary animate-spin flex-shrink-0" />
+                  ) : (
                     <ChevronRight
                       className={cn(
-                        "h-3.5 w-3.5 text-primary",
+                        "h-3.5 w-3.5 text-primary flex-shrink-0",
                         "opacity-0 -translate-x-1",
                         "group-hover:opacity-100 group-hover:translate-x-0",
                         "transition-all duration-200"
                       )}
                     />
-                    <span className="group-hover:text-primary transition-colors duration-200">
-                      {followUp}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+                  )}
+                  <span className={cn(
+                    "transition-colors duration-200",
+                    isActive ? "text-primary" : "group-hover:text-primary"
+                  )}>
+                    {followUp}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

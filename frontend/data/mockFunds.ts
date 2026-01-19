@@ -364,7 +364,7 @@ export const mockFunds: Fund[] = [
 ];
 
 export const aiSuggestions = [
-  "Quiero invertir en oro",
+  "Quiero tener exposición a oro",
   "Fondos tecnológicos",
   "Inversión a corto plazo",
   "Mejores rentabilidades YTD",

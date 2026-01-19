@@ -1,10 +1,10 @@
-# GPTadvisor AI Search - Frontend
+# Santander AI Search - Frontend
 
 ## Project Overview
 
 Investment fund search application with natural language queries. Built with Next.js 14, TypeScript, Tailwind CSS, and shadcn/ui components.
 
-**Brand**: GPTadvisor - Purple (#7C4DFF) and Turquoise (#4DD0E1) theme.
+**Brand**: Santander - Red (#EC0000) and Gray (#374151) theme.
 
 ## Tech Stack
 

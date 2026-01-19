@@ -13,32 +13,62 @@ import { DataTable } from "@/components/table/DataTable";
 import { SimpleFiltersModal } from "@/components/filters/SimpleFiltersModal";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { HomeState } from "@/components/home";
-import { useHomeState } from "@/lib/hooks";
+import { useHomeState, useIsMobile } from "@/lib/hooks";
+import { useSearchStore } from "@/lib/store";
 
 export default function SearchPage() {
   const isHomeState = useHomeState();
+  const userQuery = useSearchStore((state) => state.userQuery);
+  const isLoading = useSearchStore((state) => state.isLoading);
+  const hasAISearch = userQuery !== null || isLoading;
+  const isMobile = useIsMobile();
 
   return (
     <TooltipProvider delayDuration={300}>
       <MainLayout>
-        <div className="p-6 lg:p-8 space-y-6">
-          {/* AI Suggestions - shown only in home state */}
-          {isHomeState && <AISuggestions />}
+        <div className="p-4 md:p-6 lg:p-8 space-y-4 md:space-y-6">
+          {/*
+            Mobile: SearchBar always first for easy access
+            Desktop: AI content before search bar
+          */}
+          {isMobile ? (
+            <>
+              {/* Mobile: SearchBar first */}
+              <SearchBar />
+              {/* Then AI suggestions if in home state */}
+              {isHomeState && <AISuggestions />}
+              {/* Then AI response if searching */}
+              {hasAISearch && <AIMessageBox />}
+            </>
+          ) : (
+            <>
+              {/* Desktop: Original order */}
+              {isHomeState && <AISuggestions />}
+              {hasAISearch && <AIMessageBox />}
+              <SearchBar />
+            </>
+          )}
 
-          {/* Search Bar */}
-          <SearchBar />
+          {/* Home State (cards) - shown only in home state, before filters */}
+          {isHomeState && <HomeState />}
 
-          {/* AI Message Box (shown after NL search) */}
-          <AIMessageBox />
+          {/* All Instruments Section - with title in home state */}
+          <div className="space-y-3">
+            {isHomeState && (
+              <h2 className="text-sm font-medium text-text-secondary">
+                Todos los instrumentos
+              </h2>
+            )}
 
-          {/* Quick Filters */}
-          <QuickFilters />
+            {/* Quick Filters */}
+            <QuickFilters />
 
-          {/* Active Filters */}
-          <ActiveFilters />
+            {/* Active Filters - only when not in home state */}
+            {!isHomeState && <ActiveFilters />}
 
-          {/* Home State (cards) or Data Table */}
-          {isHomeState ? <HomeState /> : <DataTable />}
+            {/* Data Table - always shown */}
+            <DataTable />
+          </div>
         </div>
 
         {/* Advanced Filters Modal - Using simplified version */}

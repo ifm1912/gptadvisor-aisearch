@@ -93,6 +93,7 @@ Todas en formato decimal (0.12 = 12%).
 | `performance_2022` | Rendimiento 2022 |
 | `performance_2023` | Rendimiento 2023 |
 | `performance_2024` | Rendimiento 2024 |
+| `performance_2025` | Rendimiento 2025 |
 | `ytd_rate_of_return` | Rentabilidad año en curso |
 | `mtd_rate_of_return` | Rentabilidad mes en curso |
 | `rate_3m` | Rentabilidad 3 meses |

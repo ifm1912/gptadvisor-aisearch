@@ -62,8 +62,8 @@ export const FILTER_CATEGORIES: FilterCategoryConfig[] = [
     icon: DollarSign,
     filters: [
       { id: "total_expense_ratio", column: "total_expense_ratio", label: "TER", labelShort: "TER", dataType: "percent", operators: [...PERCENT_OPS], unit: "percent" },
-      { id: "management_fee", column: "management_fee", label: "Comisión gestión", labelShort: "Com. Gest.", dataType: "percent", operators: [...PERCENT_OPS], unit: "percent" },
-      { id: "performance_fee", column: "performance_fee", label: "Comisión éxito", labelShort: "Com. Éxito", dataType: "percent", operators: [...PERCENT_OPS], unit: "percent" },
+      { id: "management_fee", column: "management_fee", label: "Comisión de gestión", labelShort: "Com. Gest.", dataType: "percent", operators: [...PERCENT_OPS], unit: "percent" },
+      { id: "performance_fee", column: "performance_fee", label: "Comisión de éxito", labelShort: "Com. Éxito", dataType: "percent", operators: [...PERCENT_OPS], unit: "percent" },
     ],
   },
 
@@ -86,6 +86,7 @@ export const FILTER_CATEGORIES: FilterCategoryConfig[] = [
       { id: "performance_2022", column: "performance_2022", label: "Rent. 2022", dataType: "percent", operators: [...PERCENT_OPS], unit: "percent" },
       { id: "performance_2023", column: "performance_2023", label: "Rent. 2023", dataType: "percent", operators: [...PERCENT_OPS], unit: "percent" },
       { id: "performance_2024", column: "performance_2024", label: "Rent. 2024", dataType: "percent", operators: [...PERCENT_OPS], unit: "percent" },
+      { id: "performance_2025", column: "performance_2025", label: "Rent. 2025", dataType: "percent", operators: [...PERCENT_OPS], unit: "percent" },
     ],
   },
 
@@ -376,7 +377,7 @@ export const FILTER_CATEGORIES: FilterCategoryConfig[] = [
       { id: "complexity_indicator", column: "complexity_indicator", label: "Es complejo", dataType: "boolean", operators: [...BOOLEAN_OPS] },
       { id: "transferable", column: "transferable", label: "Es traspasable", dataType: "boolean", operators: [...BOOLEAN_OPS] },
       { id: "fund_closing_status", column: "fund_closing_status", label: "Estado cierre", dataType: "text", operators: [...TEXT_OPS] },
-      { id: "sustainability_article", column: "sustainability_article", label: "Articulo SFDR", dataType: "category", operators: [...CATEGORY_OPS], loadOptionsFrom: "/api/v1/filters/column-options?column=sustainability_article" },
+      { id: "sustainability_article", column: "sustainability_article", label: "Artículo SFDR", dataType: "category", operators: [...CATEGORY_OPS], loadOptionsFrom: "/api/v1/filters/column-options?column=sustainability_article" },
       { id: "distributes_dividends", column: "distributes_dividends", label: "Distribuye dividendos", dataType: "boolean", operators: [...BOOLEAN_OPS] },
     ],
   },

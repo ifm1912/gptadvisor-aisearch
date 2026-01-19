@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchStore } from "@/lib/store";
 import { api } from "@/lib/api";
@@ -16,12 +17,20 @@ import type { SearchStructuredResponse } from "@/types/api";
  */
 export function useSearchQuery() {
   const querySpec = useSearchStore((state) => state.querySpec);
+  const setLastResultCount = useSearchStore((state) => state.setLastResultCount);
 
   const query = useQuery<SearchStructuredResponse>({
     queryKey: ["search", querySpec],
     queryFn: () => api.searchStructured(querySpec),
     staleTime: 30_000,
   });
+
+  // Sync result count to store for zero-results AI search feature
+  useEffect(() => {
+    if (query.data) {
+      setLastResultCount(query.data.pagination.totalCount);
+    }
+  }, [query.data, setLastResultCount]);
 
   return {
     ...query,

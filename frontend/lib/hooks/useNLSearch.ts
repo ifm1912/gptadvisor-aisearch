@@ -32,6 +32,7 @@ export function useNLSearch() {
     setLoading,
     addConversationTurn,
     clearConversation,
+    setUserQuery,
   } = useSearchStore();
 
   const mutation = useMutation<
@@ -52,11 +53,13 @@ export function useNLSearch() {
 
       return api.searchNL(query, context);
     },
-    onMutate: ({ isFollowUp }) => {
+    onMutate: ({ query, isFollowUp }) => {
       setLoading(true);
       // Clear previous AI message while loading
       setAIMessage(null);
       setFollowUps([]);
+      // Save user query for display
+      setUserQuery(query);
 
       // New search = clear conversation history
       if (!isFollowUp) {

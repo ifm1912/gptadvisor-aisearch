@@ -14,19 +14,19 @@ export function MainLayout({ children }: MainLayoutProps) {
   const { sidebarCollapsed } = useSearchStore();
 
   return (
-    <div className="min-h-screen bg-white relative overflow-hidden">
-      {/* Background gradient blobs */}
+    <div className="min-h-screen bg-[#f6f6f6] relative overflow-hidden">
+      {/* Background gradient blobs - hidden (same as background) */}
       <div
         className="fixed top-0 right-0 w-[800px] h-[800px] pointer-events-none"
         style={{
-          background: "radial-gradient(circle, rgba(248,119,121,0.35) 0%, transparent 60%)",
+          background: "radial-gradient(circle, rgba(246,246,246,0.35) 0%, transparent 60%)",
           transform: "translate(30%, -30%)",
         }}
       />
       <div
         className="fixed bottom-0 left-0 w-[800px] h-[800px] pointer-events-none"
         style={{
-          background: "radial-gradient(circle, rgba(92,201,239,0.35) 0%, transparent 60%)",
+          background: "radial-gradient(circle, rgba(246,246,246,0.35) 0%, transparent 60%)",
           transform: "translate(-30%, 30%)",
         }}
       />
@@ -40,7 +40,7 @@ export function MainLayout({ children }: MainLayoutProps) {
       {/* Main Content Area */}
       <main
         className={cn(
-          "pt-12 min-h-screen transition-all duration-300 ease-in-out",
+          "pt-14 min-h-screen transition-all duration-300 ease-in-out",
           // Sidebar offset
           "md:pl-[72px]",
           !sidebarCollapsed && "lg:pl-60"
@@ -49,7 +49,7 @@ export function MainLayout({ children }: MainLayoutProps) {
         {/* Content Container - The floating card */}
         <div
           className={cn(
-            "h-[calc(100vh-48px)]",
+            "h-[calc(100vh-56px)]",
             "p-2"
           )}
         >

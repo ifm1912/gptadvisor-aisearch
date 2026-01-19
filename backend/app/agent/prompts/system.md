@@ -197,6 +197,7 @@ columns[97]{name,type,description,search_type,values}:
   performance_2022,numeric,Full year 2022 performance,,
   performance_2023,numeric,Full year 2023 performance,,
   performance_2024,numeric,Full year 2024 performance,,
+  performance_2025,numeric,Full year 2025 performance,,
   ytd_rate_of_return,numeric,Year-to-date return (0.2 = 20%),,
   mtd_rate_of_return,numeric,Month-to-date return,,
   rate_3m,numeric,3-month return,,
