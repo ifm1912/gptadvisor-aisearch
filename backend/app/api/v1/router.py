@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import filters, funds, schema, search
+from app.api.v1.endpoints import filters, funds, product, schema, search
 
 api_router = APIRouter()
 
@@ -29,4 +29,10 @@ api_router.include_router(
     funds.router,
     prefix="/funds",
     tags=["funds"],
+)
+
+api_router.include_router(
+    product.router,
+    prefix="/product",
+    tags=["product"],
 )

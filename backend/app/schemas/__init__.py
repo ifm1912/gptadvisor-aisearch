@@ -17,6 +17,21 @@ from app.schemas.filters import (
     TextSearchOption,
     TextSearchResponse,
 )
+from app.schemas.product import (
+    AccumulatedMetrics,
+    DocumentInfo,
+    ExposureData,
+    ExposureItem,
+    InstrumentInfo,
+    PerformanceData,
+    PerformancePoint,
+    PerformanceRequest,
+    PerformanceResponse,
+    PeriodMetric,
+    ProductDetailResponse,
+    RiskMetrics,
+    YearlyReturn,
+)
 from app.schemas.query import (
     ExposureType,
     FilterCondition,
@@ -82,4 +97,18 @@ __all__ = [
     "ExposureTypeSchema",
     "SchemaResponse",
     "TableSchema",
+    # Product
+    "AccumulatedMetrics",
+    "DocumentInfo",
+    "ExposureData",
+    "ExposureItem",
+    "InstrumentInfo",
+    "PerformanceData",
+    "PerformancePoint",
+    "PerformanceRequest",
+    "PerformanceResponse",
+    "PeriodMetric",
+    "ProductDetailResponse",
+    "RiskMetrics",
+    "YearlyReturn",
 ]

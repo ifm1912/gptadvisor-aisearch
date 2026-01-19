@@ -95,6 +95,9 @@ interface SearchState {
   // Search Results State
   lastResultCount: number | null; // null = no search yet, 0+ = actual count
 
+  // Product Detail State
+  selectedFundId: string | null; // ID of fund for product detail modal
+
   // Actions
   setSearchQuery: (query: string) => void;
   setQuickSearchTerm: (term: string) => void;
@@ -136,6 +139,9 @@ interface SearchState {
 
   // Search Results Actions
   setLastResultCount: (count: number | null) => void;
+
+  // Product Detail Actions
+  setSelectedFundId: (fundId: string | null) => void;
 }
 
 // Default columns for instruments
@@ -178,6 +184,7 @@ export const useSearchStore = create<SearchState>((set, get) => ({
   userQuery: null,
   conversationHistory: [],
   lastResultCount: null,
+  selectedFundId: null,
 
   // Basic Actions
   setSearchQuery: (query) => set({ searchQuery: query }),
@@ -375,4 +382,7 @@ export const useSearchStore = create<SearchState>((set, get) => ({
 
   // Search Results Actions
   setLastResultCount: (count) => set({ lastResultCount: count }),
+
+  // Product Detail Actions
+  setSelectedFundId: (fundId) => set({ selectedFundId: fundId }),
 }));

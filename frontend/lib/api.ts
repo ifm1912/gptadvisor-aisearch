@@ -15,6 +15,11 @@ import type {
   FeaturedFundsResponse,
   SearchContext,
 } from "@/types/api";
+import type {
+  ProductDetailResponse,
+  PerformanceResponse,
+  DocumentInfo,
+} from "@/types/product";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
@@ -251,6 +256,47 @@ export const api = {
     });
     const response = await fetch(`${API_BASE}/funds/by-ids?${params}`);
     return handleResponse<FeaturedFundsResponse>(response);
+  },
+
+  // ==========================================================================
+  // Product Detail Endpoints
+  // ==========================================================================
+
+  /**
+   * Get complete product detail for modal
+   * GET /product/{id}
+   */
+  async getProductDetail(instrumentId: string): Promise<ProductDetailResponse> {
+    const response = await fetch(`${API_BASE}/product/${encodeURIComponent(instrumentId)}`);
+    return handleResponse<ProductDetailResponse>(response);
+  },
+
+  /**
+   * Get performance data with optional date range
+   * GET /product/{id}/performance
+   */
+  async getProductPerformance(
+    instrumentId: string,
+    startDate?: string,
+    endDate?: string
+  ): Promise<PerformanceResponse> {
+    const params = new URLSearchParams();
+    if (startDate) params.set("startDate", startDate);
+    if (endDate) params.set("endDate", endDate);
+
+    const queryString = params.toString();
+    const url = `${API_BASE}/product/${encodeURIComponent(instrumentId)}/performance${queryString ? `?${queryString}` : ""}`;
+    const response = await fetch(url);
+    return handleResponse<PerformanceResponse>(response);
+  },
+
+  /**
+   * Get documents for a fund
+   * GET /product/{id}/documents
+   */
+  async getProductDocuments(instrumentId: string): Promise<DocumentInfo[]> {
+    const response = await fetch(`${API_BASE}/product/${encodeURIComponent(instrumentId)}/documents`);
+    return handleResponse<DocumentInfo[]>(response);
   },
 };
 

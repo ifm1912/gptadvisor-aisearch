@@ -11,6 +11,7 @@ import { DataTable } from "@/components/table/DataTable";
 // Old complex QueryBuilder - disabled in favor of SimpleFiltersModal
 // import { QueryBuilder } from "@/components/filters/query-builder";
 import { SimpleFiltersModal } from "@/components/filters/SimpleFiltersModal";
+import { ProductDetailModal } from "@/components/product";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { HomeState } from "@/components/home";
 import { useHomeState, useIsMobile } from "@/lib/hooks";
@@ -20,6 +21,8 @@ export default function SearchPage() {
   const isHomeState = useHomeState();
   const userQuery = useSearchStore((state) => state.userQuery);
   const isLoading = useSearchStore((state) => state.isLoading);
+  const selectedFundId = useSearchStore((state) => state.selectedFundId);
+  const setSelectedFundId = useSearchStore((state) => state.setSelectedFundId);
   const hasAISearch = userQuery !== null || isLoading;
   const isMobile = useIsMobile();
 
@@ -73,6 +76,12 @@ export default function SearchPage() {
 
         {/* Advanced Filters Modal - Using simplified version */}
         <SimpleFiltersModal />
+
+        {/* Product Detail Modal */}
+        <ProductDetailModal
+          fundId={selectedFundId}
+          onClose={() => setSelectedFundId(null)}
+        />
       </MainLayout>
     </TooltipProvider>
   );

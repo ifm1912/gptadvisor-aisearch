@@ -80,6 +80,24 @@ class Settings(BaseSettings):
         description="Name of the exposures table",
     )
 
+    # GPTAdvisor Data API
+    gptadvisor_domain: str = Field(
+        default="dataapi-pre.gptadvisor.com",
+        description="GPTAdvisor Data API domain",
+    )
+    gptadvisor_entity: str = Field(
+        default="",
+        description="GPTAdvisor entity ID",
+    )
+    gptadvisor_token: str = Field(
+        default="",
+        description="GPTAdvisor API token",
+    )
+    gptadvisor_timeout: int = Field(
+        default=30,
+        description="GPTAdvisor API request timeout in seconds",
+    )
+
 
 @lru_cache
 def get_settings() -> Settings:

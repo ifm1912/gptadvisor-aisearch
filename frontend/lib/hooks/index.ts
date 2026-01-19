@@ -12,6 +12,13 @@ export { useRecentlyViewed } from "./useRecentlyViewed";
 export { useFeaturedFunds, useRecentlyViewedFunds } from "./useFeaturedFunds";
 export { useHomeState } from "./useHomeState";
 
+// Product detail hooks
+export {
+  useProductDetail,
+  useProductPerformance,
+  getDateRangeForPeriod,
+} from "./useProductDetail";
+
 // Responsive hooks
 export {
   useMediaQuery,

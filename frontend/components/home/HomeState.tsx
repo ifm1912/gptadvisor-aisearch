@@ -8,6 +8,7 @@ import {
   useFeaturedFunds,
   useRecentlyViewedFunds,
 } from "@/lib/hooks";
+import { useSearchStore } from "@/lib/store";
 import type { FundCardData } from "@/types/api";
 
 interface HomeStateProps {
@@ -25,6 +26,7 @@ interface HomeStateProps {
 export function HomeState({ className }: HomeStateProps) {
   // Recently viewed state from localStorage
   const { fundIds: recentFundIds, isLoaded, addFund } = useRecentlyViewed();
+  const { setSelectedFundId } = useSearchStore();
 
   // Fetch recently viewed funds from API
   const {
@@ -42,7 +44,8 @@ export function HomeState({ className }: HomeStateProps) {
   const handleFundClick = (fund: FundCardData) => {
     // Track in recently viewed
     addFund(fund.id);
-    // In the future, this could navigate to a fund detail page
+    // Open product detail modal
+    setSelectedFundId(fund.id);
   };
 
   return (

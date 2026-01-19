@@ -177,3 +177,20 @@ class DatabaseError(AppException):
             status_code=HTTP_500_INTERNAL_SERVER_ERROR,
             details=details,
         )
+
+
+# ============================================================================
+# External API Exceptions
+# ============================================================================
+
+
+class ExternalAPIError(AppException):
+    """External API error (GPTAdvisor Data API)."""
+
+    def __init__(self, message: str = "External API error", details: dict | None = None):
+        super().__init__(
+            code="EXTERNAL_API_ERROR",
+            message=message,
+            status_code=HTTP_500_INTERNAL_SERVER_ERROR,
+            details=details,
+        )

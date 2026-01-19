@@ -136,13 +136,14 @@ interface DataTableProps {
 }
 
 export function DataTable({ className }: DataTableProps) {
-  const { querySpec, toggleSort, setPage } = useSearchStore();
+  const { querySpec, toggleSort, setPage, setSelectedFundId } = useSearchStore();
   const { data, isPending, isError, error } = useSearchQuery();
   const { addFund } = useRecentlyViewed();
 
-  // Handler for row clicks - tracks the fund as recently viewed
+  // Handler for row clicks - tracks the fund as recently viewed and opens detail modal
   const handleRowClick = (instrument: Instrument) => {
     addFund(String(instrument.id));
+    setSelectedFundId(String(instrument.id));
   };
 
   const getSortIcon = (columnKey: string) => {
