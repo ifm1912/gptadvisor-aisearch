@@ -91,34 +91,34 @@ export function ProductHeader({ instrument }: ProductHeaderProps) {
   return (
     <div className="space-y-4">
       {/* Management company and metadata */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3 text-sm text-text-secondary min-w-0 flex-1">
           {instrument.managementCompanyName && (
             <div className="flex items-center gap-1.5">
-              <Building2 className="h-4 w-4" />
+              <Building2 className="h-4 w-4 shrink-0" />
               <span>{instrument.managementCompanyName}</span>
             </div>
           )}
           {instrument.geography && (
             <div className="flex items-center gap-1.5">
-              <MapPin className="h-4 w-4" />
+              <MapPin className="h-4 w-4 shrink-0" />
               <span>{instrument.geography}</span>
             </div>
           )}
           {instrument.inceptionDate && (
             <div className="flex items-center gap-1.5">
-              <Calendar className="h-4 w-4" />
+              <Calendar className="h-4 w-4 shrink-0" />
               <span>Inception: {formatDate(instrument.inceptionDate)}</span>
             </div>
           )}
           {instrument.navDate && (
             <div className="flex items-center gap-1.5">
-              <RefreshCw className="h-3.5 w-3.5" />
+              <RefreshCw className="h-3.5 w-3.5 shrink-0" />
               <span>Última actualización: {formatUpdateDate(instrument.navDate)}</span>
             </div>
           )}
         </div>
-        <Button size="lg" onClick={() => {}}>
+        <Button size="lg" className="shrink-0" onClick={() => {}}>
           <ShoppingCart className="h-4 w-4 mr-2" />
           Comprar
         </Button>

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { X } from "lucide-react";
+import { X, SlidersHorizontal, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,10 @@ import type { FilterCondition, FilterGroup } from "@/types";
 
 interface ActiveFiltersProps {
   className?: string;
+  /** Whether the filters panel is expanded (for AI mode) */
+  filtersOpen?: boolean;
+  /** Callback to toggle the filters panel (for AI mode) */
+  onToggleFilters?: () => void;
 }
 
 // ID prefix for search text filters (managed by SearchBar, not shown here)
@@ -30,7 +34,7 @@ function getFilterLabel(filter: FilterCondition): string {
   return generateFilterDisplayLabel(filter, ALL_FILTERS);
 }
 
-export function ActiveFilters({ className }: ActiveFiltersProps) {
+export function ActiveFilters({ className, filtersOpen, onToggleFilters }: ActiveFiltersProps) {
   const { querySpec, removeFilter, clearAllFilters } = useSearchStore();
 
   // Flatten all filter conditions from the filter tree
@@ -57,45 +61,74 @@ export function ActiveFilters({ className }: ActiveFiltersProps) {
   };
 
   const activeFilters = getAllConditions(querySpec.filters);
+  const hasFilters = activeFilters.length > 0;
+  const hasToggle = onToggleFilters !== undefined;
 
-  if (activeFilters.length === 0) {
+  // If no filters and no toggle, don't render anything
+  if (!hasFilters && !hasToggle) {
     return null;
   }
 
   return (
     <div className={cn("w-full", className)}>
       <div className="flex items-center flex-wrap gap-2">
-        <span className="text-sm text-text-secondary mr-1">
-          Tu búsqueda:
-        </span>
+        {/* Filter pills */}
+        {hasFilters && (
+          <>
+            {activeFilters.map((filter) => (
+              <Badge
+                key={filter.id}
+                variant="filter"
+                className="animate-scale-in pr-1"
+              >
+                <span>{getFilterLabel(filter)}</span>
+                <button
+                  onClick={() => removeFilter(filter.id)}
+                  className={cn(
+                    "ml-1 p-0.5 rounded hover:bg-primary/20",
+                    "transition-colors duration-150"
+                  )}
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </Badge>
+            ))}
 
-        {activeFilters.map((filter) => (
-          <Badge
-            key={filter.id}
-            variant="filter"
-            className="animate-scale-in pr-1"
-          >
-            <span>{getFilterLabel(filter)}</span>
-            <button
-              onClick={() => removeFilter(filter.id)}
-              className={cn(
-                "ml-1 p-0.5 rounded hover:bg-primary/20",
-                "transition-colors duration-150"
-              )}
+            {/* Clear all button - right next to pills */}
+            <Button
+              variant="link"
+              size="sm"
+              onClick={clearAllFilters}
+              className="text-text-muted hover:text-primary h-auto p-0"
             >
-              <X className="h-3 w-3" />
-            </button>
-          </Badge>
-        ))}
+              Limpiar todos
+            </Button>
+          </>
+        )}
 
-        <Button
-          variant="link"
-          size="sm"
-          onClick={clearAllFilters}
-          className="text-text-muted hover:text-primary h-auto p-0 ml-2"
-        >
-          Limpiar todos
-        </Button>
+        {/* Filters toggle button (AI mode only) */}
+        {hasToggle && (
+          <button
+            onClick={onToggleFilters}
+            className={cn(
+              "flex items-center gap-1.5 px-2.5 py-1 rounded-lg",
+              "text-xs font-medium",
+              "transition-all duration-200",
+              "whitespace-nowrap ml-auto",
+              filtersOpen
+                ? "bg-gray-200 text-text-primary"
+                : "text-text-secondary hover:bg-gray-100 hover:text-text-primary"
+            )}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <span>Filtros</span>
+            {filtersOpen ? (
+              <ChevronUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
+          </button>
+        )}
       </div>
     </div>
   );

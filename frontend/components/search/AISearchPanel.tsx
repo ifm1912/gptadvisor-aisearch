@@ -312,7 +312,7 @@ function SuggestionChipsContent({
     <div
       className={cn(
         "overflow-hidden transition-all duration-300 ease-in-out",
-        expanded ? "max-h-[300px] opacity-100 mt-3 pt-3 border-t border-primary/10" : "max-h-0 opacity-0"
+        expanded ? "max-h-[300px] opacity-100 mt-3 pt-3 border-t border-gray-200" : "max-h-0 opacity-0"
       )}
     >
       {/* Chips */}
@@ -335,9 +335,9 @@ function SuggestionChipsContent({
                   isActive
                     ? "bg-primary/10 border border-primary/50 text-primary"
                     : [
-                        "bg-white/80 border border-primary/15",
+                        "bg-gray-50 border border-gray-300",
                         "text-text-secondary",
-                        "hover:bg-white hover:border-primary/30 hover:text-primary hover:shadow-soft",
+                        "hover:bg-white hover:border-primary/50 hover:text-primary hover:shadow-soft",
                       ],
                   isOtherActive && "opacity-40 cursor-not-allowed"
                 )}
@@ -361,10 +361,10 @@ function SuggestionChipsContent({
           className={cn(
             "flex items-center gap-2",
             "h-11 px-3",
-            "bg-white rounded-xl",
-            "border border-primary/15",
+            "bg-gray-50 rounded-xl",
+            "border border-gray-300",
             "transition-all duration-200",
-            "focus-within:border-primary/40 focus-within:shadow-sm"
+            "focus-within:border-primary focus-within:bg-white focus-within:shadow-sm"
           )}
         >
           <input
@@ -510,12 +510,12 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
         )}
       </div>
 
-      {/* Block 2: AI Response - Light orange background */}
+      {/* Block 2: AI Response - No container, just logo and text */}
       {(isSearching || lastTurn) && (
-        <div className="rounded-xl bg-[#fef7f2] border border-primary/15 overflow-hidden">
+        <>
           {/* Current response OR loading state */}
           {isSearching ? (
-            <div className="p-4 flex gap-3">
+            <div className="flex gap-3 px-4">
               <div className="flex-shrink-0">
                 <div className="h-8 w-8 rounded-full flex items-center justify-center bg-primary/20 animate-pulse">
                   <Loader2 className="h-3.5 w-3.5 text-primary animate-spin" />
@@ -527,7 +527,7 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
             </div>
           ) : lastTurn ? (
             <>
-              <div className="px-4 py-3">
+              <div className="px-4">
                 <div className="flex items-start gap-3">
                   {/* Left: Icon + Response */}
                   <div className="flex gap-3 flex-1 min-w-0">
@@ -587,7 +587,7 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
               )}
             </>
           ) : null}
-        </div>
+        </>
       )}
     </div>
   );

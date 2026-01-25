@@ -1,8 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { SearchBar } from "@/components/search/SearchBar";
 import { AISuggestions } from "@/components/search/AISuggestions";
@@ -39,34 +37,18 @@ export default function SearchPage() {
               <AISearchPanel />
 
               <div className="space-y-3">
-                {/* Collapsible Filters */}
-                <div>
-                  <button
-                    onClick={() => setFiltersOpen(!filtersOpen)}
-                    className={cn(
-                      "flex items-center gap-1.5 text-sm text-text-muted",
-                      "hover:text-text-primary transition-colors duration-150"
-                    )}
-                  >
-                    <ChevronDown
-                      className={cn(
-                        "h-4 w-4 transition-transform duration-200",
-                        filtersOpen && "rotate-180"
-                      )}
-                    />
-                    Filtros
-                  </button>
+                {/* Active Filters with toggle button - always visible */}
+                <ActiveFilters
+                  filtersOpen={filtersOpen}
+                  onToggleFilters={() => setFiltersOpen(!filtersOpen)}
+                />
 
-                  {filtersOpen && (
-                    <div className="mt-2 space-y-3 animate-in fade-in slide-in-from-top-1 duration-200">
-                      <QuickFilters />
-                      <ActiveFilters />
-                    </div>
-                  )}
-                </div>
-
-                {/* Active Filters chips - always visible when filters exist */}
-                {!filtersOpen && <ActiveFilters />}
+                {/* QuickFilters - expandable via the toggle in ActiveFilters */}
+                {filtersOpen && (
+                  <div className="animate-in fade-in slide-in-from-top-1 duration-200">
+                    <QuickFilters />
+                  </div>
+                )}
 
                 <DataTable />
               </div>
