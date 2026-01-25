@@ -88,6 +88,7 @@ interface SearchState {
   aiMessage: string | null;
   followUps: string[];
   userQuery: string | null; // User's original query for AI search display
+  aiSuggestionsExpanded: boolean; // Toggle "Refinar con IA" chips section
 
   // Conversation History (for follow-up context)
   conversationHistory: ConversationTurn[];
@@ -133,6 +134,10 @@ interface SearchState {
   // Conversation History Actions
   addConversationTurn: (turn: ConversationTurn) => void;
   clearConversation: () => void;
+
+  // AI Mode Actions
+  exitAIMode: () => void;
+  setAISuggestionsExpanded: (expanded: boolean) => void;
 
   // QuerySpec Actions
   setQuerySpec: (querySpec: QuerySpec) => void;
@@ -182,6 +187,7 @@ export const useSearchStore = create<SearchState>((set, get) => ({
   aiMessage: null,
   followUps: [],
   userQuery: null,
+  aiSuggestionsExpanded: false,
   conversationHistory: [],
   lastResultCount: null,
   selectedFundId: null,
@@ -369,6 +375,28 @@ export const useSearchStore = create<SearchState>((set, get) => ({
     })),
 
   clearConversation: () => set({ conversationHistory: [] }),
+
+  // AI Mode Actions
+  exitAIMode: () =>
+    set((state) => ({
+      aiMessage: null,
+      followUps: [],
+      userQuery: null,
+      conversationHistory: [],
+      aiSuggestionsExpanded: false,
+      quickSearchTerm: "",
+      querySpec: {
+        ...state.querySpec,
+        filters: {
+          id: "root",
+          logicalOperator: "AND" as const,
+          children: [],
+        },
+        page: 1,
+      },
+    })),
+
+  setAISuggestionsExpanded: (expanded) => set({ aiSuggestionsExpanded: expanded }),
 
   // QuerySpec Actions
   setQuerySpec: (querySpec) =>

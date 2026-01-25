@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { ChevronDown, ChevronUp, X, Search, Loader2, SlidersHorizontal } from "lucide-react";
 import { cn, debounce } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
@@ -9,7 +9,8 @@ import { api } from "@/lib/api";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { findFilterById, findFilterByColumn, getAllFilters } from "@/components/filters/filter-config";
+import { Checkbox } from "@/components/ui/checkbox";
+import { findFilterById, getAllFilters } from "@/components/filters/filter-config";
 import { generateFilterDisplayLabel } from "@/components/filters/filter-types";
 import type { ColumnOption, TextSearchOption } from "@/types/api";
 import type { FilterCondition, FilterGroup } from "@/types";
@@ -20,59 +21,166 @@ interface QuickFiltersProps {
 
 // IDs for quick filter tracking
 const QUICK_FILTER_PREFIX = "quick_";
+const QUICK_GROUP_PREFIX = "quick_group_";
 
 /**
- * Find filter value in querySpec for a given column
+ * Find ALL filter values in querySpec for a given column.
+ * Returns string[] by detecting:
+ * - Single FilterCondition with matching column (returns [value])
+ * - OR FilterGroup where all children target the same column (returns all values)
+ * - "in" operator with array value (expands to individual strings)
  */
-function findFilterValueInQuerySpec(
+function findFilterValuesInQuerySpec(
   filters: FilterGroup,
   column: string
-): string | number | null {
+): string[] {
+  const values: string[] = [];
+
   for (const child of filters.children) {
+    // Single condition
     if ("column" in child && child.column === column) {
-      return child.value as string | number;
+      const val = child.value;
+      if (Array.isArray(val)) {
+        // "in" operator with array
+        values.push(...val.map(String));
+      } else if (val !== undefined && val !== null) {
+        values.push(String(val));
+      }
     }
-    if ("logicalOperator" in child && "children" in child) {
-      const found = findFilterValueInQuerySpec(child as FilterGroup, column);
-      if (found !== null) return found;
+    // OR group - check if all children target the same column
+    if ("logicalOperator" in child && child.logicalOperator === "OR" && "children" in child) {
+      const group = child as FilterGroup;
+      const allSameColumn = group.children.every(
+        (gc) => "column" in gc && gc.column === column
+      );
+      if (allSameColumn) {
+        for (const gc of group.children) {
+          if ("value" in gc && gc.value !== undefined && gc.value !== null) {
+            const val = gc.value;
+            if (Array.isArray(val)) {
+              values.push(...val.map(String));
+            } else {
+              values.push(String(val));
+            }
+          }
+        }
+      }
     }
   }
-  return null;
+
+  return values;
 }
 
 /**
- * Add or update a filter in the filters tree
+ * Remove all filters for a column from root children.
+ * Removes:
+ * - Any single condition with matching column
+ * - Any OR group where all children target the same column
  */
-function upsertFilter(
+function removeFiltersForColumn(filters: FilterGroup, column: string): FilterGroup {
+  return {
+    ...filters,
+    children: filters.children.filter((child) => {
+      // Remove single condition
+      if ("column" in child && child.column === column) {
+        return false;
+      }
+      // Remove OR group where all children target the same column
+      if ("logicalOperator" in child && child.logicalOperator === "OR" && "children" in child) {
+        const group = child as FilterGroup;
+        const allSameColumn = group.children.every(
+          (gc) => "column" in gc && gc.column === column
+        );
+        if (allSameColumn) {
+          return false;
+        }
+      }
+      return true;
+    }),
+  };
+}
+
+/**
+ * Create or update multi-select filter for a column.
+ * - If 0 values: removes filter
+ * - If 1 value: creates single FilterCondition (id: quick_{column})
+ * - If 2+ values: creates OR FilterGroup (id: quick_group_{column}) with individual conditions
+ */
+function upsertMultiSelectFilter(
   filters: FilterGroup,
-  condition: FilterCondition
+  column: string,
+  values: string[],
+  operator: FilterCondition["operator"],
+  allFilters: ReturnType<typeof getAllFilters>
 ): FilterGroup {
-  const existingIndex = filters.children.findIndex(
-    (child) => "id" in child && child.id === condition.id
-  );
+  // Remove existing filters for this column
+  let newFilters = removeFiltersForColumn(filters, column);
 
-  if (existingIndex >= 0) {
-    const newChildren = [...filters.children];
-    newChildren[existingIndex] = condition;
-    return { ...filters, children: newChildren };
+  if (values.length === 0) {
+    return newFilters;
   }
 
+  if (values.length === 1) {
+    // Single condition
+    const condition: FilterCondition = {
+      id: `${QUICK_FILTER_PREFIX}${column}`,
+      type: "column",
+      column,
+      operator,
+      value: column === "risk" ? parseInt(values[0], 10) : values[0],
+      displayLabel: "",
+    };
+    condition.displayLabel = generateFilterDisplayLabel(condition, allFilters);
+    return {
+      ...newFilters,
+      children: [...newFilters.children, condition],
+    };
+  }
+
+  // Multiple values - create OR group
+  const orGroup: FilterGroup = {
+    id: `${QUICK_GROUP_PREFIX}${column}`,
+    logicalOperator: "OR",
+    children: values.map((val, idx) => {
+      const condition: FilterCondition = {
+        id: `${QUICK_FILTER_PREFIX}${column}_${idx}`,
+        type: "column",
+        column,
+        operator,
+        value: column === "risk" ? parseInt(val, 10) : val,
+        displayLabel: "",
+      };
+      condition.displayLabel = generateFilterDisplayLabel(condition, allFilters);
+      return condition;
+    }),
+  };
+
   return {
-    ...filters,
-    children: [...filters.children, condition],
+    ...newFilters,
+    children: [...newFilters.children, orGroup],
   };
 }
 
 /**
- * Remove a filter by its id prefix and column
+ * Get display label for multi-select button.
+ * - 1-2 selected: comma-separated labels
+ * - 3+ selected: "N seleccionados"
+ * - 0 selected: placeholder
  */
-function removeFilterById(filters: FilterGroup, id: string): FilterGroup {
-  return {
-    ...filters,
-    children: filters.children.filter(
-      (child) => !("id" in child && child.id === id)
-    ),
-  };
+function getMultiSelectButtonLabel(
+  values: string[],
+  options: { value: string; label: string }[],
+  placeholder: string
+): string {
+  if (values.length === 0) {
+    return placeholder;
+  }
+  if (values.length <= 2) {
+    return values
+      .map((v) => options.find((o) => o.value === v)?.label || v)
+      .join(", ");
+  }
+  return `${values.length} seleccionados`;
 }
 
 export function QuickFilters({ className }: QuickFiltersProps) {
@@ -94,6 +202,9 @@ export function QuickFilters({ className }: QuickFiltersProps) {
   const [managerInitialLoaded, setManagerInitialLoaded] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Currency search state
+  const [currencySearch, setCurrencySearch] = useState("");
+
   // Static options from filter-config
   const productTypeFilter = findFilterById("product_type");
   const productTypeOptions = productTypeFilter?.options || [];
@@ -104,15 +215,27 @@ export function QuickFilters({ className }: QuickFiltersProps) {
   const riskFilter = findFilterById("risk");
   const riskOptions = riskFilter?.options || [];
 
-  // Get current values from querySpec
-  const getCurrentValue = (column: string) =>
-    findFilterValueInQuerySpec(querySpec.filters, column);
+  // Cache all filters for label generation
+  const allFilters = getAllFilters();
 
-  const assetTypeValue = getCurrentValue("asset_type") as string | null;
-  const productTypeValue = getCurrentValue("product_type") as string | null;
-  const currencyValue = getCurrentValue("currency") as string | null;
-  const managerValue = getCurrentValue("management_company_name") as string | null;
-  const riskValue = getCurrentValue("risk");
+  // Get current values from querySpec (as arrays for multi-select)
+  const productTypeValues = findFilterValuesInQuerySpec(querySpec.filters, "product_type");
+  const assetTypeValues = findFilterValuesInQuerySpec(querySpec.filters, "asset_type");
+  const currencyValues = findFilterValuesInQuerySpec(querySpec.filters, "currency");
+  const riskValues = findFilterValuesInQuerySpec(querySpec.filters, "risk");
+  const managerValues = findFilterValuesInQuerySpec(querySpec.filters, "management_company_name");
+  const managerValue = managerValues.length > 0 ? managerValues[0] : null;
+
+  // Filtered currency options based on search
+  const filteredCurrencyOptions = useMemo(() => {
+    if (!currencySearch.trim()) return currencyOptions;
+    const search = currencySearch.toLowerCase();
+    return currencyOptions.filter(
+      (opt) =>
+        opt.value.toLowerCase().includes(search) ||
+        opt.label.toLowerCase().includes(search)
+    );
+  }, [currencyOptions, currencySearch]);
 
   // Load initial options on mount
   useEffect(() => {
@@ -162,44 +285,43 @@ export function QuickFilters({ className }: QuickFiltersProps) {
     searchManagers(value);
   };
 
-  // Cache all filters for label generation
-  const allFilters = getAllFilters();
-
-  // Apply a filter to the store
-  const setFilterValue = (
+  // Toggle a value in multi-select filter
+  const toggleFilterValue = (
     column: string,
-    value: string | number,
-    operator: string = "equals"
+    value: string,
+    currentValues: string[],
+    operator: FilterCondition["operator"]
   ) => {
-    // Create the condition first
-    const condition: FilterCondition = {
-      id: `${QUICK_FILTER_PREFIX}${column}`,
-      type: "column",
-      column,
-      operator: operator as FilterCondition["operator"],
-      value,
-      displayLabel: "", // Will be set below
-    };
+    const newValues = currentValues.includes(value)
+      ? currentValues.filter((v) => v !== value)
+      : [...currentValues, value];
 
-    // Generate display label using centralized function
-    condition.displayLabel = generateFilterDisplayLabel(condition, allFilters);
-
-    const newFilters = upsertFilter(querySpec.filters, condition);
-    updateFilters(newFilters);
-  };
-
-  // Clear a filter
-  const clearFilter = (column: string) => {
-    const newFilters = removeFilterById(
+    const newFilters = upsertMultiSelectFilter(
       querySpec.filters,
-      `${QUICK_FILTER_PREFIX}${column}`
+      column,
+      newValues,
+      operator,
+      allFilters
     );
     updateFilters(newFilters);
   };
 
-  // Handle manager selection
+  // Clear all values for a column
+  const clearFilter = (column: string) => {
+    const newFilters = removeFiltersForColumn(querySpec.filters, column);
+    updateFilters(newFilters);
+  };
+
+  // Handle manager selection (single-select)
   const handleManagerSelect = (value: string) => {
-    setFilterValue("management_company_name", value, "equals");
+    const newFilters = upsertMultiSelectFilter(
+      querySpec.filters,
+      "management_company_name",
+      [value],
+      "equals",
+      allFilters
+    );
+    updateFilters(newFilters);
     setManagerOpen(false);
     setManagerSearch("");
     setManagerSuggestions([]);
@@ -211,7 +333,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
       <div className="flex flex-wrap gap-2 md:gap-3 items-center justify-between">
         {/* Quick Filters Group */}
         <div className="flex flex-wrap gap-2 md:gap-3 items-center">
-        {/* 1. Product Type */}
+        {/* 1. Product Type (Multi-select) */}
         <Popover>
           <PopoverTrigger asChild>
             <Button
@@ -219,15 +341,17 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               role="combobox"
               className={cn(
                 "w-auto md:w-[160px] h-11 md:h-9 justify-between font-normal bg-white",
-                !productTypeValue && "text-muted-foreground"
+                productTypeValues.length === 0 && "text-muted-foreground"
               )}
             >
               <span className="truncate">
-                {productTypeValue
-                  ? productTypeOptions.find(o => o.value === productTypeValue)?.label || productTypeValue
-                  : isMobile ? "Producto" : "Tipo de producto"}
+                {getMultiSelectButtonLabel(
+                  productTypeValues,
+                  productTypeOptions,
+                  isMobile ? "Producto" : "Tipo de producto"
+                )}
               </span>
-              {productTypeValue ? (
+              {productTypeValues.length > 0 ? (
                 <X
                   className="ml-2 h-4 w-4 shrink-0 opacity-50 hover:opacity-100"
                   onClick={(e) => {
@@ -240,25 +364,30 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               )}
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-[160px] p-1" align="start">
+          <PopoverContent className="w-[180px] p-1" align="start">
             {productTypeOptions.map((opt) => (
-              <button
+              <label
                 key={opt.value}
-                onClick={() => setFilterValue("product_type", opt.value)}
                 className={cn(
-                  "relative flex w-full cursor-pointer select-none items-center rounded-lg px-2 py-1.5 text-sm outline-none",
+                  "relative flex w-full cursor-pointer select-none items-center gap-2 rounded-lg px-2 py-1.5 text-sm outline-none",
                   "hover:bg-primary-light hover:text-text-primary",
                   "transition-colors duration-150",
-                  productTypeValue === opt.value && "bg-primary-light"
+                  productTypeValues.includes(opt.value) && "bg-primary-light"
                 )}
               >
+                <Checkbox
+                  checked={productTypeValues.includes(opt.value)}
+                  onCheckedChange={() =>
+                    toggleFilterValue("product_type", opt.value, productTypeValues, "equals")
+                  }
+                />
                 {opt.label}
-              </button>
+              </label>
             ))}
           </PopoverContent>
         </Popover>
 
-        {/* 2. Asset Type (Categoría) */}
+        {/* 2. Asset Type (Categoría - Multi-select) */}
         <Popover>
           <PopoverTrigger asChild>
             <Button
@@ -266,15 +395,17 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               role="combobox"
               className={cn(
                 "w-auto md:w-[160px] h-11 md:h-9 justify-between font-normal bg-white",
-                !assetTypeValue && "text-muted-foreground"
+                assetTypeValues.length === 0 && "text-muted-foreground"
               )}
             >
               <span className="truncate">
-                {assetTypeValue
-                  ? assetTypeOptions.find(o => o.value === assetTypeValue)?.label || assetTypeValue
-                  : "Categoría"}
+                {getMultiSelectButtonLabel(
+                  assetTypeValues,
+                  assetTypeOptions,
+                  "Categoría"
+                )}
               </span>
-              {assetTypeValue ? (
+              {assetTypeValues.length > 0 ? (
                 <X
                   className="ml-2 h-4 w-4 shrink-0 opacity-50 hover:opacity-100"
                   onClick={(e) => {
@@ -287,20 +418,25 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               )}
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-[160px] p-1" align="start">
+          <PopoverContent className="w-[180px] p-1 max-h-[250px] overflow-y-auto" align="start">
             {assetTypeOptions.map((opt) => (
-              <button
+              <label
                 key={opt.value}
-                onClick={() => setFilterValue("asset_type", opt.value, "contains")}
                 className={cn(
-                  "relative flex w-full cursor-pointer select-none items-center rounded-lg px-2 py-1.5 text-sm outline-none",
+                  "relative flex w-full cursor-pointer select-none items-center gap-2 rounded-lg px-2 py-1.5 text-sm outline-none",
                   "hover:bg-primary-light hover:text-text-primary",
                   "transition-colors duration-150",
-                  assetTypeValue === opt.value && "bg-primary-light"
+                  assetTypeValues.includes(opt.value) && "bg-primary-light"
                 )}
               >
+                <Checkbox
+                  checked={assetTypeValues.includes(opt.value)}
+                  onCheckedChange={() =>
+                    toggleFilterValue("asset_type", opt.value, assetTypeValues, "contains")
+                  }
+                />
                 {opt.label}
-              </button>
+              </label>
             ))}
           </PopoverContent>
         </Popover>
@@ -321,23 +457,25 @@ export function QuickFilters({ className }: QuickFiltersProps) {
         {/* Collapsible filters 3-5 (always visible on desktop, collapsible on mobile) */}
         {(!isMobile || expanded) && (
           <>
-        {/* 3. Currency */}
-        <Popover>
+        {/* 3. Currency (Multi-select with search) */}
+        <Popover onOpenChange={(open) => { if (!open) setCurrencySearch(""); }}>
           <PopoverTrigger asChild>
             <Button
               variant="outline"
               role="combobox"
               className={cn(
                 "w-[130px] h-11 md:h-9 justify-between font-normal bg-white",
-                !currencyValue && "text-muted-foreground"
+                currencyValues.length === 0 && "text-muted-foreground"
               )}
             >
               <span className="truncate">
-                {currencyValue
-                  ? currencyOptions.find(o => o.value === currencyValue)?.label || currencyValue
-                  : "Divisa"}
+                {getMultiSelectButtonLabel(
+                  currencyValues,
+                  currencyOptions,
+                  "Divisa"
+                )}
               </span>
-              {currencyValue ? (
+              {currencyValues.length > 0 ? (
                 <X
                   className="ml-2 h-4 w-4 shrink-0 opacity-50 hover:opacity-100"
                   onClick={(e) => {
@@ -350,25 +488,47 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               )}
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-[130px] p-1 max-h-[200px] overflow-y-auto" align="start">
-            {currencyOptions.map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => setFilterValue("currency", opt.value)}
-                className={cn(
-                  "relative flex w-full cursor-pointer select-none items-center rounded-lg px-2 py-1.5 text-sm outline-none",
-                  "hover:bg-primary-light hover:text-text-primary",
-                  "transition-colors duration-150",
-                  currencyValue === opt.value && "bg-primary-light"
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
+          <PopoverContent className="w-[180px] p-0" align="start">
+            <div className="flex items-center border-b border-border-light px-3">
+              <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+              <Input
+                placeholder="Buscar..."
+                value={currencySearch}
+                onChange={(e) => setCurrencySearch(e.target.value)}
+                className="h-9 border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+              />
+            </div>
+            <div className="max-h-[200px] overflow-y-auto p-1">
+              {filteredCurrencyOptions.length === 0 ? (
+                <p className="py-4 text-center text-sm text-muted-foreground">
+                  Sin resultados
+                </p>
+              ) : (
+                filteredCurrencyOptions.map((opt) => (
+                  <label
+                    key={opt.value}
+                    className={cn(
+                      "relative flex w-full cursor-pointer select-none items-center gap-2 rounded-lg px-2 py-1.5 text-sm outline-none",
+                      "hover:bg-primary-light hover:text-text-primary",
+                      "transition-colors duration-150",
+                      currencyValues.includes(opt.value) && "bg-primary-light"
+                    )}
+                  >
+                    <Checkbox
+                      checked={currencyValues.includes(opt.value)}
+                      onCheckedChange={() =>
+                        toggleFilterValue("currency", opt.value, currencyValues, "contains")
+                      }
+                    />
+                    {opt.label}
+                  </label>
+                ))
+              )}
+            </div>
           </PopoverContent>
         </Popover>
 
-        {/* 4. Risk */}
+        {/* 4. Risk (Multi-select) */}
         <Popover>
           <PopoverTrigger asChild>
             <Button
@@ -376,15 +536,17 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               role="combobox"
               className={cn(
                 "w-auto md:w-[140px] h-11 md:h-9 justify-between font-normal bg-white",
-                !riskValue && "text-muted-foreground"
+                riskValues.length === 0 && "text-muted-foreground"
               )}
             >
               <span className="truncate">
-                {riskValue
-                  ? riskOptions.find(o => o.value === String(riskValue))?.label || `Riesgo ${riskValue}`
-                  : "Riesgo"}
+                {getMultiSelectButtonLabel(
+                  riskValues,
+                  riskOptions,
+                  "Riesgo"
+                )}
               </span>
-              {riskValue ? (
+              {riskValues.length > 0 ? (
                 <X
                   className="ml-2 h-4 w-4 shrink-0 opacity-50 hover:opacity-100"
                   onClick={(e) => {
@@ -397,20 +559,25 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               )}
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-[200px] p-1" align="start">
+          <PopoverContent className="w-[220px] p-1 max-h-[280px] overflow-y-auto" align="start">
             {riskOptions.map((opt) => (
-              <button
+              <label
                 key={opt.value}
-                onClick={() => setFilterValue("risk", parseInt(opt.value, 10))}
                 className={cn(
-                  "relative flex w-full cursor-pointer select-none items-center rounded-lg px-2 py-1.5 text-sm outline-none",
+                  "relative flex w-full cursor-pointer select-none items-center gap-2 rounded-lg px-2 py-1.5 text-sm outline-none",
                   "hover:bg-primary-light hover:text-text-primary",
                   "transition-colors duration-150",
-                  String(riskValue) === opt.value && "bg-primary-light"
+                  riskValues.includes(opt.value) && "bg-primary-light"
                 )}
               >
+                <Checkbox
+                  checked={riskValues.includes(opt.value)}
+                  onCheckedChange={() =>
+                    toggleFilterValue("risk", opt.value, riskValues, "equals")
+                  }
+                />
                 {opt.label}
-              </button>
+              </label>
             ))}
           </PopoverContent>
         </Popover>

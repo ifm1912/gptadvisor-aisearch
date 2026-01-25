@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle } from "lucide-react";
+import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle, ShoppingCart } from "lucide-react";
 import { cn, formatPercent, formatTER, formatProductType, formatAssetType } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
 import { useSearchQuery, useRecentlyViewed, useIsMobile } from "@/lib/hooks";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import type { Instrument } from "@/types/api";
 
 interface Column {
@@ -129,6 +130,23 @@ const columns: Column[] = [
       </span>
     ),
   },
+  {
+    key: "actions",
+    label: "",
+    sortable: false,
+    width: "w-[110px]",
+    render: (_value, _instrument) => (
+      <Button
+        size="sm"
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
+      >
+        <ShoppingCart className="h-3.5 w-3.5 mr-1.5" />
+        Comprar
+      </Button>
+    ),
+  },
 ];
 
 interface DataTableProps {
@@ -137,6 +155,7 @@ interface DataTableProps {
 
 export function DataTable({ className }: DataTableProps) {
   const { querySpec, toggleSort, setPage, setSelectedFundId } = useSearchStore();
+  const isAILoading = useSearchStore((state) => state.isLoading);
   const { data, isPending, isError, error } = useSearchQuery();
   const { addFund } = useRecentlyViewed();
 
@@ -159,7 +178,7 @@ export function DataTable({ className }: DataTableProps) {
   };
 
   // Loading state
-  if (isPending) {
+  if (isPending || isAILoading) {
     return (
       <div className={cn("w-full", className)}>
         <div className="flex justify-between items-center mb-4">
@@ -223,26 +242,10 @@ export function DataTable({ className }: DataTableProps) {
 
   return (
     <div className={cn("w-full", className)}>
-      {/* Results Count */}
-      <div className="flex justify-between items-center mb-4">
-        <p className="text-sm text-text-secondary">
-          Mostrando{" "}
-          <span className="font-medium text-text-primary">
-            {(pagination.page - 1) * pagination.pageSize + 1}-
-            {Math.min(pagination.page * pagination.pageSize, pagination.totalCount)}
-          </span>{" "}
-          de{" "}
-          <span className="font-medium text-text-primary">
-            {pagination.totalCount.toLocaleString()}
-          </span>{" "}
-          fondos
-        </p>
-      </div>
-
       {/* Table */}
       <div className="rounded-xl border border-border-light overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full table-fixed min-w-[980px]">
+          <table className="w-full table-fixed min-w-[1090px]">
             {/* Table Header */}
             <thead className="bg-background-sidebar">
               <tr>
@@ -328,6 +331,22 @@ export function DataTable({ className }: DataTableProps) {
           </table>
         </div>
       </div>
+
+      {/* Results Count */}
+      {instruments.length > 0 && (
+        <p className="text-sm text-text-secondary text-right mt-2">
+          Mostrando{" "}
+          <span className="font-medium text-text-primary">
+            {(pagination.page - 1) * pagination.pageSize + 1}-
+            {Math.min(pagination.page * pagination.pageSize, pagination.totalCount)}
+          </span>{" "}
+          de{" "}
+          <span className="font-medium text-text-primary">
+            {pagination.totalCount.toLocaleString()}
+          </span>{" "}
+          fondos
+        </p>
+      )}
 
       {/* Pagination */}
       <Pagination

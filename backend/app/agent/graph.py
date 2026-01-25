@@ -85,7 +85,11 @@ class AgentResponse(BaseModel):
         description="The structured QuerySpec to execute the search"
     )
     ai_message: str = Field(
-        description="Brief message in Spanish explaining the search"
+        description=(
+            "Very short message in Spanish (1 sentence, max 150 chars). "
+            "Include result count naturally. Example: "
+            "'He encontrado 45 fondos de tecnología con TER bajo.'"
+        )
     )
     follow_ups: list[str] = Field(
         default_factory=list,

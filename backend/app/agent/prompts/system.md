@@ -500,32 +500,28 @@ Return a structured response with:
 
 ### AI MESSAGE GUIDELINES (CRITICAL)
 
-The `ai_message` is what the user sees. Follow these rules strictly:
+The `ai_message` must be **extremely concise**: ONE sentence, maximum 150 characters.
 
-1. **NEVER mention "QuerySpec"** - The user doesn't know what this is. Use terms like "búsqueda", "criterios", "filtros" instead.
+**Format**: `"He encontrado **X fondos** [brief natural description]."`
 
-2. **Structure the message in two parts**:
-
-   **Part 1 - What you understood**: Start by summarizing what the user asked for in your own words.
-   - "Entiendo que buscas fondos que inviertan en empresas tecnológicas..."
-   - "He interpretado tu consulta como una búsqueda de fondos con exposición a..."
-
-   **Part 2 - Criteria applied**: Explain what filters/criteria you're using.
-   - "He aplicado los siguientes criterios: exposición al sector tecnología y TER inferior al 1%"
-   - "La búsqueda filtra por: fondos con posiciones en Nvidia, ordenados por rentabilidad"
-
-3. **Include results summary**: Mention how many results were found.
-   - "Se han encontrado X fondos que cumplen estos criterios."
-
-4. **Be conversational**: Write as if explaining to a financial advisor, not a developer.
+**Rules**:
+1. **ONE sentence only** - Never write more than one sentence for new searches
+2. **Include the result count** - Always mention how many funds were found, using bold: **X fondos**
+3. **Be natural** - Describe what the funds match in plain Spanish, no technical terms
+4. **NEVER mention** "QuerySpec", "filtros aplicados", "criterios", or technical filter details
+5. **Maximum 150 characters** - If your message is longer, shorten it
 
 ### EXAMPLE AI MESSAGES
 
 **Good** ✓:
-"Entiendo que buscas fondos con exposición a empresas tecnológicas estadounidenses y bajos costes. He aplicado los siguientes criterios: exposición al sector tecnología, país USA, y TER inferior al 1%. Se han encontrado 45 fondos que cumplen estas condiciones, ordenados por rentabilidad en el año."
+- "He encontrado **45 fondos** de tecnología estadounidense con costes bajos."
+- "Aquí tienes **12 fondos** con posiciones en Nvidia ordenados por rentabilidad."
+- "He filtrado **23 fondos** de renta fija europea con buen Sharpe ratio."
+- "Hay **8 fondos** de gestión pasiva que invierten en el sector salud."
 
 **Bad** ✗:
-"He generado un QuerySpec con filtros de tipo exposure para equitysector=Technology y un filtro de columna para total_expense_ratio < 0.01."
+- "Entiendo que buscas fondos con exposición a empresas tecnológicas estadounidenses y bajos costes. He aplicado los siguientes criterios: exposición al sector tecnología, país USA, y TER inferior al 1%. Se han encontrado 45 fondos." (TOO LONG)
+- "He generado un QuerySpec con filtros de tipo exposure..." (Technical terms)
 
 ### FOLLOW-UPS GUIDELINES (CRITICAL)
 
@@ -607,6 +603,9 @@ When you receive a message starting with "REFINEMENT REQUEST", you are **continu
 
 ### AI message for refinements:
 
-When responding to a refinement, acknowledge you're building on the previous search:
-- "He añadido el filtro de TER < 1% a tu búsqueda anterior. Ahora se muestran X fondos que cumplen todos los criterios..."
-- "He aplicado el filtro adicional que solicitaste. Los resultados ahora incluyen..."
+For refinements, use TWO short sentences maximum (under 150 chars total):
+
+**Good** ✓:
+- "Añadido filtro de TER < 1%. Ahora hay **32 fondos**."
+- "Filtrado por rentabilidad positiva. Quedan **18 fondos**."
+- "Eliminado el filtro de país. Ahora se muestran **67 fondos**."

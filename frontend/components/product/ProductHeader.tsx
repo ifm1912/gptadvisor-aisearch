@@ -2,7 +2,8 @@
 
 import { Badge } from "@/components/ui/badge";
 import type { InstrumentInfo } from "@/types/product";
-import { Building2, MapPin, Calendar, Shield, RefreshCw } from "lucide-react";
+import { Building2, MapPin, Calendar, Shield, RefreshCw, ShoppingCart } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface ProductHeaderProps {
   instrument: InstrumentInfo;
@@ -110,13 +111,17 @@ export function ProductHeader({ instrument }: ProductHeaderProps) {
               <span>Inception: {formatDate(instrument.inceptionDate)}</span>
             </div>
           )}
+          {instrument.navDate && (
+            <div className="flex items-center gap-1.5">
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Última actualización: {formatUpdateDate(instrument.navDate)}</span>
+            </div>
+          )}
         </div>
-        {instrument.navDate && (
-          <div className="flex items-center gap-1.5 text-xs text-text-muted bg-background-sidebar/50 px-2 py-1 rounded">
-            <RefreshCw className="h-3 w-3" />
-            <span>Última actualización: {formatUpdateDate(instrument.navDate)}</span>
-          </div>
-        )}
+        <Button size="lg" onClick={() => {}}>
+          <ShoppingCart className="h-4 w-4 mr-2" />
+          Comprar
+        </Button>
       </div>
 
       {/* Tags */}
