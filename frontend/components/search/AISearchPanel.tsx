@@ -13,7 +13,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
 import { useNLSearch, useIsMobile } from "@/lib/hooks";
-import type { ConversationTurn } from "@/types/api";
+import type { ConversationTurn, FollowUpSuggestion } from "@/types/api";
 
 // ─── Shared utilities (from former AIMessageBox) ─────────────────────────────
 
@@ -290,12 +290,12 @@ function SuggestionChipsContent({
   activeFollowUp,
   isMobile,
 }: {
-  followUps: string[];
+  followUps: FollowUpSuggestion[];
   expanded: boolean;
-  onChipClick: (followUp: string) => void;
+  onChipClick: (followUp: FollowUpSuggestion) => void;
   onSubmit: (query: string) => void;
   isSearching: boolean;
-  activeFollowUp: string | null;
+  activeFollowUp: FollowUpSuggestion | null;
   isMobile: boolean;
 }) {
   const [inputValue, setInputValue] = useState("");
@@ -319,14 +319,15 @@ function SuggestionChipsContent({
       {followUps.length > 0 && (
         <div className="flex flex-wrap gap-2 md:gap-2 overflow-x-auto pb-2 px-4">
           {followUps.map((followUp, index) => {
-            const isActive = activeFollowUp === followUp && isSearching;
-            const isOtherActive = activeFollowUp !== null && activeFollowUp !== followUp && isSearching;
+            const isActive = activeFollowUp?.fullQuery === followUp.fullQuery && isSearching;
+            const isOtherActive = activeFollowUp !== null && activeFollowUp.fullQuery !== followUp.fullQuery && isSearching;
 
             return (
               <button
                 key={index}
                 onClick={() => onChipClick(followUp)}
                 disabled={isSearching}
+                title={followUp.fullQuery}
                 className={cn(
                   "flex items-center gap-1.5 px-3 py-2 rounded-lg",
                   "text-sm whitespace-nowrap",
@@ -348,7 +349,7 @@ function SuggestionChipsContent({
                 ) : (
                   <Sparkles className="h-3 w-3 opacity-60" />
                 )}
-                {followUp}
+                {followUp.displayText}
               </button>
             );
           })}
@@ -418,15 +419,16 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
     aiSuggestionsExpanded,
     exitAIMode,
     setAISuggestionsExpanded,
+    setUserQuery,
   } = useSearchStore();
 
-  const { searchFollowUp, isSearching: isFollowUpSearching } = useNLSearch();
+  const { searchNL, isSearching: isFollowUpSearching } = useNLSearch();
   const isMobile = useIsMobile();
 
   const isSearching = isLoading || isFollowUpSearching;
   const [historyExpanded, setHistoryExpanded] = useState(false);
   const [showFollowUps, setShowFollowUps] = useState(false);
-  const [activeFollowUp, setActiveFollowUp] = useState<string | null>(null);
+  const [activeFollowUp, setActiveFollowUp] = useState<FollowUpSuggestion | null>(null);
   const prevHistoryLengthRef = useRef(0);
 
   // Detect new message and trigger animations
@@ -448,18 +450,34 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
   }, [isSearching]);
 
   const handleFollowUpClick = useCallback(
-    (followUp: string) => {
+    (followUp: FollowUpSuggestion) => {
       setActiveFollowUp(followUp);
-      searchFollowUp(followUp);
+      // Update search bar with complete query
+      setUserQuery(followUp.fullQuery);
+      // Execute as NEW search (not follow-up) with complete query
+      searchNL(followUp.fullQuery);
     },
-    [searchFollowUp]
+    [searchNL, setUserQuery]
   );
 
   const handleRefinementSubmit = useCallback(
-    (query: string) => {
-      searchFollowUp(query);
+    (refinement: string) => {
+      // Get the last query from conversation history or current userQuery
+      const lastQuery = conversationHistory.length > 0
+        ? conversationHistory[conversationHistory.length - 1].userQuery
+        : userQuery || "";
+
+      // Combine with comma for natural reading
+      const fullQuery = lastQuery
+        ? `${lastQuery}, ${refinement.toLowerCase()}`
+        : refinement;
+
+      // Update search bar with complete query
+      setUserQuery(fullQuery);
+      // Execute as NEW search
+      searchNL(fullQuery);
     },
-    [searchFollowUp]
+    [searchNL, setUserQuery, conversationHistory, userQuery]
   );
 
   const handleNewSearch = useCallback(() => {

@@ -6,7 +6,7 @@ import type {
   FilterCondition,
   SortCriteria,
 } from "@/types";
-import type { ConversationTurn } from "@/types/api";
+import type { ConversationTurn, FollowUpSuggestion } from "@/types/api";
 
 // Special ID for the search text filter group
 const SEARCH_TEXT_GROUP_ID = "search_text_group";
@@ -86,7 +86,7 @@ interface SearchState {
 
   // AI Message
   aiMessage: string | null;
-  followUps: string[];
+  followUps: FollowUpSuggestion[];
   userQuery: string | null; // User's original query for AI search display
   aiSuggestionsExpanded: boolean; // Toggle "Refinar con IA" chips section
 
@@ -128,7 +128,7 @@ interface SearchState {
 
   // AI Actions
   setAIMessage: (message: string | null) => void;
-  setFollowUps: (followUps: string[]) => void;
+  setFollowUps: (followUps: FollowUpSuggestion[]) => void;
   setUserQuery: (query: string | null) => void;
 
   // Conversation History Actions

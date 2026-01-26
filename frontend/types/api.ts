@@ -71,10 +71,15 @@ export interface SearchStructuredResponse {
   pagination: Pagination;
 }
 
+export interface FollowUpSuggestion {
+  displayText: string;
+  fullQuery: string;
+}
+
 export interface SearchNLResponse {
   querySpec: QuerySpec;
   aiMessage: string;
-  followUps: string[];
+  followUps: FollowUpSuggestion[];
 }
 
 export interface QuickSearchResponse {

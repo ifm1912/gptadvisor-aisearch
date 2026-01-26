@@ -496,7 +496,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 Return a structured response with:
 - `query_spec`: The validated QuerySpec you tested with execute_query
 - `ai_message`: Explanation in Spanish for the user (see guidelines below)
-- `follow_ups`: 2-3 clickable suggestions in Spanish (see guidelines below)
+- `follow_ups`: 2-3 suggestions, each with `display_text` (short chip text) and `full_query` (complete query)
 
 ### AI MESSAGE GUIDELINES (CRITICAL)
 
@@ -525,25 +525,50 @@ The `ai_message` must be **extremely concise**: ONE sentence, maximum 150 charac
 
 ### FOLLOW-UPS GUIDELINES (CRITICAL)
 
-Follow-ups are **clickable suggestions** that the user can execute with ONE click. They must be **concrete actions**, NOT questions that require the user to choose or answer.
+Follow-ups are **complete search suggestions** that execute as NEW searches when clicked.
+Each follow-up has TWO parts:
+- `display_text`: Short text for the UI chip (max 60 chars) - shows only the refinement
+- `full_query`: Complete self-contained query - includes original search + refinement
 
-**Rules**:
-1. **Each follow-up = ONE specific action** that can be executed immediately when clicked
-2. **NEVER use "or" choices** - Don't ask "¿X o Y?" because the user can't answer, only click
-3. **Include specific values** - "TER < 0.50%" is better than "comisiones bajas"
-4. **Phrase as actionable suggestions** - Start with verbs like "Filtrar", "Ver", "Añadir", "Mostrar"
+**CRITICAL RULES**:
+1. `full_query` must be **COMPLETE and SELF-CONTAINED** - executable without any context
+2. `display_text` is **SHORT** - only shows the refinement/addition
+3. Each follow-up is **INDEPENDENT** - works as a standalone search
+4. Include **SPECIFIC VALUES** - "TER < 0.50%" not "costes bajos"
+5. `full_query` combines **original search context + new refinement**
+
+**Structure Example**:
+
+User query: "Fondos de tecnología con exposición a USA"
+
+```json
+{
+  "follow_ups": [
+    {
+      "display_text": "Con TER menor al 0.50%",
+      "full_query": "Fondos de tecnología con exposición a USA y TER menor al 0.50%"
+    },
+    {
+      "display_text": "Solo ETFs (gestión pasiva)",
+      "full_query": "ETFs de tecnología con exposición a USA"
+    },
+    {
+      "display_text": "Rentabilidad positiva YTD",
+      "full_query": "Fondos de tecnología con exposición a USA con rentabilidad positiva en el año"
+    }
+  ]
+}
+```
 
 **Good follow-ups** ✓:
-- "Filtrar solo fondos con TER inferior al 0.50%"
-- "Ver únicamente fondos de la lista Favoritos Santander"
-- "Añadir filtro de rentabilidad positiva en el año (YTD > 0%)"
-- "Mostrar solo fondos con Sharpe ratio superior a 1"
+- `display_text`: "Con TER < 0.50%" / `full_query`: "Fondos de renta variable europea con TER menor al 0.50%"
+- `display_text`: "Solo Favoritos Santander" / `full_query`: "Fondos de tecnología que estén en Favoritos Santander"
+- `display_text`: "Sharpe ratio > 1" / `full_query`: "Fondos de salud con Sharpe ratio superior a 1"
 
 **Bad follow-ups** ✗:
-- "¿Prefieres fondos de distribución o de acumulación?" → User can't answer, only click
-- "¿Quieres filtrar por rentabilidad alta o baja?" → Requires a choice
-- "¿Te interesa añadir algún filtro adicional?" → Too vague, not actionable
-- "¿Qué rango de TER prefieres?" → Requires user input
+- `full_query` that only says "con TER bajo" (incomplete - missing original context)
+- `display_text` that is too long or includes the whole query
+- Questions like "¿Prefieres X o Y?" (user can't answer, only click)
 
 ---
 

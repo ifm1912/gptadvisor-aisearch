@@ -120,10 +120,20 @@ class SearchService:
 
             logger.info(f"Agent generated QuerySpec: {agent_response.query_spec}")
 
+            # Convert agent's FollowUpSuggestion instances to dicts for Pydantic
+            # (agent uses its own FollowUpSuggestion class, API uses schemas.search one)
+            follow_ups_data = [
+                {
+                    "display_text": fu.display_text,
+                    "full_query": fu.full_query,
+                }
+                for fu in agent_response.follow_ups
+            ]
+
             return SearchNLResponse(
                 query_spec=agent_response.query_spec,
                 ai_message=agent_response.ai_message,
-                follow_ups=agent_response.follow_ups,
+                follow_ups=follow_ups_data,
             )
 
         except Exception as e:

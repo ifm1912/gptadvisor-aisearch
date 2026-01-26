@@ -10,6 +10,7 @@ from app.schemas.query import FilterGroup, QuerySpec
 # Re-export Pagination for backwards compatibility
 __all__ = [
     "ConversationTurn",
+    "FollowUpSuggestion",
     "SearchContext",
     "SearchNLRequest",
     "SearchNLResponse",
@@ -67,6 +68,21 @@ class SearchStructuredRequest(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class FollowUpSuggestion(BaseModel):
+    """A complete search suggestion for refining results."""
+
+    display_text: str = Field(
+        alias="displayText",
+        description="Short text for the chip UI (max 60 chars)",
+    )
+    full_query: str = Field(
+        alias="fullQuery",
+        description="Complete self-contained query including context + refinement",
+    )
+
+    model_config = {"populate_by_name": True}
+
+
 class SearchNLResponse(BaseModel):
     """
     Response for natural language search.
@@ -77,9 +93,9 @@ class SearchNLResponse(BaseModel):
 
     query_spec: QuerySpec = Field(alias="querySpec", description="Generated QuerySpec")
     ai_message: str = Field(alias="aiMessage", description="AI explanation of the search")
-    follow_ups: list[str] = Field(
+    follow_ups: list[FollowUpSuggestion] = Field(
         alias="followUps",
-        description="Suggested follow-up queries",
+        description="Suggested follow-up queries with display_text and full_query",
         default_factory=list,
     )
 

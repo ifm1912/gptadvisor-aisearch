@@ -78,6 +78,23 @@ def _create_system_prompt_with_caching(prompt_text: str) -> SystemMessage | str:
     return prompt_text
 
 
+class FollowUpSuggestion(BaseModel):
+    """A complete search suggestion for refining results."""
+
+    display_text: str = Field(
+        description=(
+            "Short text for the chip UI (max 60 chars). "
+            "Shows only the refinement part. Example: 'Con TER menor al 0.50%'"
+        )
+    )
+    full_query: str = Field(
+        description=(
+            "Complete self-contained query including original context + refinement. "
+            "Example: 'Fondos de tecnología con exposición a USA y TER menor al 0.50%'"
+        )
+    )
+
+
 class AgentResponse(BaseModel):
     """Structured output from the agent."""
 
@@ -91,9 +108,9 @@ class AgentResponse(BaseModel):
             "'He encontrado 45 fondos de tecnología con TER bajo.'"
         )
     )
-    follow_ups: list[str] = Field(
+    follow_ups: list[FollowUpSuggestion] = Field(
         default_factory=list,
-        description="2-3 suggestions for refining the search (in Spanish)"
+        description="2-3 suggestions with display_text and full_query for each"
     )
 
 
