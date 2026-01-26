@@ -180,11 +180,11 @@ function AISearchHeader({
       {/* Last query with label */}
       <p
         className={cn(
-          "flex-1 min-w-0 text-sm truncate",
-          isMobile && "max-w-[180px]"
+          "flex-1 min-w-0 text-sm",
+          isMobile ? "line-clamp-2" : "truncate"
         )}
       >
-        <span className="text-text-secondary">Tu búsqueda: </span>
+        <span className="text-text-secondary hidden md:inline">Tu búsqueda: </span>
         <span className="font-medium text-text-primary">&ldquo;{lastQuery}&rdquo;</span>
       </p>
 
@@ -286,8 +286,13 @@ function SuggestionChipsContent({
   return (
     <div
       className={cn(
-        "overflow-hidden transition-all duration-300 ease-in-out",
-        expanded ? "max-h-[400px] opacity-100 mt-3 pt-3 border-t border-gray-200" : "max-h-0 opacity-0"
+        "transition-all duration-300 ease-in-out",
+        expanded
+          ? [
+              "opacity-100 mt-3 pt-3 border-t border-gray-200",
+              isMobile ? "max-h-none" : "max-h-[60vh] overflow-y-auto"
+            ]
+          : "max-h-0 opacity-0 overflow-hidden"
       )}
     >
       {/* Explanation - plain text above chips */}

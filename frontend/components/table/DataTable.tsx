@@ -1,12 +1,15 @@
 "use client";
 
-import React, { useMemo } from "react";
-import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle, ShoppingCart } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle, ShoppingCart, ArrowDownUp } from "lucide-react";
 import { cn, formatPercent, formatTER, formatProductType, formatAssetType } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
 import { useSearchQuery, useRecentlyViewed, useIsMobile } from "@/lib/hooks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { FundListCard } from "./FundListCard";
+import { FundListCardSkeletonList } from "./FundListCardSkeleton";
+import { MobileSortDrawer } from "./MobileSortDrawer";
 import type { Instrument } from "@/types/api";
 
 interface Column {
@@ -158,6 +161,10 @@ export function DataTable({ className }: DataTableProps) {
   const isAILoading = useSearchStore((state) => state.isLoading);
   const { data, isPending, isError, error } = useSearchQuery();
   const { addFund } = useRecentlyViewed();
+  const isMobile = useIsMobile();
+  const [sortDrawerOpen, setSortDrawerOpen] = useState(false);
+
+  const currentSort = querySpec.sort[0] || null;
 
   // Handler for row clicks - tracks the fund as recently viewed and opens detail modal
   const handleRowClick = (instrument: Instrument) => {
@@ -179,6 +186,19 @@ export function DataTable({ className }: DataTableProps) {
 
   // Loading state
   if (isPending || isAILoading) {
+    if (isMobile) {
+      return (
+        <div className={cn("w-full", className)}>
+          {/* Mobile loading header */}
+          <div className="flex items-center justify-between mb-4">
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-9 w-28 rounded-lg" />
+          </div>
+          <FundListCardSkeletonList count={6} />
+        </div>
+      );
+    }
+
     return (
       <div className={cn("w-full", className)}>
         <div className="flex justify-between items-center mb-4">
@@ -240,115 +260,194 @@ export function DataTable({ className }: DataTableProps) {
     totalPages: 0,
   };
 
+  // Get current sort label for mobile header
+  const getSortLabel = () => {
+    if (!currentSort) return "Nombre";
+    const sortLabels: Record<string, string> = {
+      name: "Nombre",
+      product_type: "Tipo",
+      asset_type: "Categoría",
+      market: "Mercado",
+      total_expense_ratio: "TER",
+      ytd_rate_of_return: "YTD",
+      rate_1y: "1 Año",
+      rate_3ya: "3 Años",
+    };
+    return sortLabels[currentSort.column] || "Nombre";
+  };
+
   return (
     <div className={cn("w-full", className)}>
-      {/* Table */}
-      <div className="rounded-xl border border-border-light overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full table-fixed min-w-[1090px]">
-            {/* Table Header */}
-            <thead className="bg-background-sidebar">
-              <tr>
-                {columns.map((column) => (
-                  <th
-                    key={column.key}
-                    className={cn(
-                      "px-4 py-3 text-left text-xs font-semibold text-text-secondary uppercase tracking-wider",
-                      column.width,
-                      column.sortable &&
-                        "cursor-pointer select-none hover:text-text-primary transition-colors"
-                    )}
-                    onClick={() => column.sortable && toggleSort(column.key)}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span>{column.label}</span>
-                      {column.sortable && getSortIcon(column.key)}
-                    </div>
-                  </th>
-                ))}
-              </tr>
-            </thead>
+      {isMobile ? (
+        <>
+          {/* Mobile Header: Count + Sort Button */}
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm text-text-secondary">
+              <span className="font-medium text-text-primary">
+                {pagination.totalCount.toLocaleString()}
+              </span>{" "}
+              resultados
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 gap-2"
+              onClick={() => setSortDrawerOpen(true)}
+            >
+              <ArrowDownUp className="h-4 w-4" />
+              <span>{getSortLabel()}</span>
+              {currentSort && (
+                <span className="text-primary">
+                  {currentSort.direction === "ASC" ? "↑" : "↓"}
+                </span>
+              )}
+            </Button>
+          </div>
 
-            {/* Table Body */}
-            <tbody className="divide-y divide-border-light bg-white">
-              {instruments.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={columns.length}
-                    className="px-4 py-12 text-center"
-                  >
-                    <div className="flex flex-col items-center gap-2">
-                      <p className="text-text-muted">
-                        No se encontraron fondos con los filtros actuales
-                      </p>
-                      <p className="text-sm text-text-secondary">
-                        Pulsa{" "}
-                        <kbd className="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono">
-                          Enter
-                        </kbd>{" "}
-                        o usa el botón{" "}
-                        <span className="font-medium text-primary">
-                          Buscar con IA
-                        </span>{" "}
-                        para una búsqueda inteligente
-                      </p>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                instruments.map((instrument, index) => (
-                  <tr
-                    key={instrument.id}
-                    className={cn(
-                      "transition-all duration-200",
-                      "hover:bg-primary/[0.03]",
-                      "cursor-pointer",
-                      "opacity-0 animate-row-in"
-                    )}
-                    style={{
-                      animationDelay: `${Math.min(index * 25, 500)}ms`,
-                      animationFillMode: "forwards"
-                    }}
-                    onClick={() => handleRowClick(instrument)}
-                  >
+          {/* Mobile: Empty State */}
+          {instruments.length === 0 ? (
+            <div className="bg-white rounded-xl border border-border-light p-8 text-center">
+              <p className="text-text-muted mb-2">
+                No se encontraron resultados
+              </p>
+              <p className="text-sm text-text-secondary">
+                Prueba con otros filtros o usa{" "}
+                <span className="font-medium text-primary">Buscar con IA</span>
+              </p>
+            </div>
+          ) : (
+            /* Mobile: Card List */
+            <div className="space-y-3">
+              {instruments.map((instrument, index) => (
+                <FundListCard
+                  key={instrument.id}
+                  instrument={instrument}
+                  onClick={() => handleRowClick(instrument)}
+                  animationDelay={Math.min(index * 30, 300)}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Mobile Sort Drawer */}
+          <MobileSortDrawer
+            currentSort={currentSort}
+            onSortChange={toggleSort}
+            open={sortDrawerOpen}
+            onOpenChange={setSortDrawerOpen}
+          />
+        </>
+      ) : (
+        <>
+          {/* Desktop: Table */}
+          <div className="rounded-xl border border-border-light overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full table-fixed min-w-[1090px]">
+                {/* Table Header */}
+                <thead className="bg-background-sidebar">
+                  <tr>
                     {columns.map((column) => (
-                      <td
+                      <th
                         key={column.key}
-                        className={cn("px-4 py-4", column.width)}
+                        className={cn(
+                          "px-4 py-3 text-left text-xs font-semibold text-text-secondary uppercase tracking-wider",
+                          column.width,
+                          column.sortable &&
+                            "cursor-pointer select-none hover:text-text-primary transition-colors"
+                        )}
+                        onClick={() => column.sortable && toggleSort(column.key)}
                       >
-                        {column.render
-                          ? column.render(
-                              instrument[column.key as keyof Instrument],
-                              instrument
-                            )
-                          : instrument[column.key as keyof Instrument] ?? "-"}
-                      </td>
+                        <div className="flex items-center gap-2">
+                          <span>{column.label}</span>
+                          {column.sortable && getSortIcon(column.key)}
+                        </div>
+                      </th>
                     ))}
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                </thead>
 
-      {/* Results Count */}
-      {instruments.length > 0 && (
-        <p className="text-sm text-text-secondary text-right mt-2">
-          Mostrando{" "}
-          <span className="font-medium text-text-primary">
-            {(pagination.page - 1) * pagination.pageSize + 1}-
-            {Math.min(pagination.page * pagination.pageSize, pagination.totalCount)}
-          </span>{" "}
-          de{" "}
-          <span className="font-medium text-text-primary">
-            {pagination.totalCount.toLocaleString()}
-          </span>{" "}
-          fondos
-        </p>
+                {/* Table Body */}
+                <tbody className="divide-y divide-border-light bg-white">
+                  {instruments.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={columns.length}
+                        className="px-4 py-12 text-center"
+                      >
+                        <div className="flex flex-col items-center gap-2">
+                          <p className="text-text-muted">
+                            No se encontraron resultados con los filtros actuales
+                          </p>
+                          <p className="text-sm text-text-secondary">
+                            Pulsa{" "}
+                            <kbd className="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono">
+                              Enter
+                            </kbd>{" "}
+                            o usa el botón{" "}
+                            <span className="font-medium text-primary">
+                              Buscar con IA
+                            </span>{" "}
+                            para una búsqueda inteligente
+                          </p>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    instruments.map((instrument, index) => (
+                      <tr
+                        key={instrument.id}
+                        className={cn(
+                          "transition-all duration-200",
+                          "hover:bg-primary/[0.03]",
+                          "cursor-pointer",
+                          "opacity-0 animate-row-in"
+                        )}
+                        style={{
+                          animationDelay: `${Math.min(index * 25, 500)}ms`,
+                          animationFillMode: "forwards"
+                        }}
+                        onClick={() => handleRowClick(instrument)}
+                      >
+                        {columns.map((column) => (
+                          <td
+                            key={column.key}
+                            className={cn("px-4 py-4", column.width)}
+                          >
+                            {column.render
+                              ? column.render(
+                                  instrument[column.key as keyof Instrument],
+                                  instrument
+                                )
+                              : instrument[column.key as keyof Instrument] ?? "-"}
+                          </td>
+                        ))}
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Desktop: Results Count */}
+          {instruments.length > 0 && (
+            <p className="text-sm text-text-secondary text-right mt-2">
+              Mostrando{" "}
+              <span className="font-medium text-text-primary">
+                {(pagination.page - 1) * pagination.pageSize + 1}-
+                {Math.min(pagination.page * pagination.pageSize, pagination.totalCount)}
+              </span>{" "}
+              de{" "}
+              <span className="font-medium text-text-primary">
+                {pagination.totalCount.toLocaleString()}
+              </span>{" "}
+              resultados
+            </p>
+          )}
+        </>
       )}
 
-      {/* Pagination */}
+      {/* Pagination (shared) */}
       <Pagination
         currentPage={pagination.page}
         totalPages={pagination.totalPages}

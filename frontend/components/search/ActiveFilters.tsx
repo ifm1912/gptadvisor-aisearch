@@ -121,7 +121,7 @@ export function ActiveFilters({ className, filtersOpen, onToggleFilters }: Activ
             )}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            <span>Filtros</span>
+            <span className="hidden md:inline">Filtros</span>
             {filtersOpen ? (
               <ChevronUp className="h-3.5 w-3.5" />
             ) : (
