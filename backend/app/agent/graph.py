@@ -108,6 +108,14 @@ class AgentResponse(BaseModel):
             "'He encontrado 45 fondos de tecnología con TER bajo.'"
         )
     )
+    explanation: str = Field(
+        default="",
+        description=(
+            "Detailed explanation in Spanish (4-6 lines, ~400 chars). "
+            "Explain: 1) What filters were applied and why, "
+            "2) How to interpret the results."
+        )
+    )
     follow_ups: list[FollowUpSuggestion] = Field(
         default_factory=list,
         description="2-3 suggestions with display_text and full_query for each"

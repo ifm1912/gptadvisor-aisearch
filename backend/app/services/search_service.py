@@ -133,6 +133,7 @@ class SearchService:
             return SearchNLResponse(
                 query_spec=agent_response.query_spec,
                 ai_message=agent_response.ai_message,
+                explanation=agent_response.explanation,
                 follow_ups=follow_ups_data,
             )
 

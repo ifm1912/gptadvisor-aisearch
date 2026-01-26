@@ -26,6 +26,11 @@ class ConversationTurn(BaseModel):
 
     user_query: str = Field(alias="userQuery", description="User's query in this turn")
     ai_response: str = Field(alias="aiResponse", description="AI's response message")
+    explanation: str = Field(
+        alias="explanation",
+        default="",
+        description="Detailed explanation of filters and results"
+    )
     applied_filters: FilterGroup = Field(
         alias="appliedFilters", description="Filters applied in this turn"
     )
@@ -93,6 +98,11 @@ class SearchNLResponse(BaseModel):
 
     query_spec: QuerySpec = Field(alias="querySpec", description="Generated QuerySpec")
     ai_message: str = Field(alias="aiMessage", description="AI explanation of the search")
+    explanation: str = Field(
+        alias="explanation",
+        default="",
+        description="Detailed explanation (4-6 lines)"
+    )
     follow_ups: list[FollowUpSuggestion] = Field(
         alias="followUps",
         description="Suggested follow-up queries with display_text and full_query",

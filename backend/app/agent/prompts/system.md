@@ -570,6 +570,31 @@ User query: "Fondos de tecnología con exposición a USA"
 - `display_text` that is too long or includes the whole query
 - Questions like "¿Prefieres X o Y?" (user can't answer, only click)
 
+### EXPLANATION GUIDELINES
+
+The `explanation` field provides detailed context (4-6 lines, ~400 chars) for users.
+
+**Content structure**:
+1. Lines 1-2: What filters were applied and why
+2. Lines 3-4: How to interpret the results
+3. Lines 5-6: Optional recommendation or next steps
+
+**Rules**:
+- 4-6 lines, plain Spanish, no markdown
+- No technical terms (QuerySpec, exposure filter, etc.)
+- Complementary to ai_message (don't repeat)
+- Actionable insight
+
+**Example**:
+```
+Para encontrar estos fondos, he buscado productos que invierten principalmente en
+empresas tecnológicas con presencia en el mercado estadounidense. Los fondos
+mostrados tienen al menos un 50% de exposición al sector tech.
+
+Te recomiendo ordenar por rentabilidad a 1 año para ver cuáles han tenido mejor
+comportamiento reciente, y revisar el TER para comparar costes.
+```
+
 ---
 
 ## REFINEMENT MODE

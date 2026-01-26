@@ -78,6 +78,7 @@ export function useNLSearch() {
       addConversationTurn({
         userQuery: query,
         aiResponse: data.aiMessage,
+        explanation: data.explanation,
         appliedFilters: data.querySpec.filters,
       });
     },

@@ -79,6 +79,7 @@ export interface FollowUpSuggestion {
 export interface SearchNLResponse {
   querySpec: QuerySpec;
   aiMessage: string;
+  explanation: string;
   followUps: FollowUpSuggestion[];
 }
 
@@ -224,6 +225,7 @@ export interface APIError {
 export interface ConversationTurn {
   userQuery: string;
   aiResponse: string;
+  explanation: string;
   appliedFilters: FilterGroup;
 }
 

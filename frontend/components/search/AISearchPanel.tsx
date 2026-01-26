@@ -256,6 +256,7 @@ function ExpandedHistory({ turns }: { turns: ConversationTurn[] }) {
 
 function SuggestionChipsContent({
   followUps,
+  explanation,
   expanded,
   onChipClick,
   onSubmit,
@@ -264,6 +265,7 @@ function SuggestionChipsContent({
   isMobile,
 }: {
   followUps: FollowUpSuggestion[];
+  explanation: string | null;
   expanded: boolean;
   onChipClick: (followUp: FollowUpSuggestion) => void;
   onSubmit: (query: string) => void;
@@ -285,9 +287,16 @@ function SuggestionChipsContent({
     <div
       className={cn(
         "overflow-hidden transition-all duration-300 ease-in-out",
-        expanded ? "max-h-[300px] opacity-100 mt-3 pt-3 border-t border-gray-200" : "max-h-0 opacity-0"
+        expanded ? "max-h-[400px] opacity-100 mt-3 pt-3 border-t border-gray-200" : "max-h-0 opacity-0"
       )}
     >
+      {/* Explanation - plain text above chips */}
+      {explanation && (
+        <p className="text-sm text-text-secondary leading-relaxed whitespace-pre-line px-4 pb-3">
+          {explanation}
+        </p>
+      )}
+
       {/* Chips */}
       {followUps.length > 0 && (
         <div className="flex flex-wrap gap-2 md:gap-2 overflow-x-auto pb-2 px-4">
@@ -566,6 +575,7 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
               {showFollowUps && (
                 <SuggestionChipsContent
                   followUps={followUps}
+                  explanation={lastTurn?.explanation || null}
                   expanded={aiSuggestionsExpanded}
                   onChipClick={handleFollowUpClick}
                   onSubmit={handleRefinementSubmit}
