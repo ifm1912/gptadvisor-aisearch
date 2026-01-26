@@ -18,10 +18,10 @@ import type { ConversationTurn, FollowUpSuggestion } from "@/types/api";
 // ─── Shared utilities (from former AIMessageBox) ─────────────────────────────
 
 const THINKING_MESSAGES = [
-  "Analizando tu consulta...",
-  "Buscando fondos relevantes...",
-  "Procesando filtros...",
-  "Preparando resultados...",
+  "Buscando los mejores productos para ti...",
+  "Analizando opciones de inversión...",
+  "Encontrando instrumentos que se ajusten a tu búsqueda...",
+  "Preparando recomendaciones personalizadas...",
 ];
 
 function ThinkingIndicator() {
@@ -30,41 +30,14 @@ function ThinkingIndicator() {
   useEffect(() => {
     const interval = setInterval(() => {
       setMessageIndex((prev) => (prev + 1) % THINKING_MESSAGES.length);
-    }, 4000);
+    }, 3000);
     return () => clearInterval(interval);
   }, []);
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <span className="text-sm text-text-secondary animate-fade-in" key={messageIndex}>
-          {THINKING_MESSAGES[messageIndex]}
-        </span>
-        <span className="flex gap-1">
-          {[0, 1, 2].map((i) => (
-            <span
-              key={i}
-              className="w-1.5 h-1.5 rounded-full bg-primary animate-thinking-dots"
-              style={{ animationDelay: `${i * 0.2}s` }}
-            />
-          ))}
-        </span>
-      </div>
-      <div className="space-y-2">
-        <div className="h-4 rounded-md bg-primary/10 overflow-hidden relative w-full">
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/5 to-transparent animate-skeleton-shimmer" />
-        </div>
-        <div className="h-4 rounded-md bg-primary/10 overflow-hidden relative w-3/4">
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/5 to-transparent animate-skeleton-shimmer" style={{ animationDelay: "0.2s" }} />
-        </div>
-        <div className="h-4 rounded-md bg-primary/10 overflow-hidden relative w-5/6">
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/5 to-transparent animate-skeleton-shimmer" style={{ animationDelay: "0.4s" }} />
-        </div>
-      </div>
-      <div className="h-0.5 rounded-full bg-primary/10 overflow-hidden mt-4">
-        <div className="h-full bg-primary/40 animate-loading-bar rounded-full" />
-      </div>
-    </div>
+    <span className="text-sm text-text-secondary animate-fade-in" key={messageIndex}>
+      {THINKING_MESSAGES[messageIndex]}
+    </span>
   );
 }
 
@@ -533,15 +506,13 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
         <>
           {/* Current response OR loading state */}
           {isSearching ? (
-            <div className="flex gap-3 px-4">
+            <div className="flex items-center gap-3 px-4">
               <div className="flex-shrink-0">
-                <div className="h-8 w-8 rounded-full flex items-center justify-center bg-primary/20 animate-pulse">
+                <div className="h-8 w-8 rounded-full flex items-center justify-center bg-primary/20">
                   <Loader2 className="h-3.5 w-3.5 text-primary animate-spin" />
                 </div>
               </div>
-              <div className="flex-1 min-w-0 pt-1">
-                <ThinkingIndicator />
-              </div>
+              <ThinkingIndicator />
             </div>
           ) : lastTurn ? (
             <>
