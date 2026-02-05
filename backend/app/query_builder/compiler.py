@@ -41,6 +41,7 @@ class QueryCompiler:
     - Nested AND/OR groups
     - Default business rules (class_type, product_type)
     - Fuzzy search with pg_trgm (% and %> operators)
+    - Relevance-based ordering for fuzzy searches
     - Pagination and sorting
     - Prioritization of "Favoritos Andbank"
     """
@@ -55,6 +56,10 @@ class QueryCompiler:
         self.validate = validate
         self._param_counter = 0
         self._params: dict[str, Any] = {}
+        # Fuzzy search state for relevance ordering
+        self._fuzzy_term: str | None = None
+        self._fuzzy_columns: list[str] = []
+        self._fuzzy_threshold: float = 0.3
 
     def compile(self, query_spec: QuerySpec) -> CompiledQuery:
         """
@@ -72,10 +77,20 @@ class QueryCompiler:
         # Reset state
         self._param_counter = 0
         self._params = {}
+        self._fuzzy_term = None
+        self._fuzzy_columns = []
+        self._fuzzy_threshold = query_spec.fuzzy_threshold
 
         # Validate if enabled
         if self.validate:
             validate_query_spec(query_spec)
+
+        # Extract fuzzy filters for relevance ordering
+        fuzzy_filters = self._extract_fuzzy_filters(query_spec.filters)
+        if fuzzy_filters:
+            # Use first fuzzy term for scoring (typically all have same term)
+            self._fuzzy_term = fuzzy_filters[0][1]
+            self._fuzzy_columns = [f[0] for f in fuzzy_filters]
 
         # Build the query parts
         select_clause = self._build_select(query_spec)
@@ -95,6 +110,43 @@ class QueryCompiler:
             count_sql=count_sql.strip(),
             params=self._params,
         )
+
+    def _extract_fuzzy_filters(self, group: FilterGroup) -> list[tuple[str, str]]:
+        """
+        Extract all fuzzy column filters from the FilterGroup.
+
+        Returns:
+            List of tuples (column_name, search_term) for each fuzzy filter
+        """
+        fuzzy_filters: list[tuple[str, str]] = []
+
+        def traverse(node: FilterGroup | FilterCondition | dict) -> None:
+            if isinstance(node, FilterGroup):
+                for child in node.children:
+                    traverse(child)
+            elif isinstance(node, FilterCondition):
+                if (
+                    node.operator == "fuzzy"
+                    and node.type == "column"
+                    and node.column
+                    and node.value
+                    and is_fuzzy_column(node.column)
+                ):
+                    fuzzy_filters.append((node.column, str(node.value)))
+            elif isinstance(node, dict):
+                if "children" in node:
+                    traverse(FilterGroup.model_validate(node))
+                elif (
+                    node.get("operator") == "fuzzy"
+                    and node.get("type") == "column"
+                    and node.get("column")
+                    and node.get("value")
+                    and is_fuzzy_column(node.get("column", ""))
+                ):
+                    fuzzy_filters.append((node["column"], str(node["value"])))
+
+        traverse(group)
+        return fuzzy_filters
 
     def _next_param(self, prefix: str = "p") -> str:
         """Generate next parameter name."""
@@ -125,7 +177,38 @@ class QueryCompiler:
                 columns_set.add(sort.column)
                 columns.append(f"i.{sort.column}")
 
+        # Add internal relevance score if fuzzy search is active
+        # Required for SELECT DISTINCT + ORDER BY relevance
+        if self._fuzzy_term and self._fuzzy_columns:
+            score_expr = self._build_relevance_score_expr()
+            columns.append(f"{score_expr} AS _relevance_score")
+
         return f"SELECT DISTINCT {', '.join(columns)}"
+
+    def _build_relevance_score_expr(self) -> str:
+        """
+        Build SQL expression for calculating relevance score.
+
+        Uses pg_trgm similarity/word_similarity functions.
+        When multiple columns are searched, uses GREATEST to take the maximum.
+        """
+        if not self._fuzzy_term:
+            return "0"
+
+        # Add parameter for the fuzzy term (used in ORDER BY scoring)
+        fuzzy_param = self._add_param(self._fuzzy_term, "fuzzy_score")
+
+        scores: list[str] = []
+        for col in self._fuzzy_columns:
+            fuzzy_type = get_fuzzy_type(col)
+            if fuzzy_type == FuzzyType.SIMILARITY:
+                scores.append(f"similarity(i.{col}, {fuzzy_param})")
+            else:  # WORD_SIMILARITY
+                scores.append(f"word_similarity(i.{col}, {fuzzy_param})")
+
+        if len(scores) == 1:
+            return scores[0]
+        return f"GREATEST({', '.join(scores)})"
 
     def _build_from(self, query_spec: QuerySpec) -> str:
         """Build FROM clause."""
@@ -381,12 +464,20 @@ class QueryCompiler:
         """Build ORDER BY clause from user sorting criteria."""
         order_parts: list[str] = []
 
+        # If fuzzy search is active, order by relevance score first
+        if self._fuzzy_term and self._fuzzy_columns:
+            order_parts.append("_relevance_score DESC")
+
         # Add user-specified sorting with NULLS LAST to ensure NULLs appear at the end
         for sort in query_spec.sort:
             order_parts.append(f"i.{sort.column} {sort.direction} NULLS LAST")
 
-        # Add default sort by name if no user sort
-        if not query_spec.sort:
+        # Add default sort by name if no user sort (and no fuzzy relevance)
+        if not query_spec.sort and not order_parts:
+            order_parts.append("i.name ASC NULLS LAST")
+
+        # Always add name as final tiebreaker for consistent ordering
+        if order_parts and "i.name" not in order_parts[-1]:
             order_parts.append("i.name ASC NULLS LAST")
 
         return f"ORDER BY {', '.join(order_parts)}"

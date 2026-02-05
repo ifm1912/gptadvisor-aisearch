@@ -419,7 +419,7 @@ class TestCompiler:
                     FilterCondition(
                         id="f1",
                         type="exposure",
-                        exposure_type="top10positions",
+                        exposure_type="topTenPositions",
                         operator="fuzzy",
                         value="NVIDIA",
                     )
@@ -429,6 +429,164 @@ class TestCompiler:
         result = compile_query(spec)
         assert "EXISTS" in result.sql
         assert "%>" in result.sql
+
+
+# ============================================================================
+# Fuzzy Relevance Ordering Tests
+# ============================================================================
+
+
+class TestFuzzyRelevanceOrdering:
+    """Tests for fuzzy search relevance-based ordering."""
+
+    def test_fuzzy_search_adds_relevance_score_column(self, fuzzy_query_spec: QuerySpec):
+        """Test that fuzzy search adds _relevance_score to SELECT."""
+        result = compile_query(fuzzy_query_spec)
+        assert "_relevance_score" in result.sql
+        assert "SELECT DISTINCT" in result.sql
+
+    def test_fuzzy_search_orders_by_relevance_first(self, fuzzy_query_spec: QuerySpec):
+        """Test that fuzzy search orders by _relevance_score DESC first."""
+        result = compile_query(fuzzy_query_spec)
+        assert "_relevance_score DESC" in result.sql
+        # Relevance should come before other ORDER BY columns
+        order_idx = result.sql.index("ORDER BY")
+        score_idx = result.sql.index("_relevance_score DESC")
+        assert score_idx > order_idx
+
+    def test_fuzzy_search_uses_similarity_for_name(self, fuzzy_query_spec: QuerySpec):
+        """Test that 'name' column uses similarity() function for scoring."""
+        result = compile_query(fuzzy_query_spec)
+        assert "similarity(i.name," in result.sql
+
+    def test_fuzzy_search_uses_word_similarity_for_management_company(self):
+        """Test that 'management_company_name' uses word_similarity() for scoring."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="column",
+                        column="management_company_name",
+                        operator="fuzzy",
+                        value="BlackRock",
+                    )
+                ],
+            )
+        )
+        result = compile_query(spec)
+        assert "word_similarity(i.management_company_name," in result.sql
+        assert "_relevance_score DESC" in result.sql
+
+    def test_multiple_fuzzy_columns_uses_greatest(self):
+        """Test that multiple fuzzy columns use GREATEST() for combined score."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                logical_operator="OR",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="column",
+                        column="name",
+                        operator="fuzzy",
+                        value="tech",
+                    ),
+                    FilterCondition(
+                        id="f2",
+                        type="column",
+                        column="management_company_name",
+                        operator="fuzzy",
+                        value="tech",
+                    ),
+                ],
+            )
+        )
+        result = compile_query(spec)
+        assert "GREATEST(" in result.sql
+        assert "similarity(i.name," in result.sql
+        assert "word_similarity(i.management_company_name," in result.sql
+        assert "_relevance_score DESC" in result.sql
+
+    def test_non_fuzzy_query_has_no_relevance_score(self, simple_query_spec: QuerySpec):
+        """Test that non-fuzzy queries don't add relevance score."""
+        result = compile_query(simple_query_spec)
+        assert "_relevance_score" not in result.sql
+        assert "similarity(" not in result.sql
+
+    def test_fuzzy_search_preserves_user_sort_after_relevance(self):
+        """Test that user sort is preserved after relevance ordering."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="column",
+                        column="name",
+                        operator="fuzzy",
+                        value="technology",
+                    )
+                ],
+            ),
+            sort=[SortCriteria(column="ytd_rate_of_return", direction="DESC")],
+        )
+        result = compile_query(spec)
+        # Relevance score should come first
+        relevance_idx = result.sql.index("_relevance_score DESC")
+        ytd_idx = result.sql.index("i.ytd_rate_of_return DESC")
+        assert relevance_idx < ytd_idx
+
+    def test_fuzzy_threshold_in_query_spec(self):
+        """Test that fuzzy_threshold field is accepted in QuerySpec."""
+        spec = QuerySpec(fuzzy_threshold=0.5)
+        assert spec.fuzzy_threshold == 0.5
+
+        # Test default value
+        spec_default = QuerySpec()
+        assert spec_default.fuzzy_threshold == 0.3
+
+    def test_fuzzy_search_adds_name_tiebreaker(self):
+        """Test that fuzzy search adds name as final tiebreaker."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="column",
+                        column="name",
+                        operator="fuzzy",
+                        value="tech",
+                    )
+                ],
+            ),
+            sort=[],  # No user sort
+        )
+        result = compile_query(spec)
+        assert "i.name ASC NULLS LAST" in result.sql
+
+    def test_exposure_fuzzy_does_not_add_relevance_score(self):
+        """Test that exposure fuzzy filters don't add relevance score to SELECT."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="exposure",
+                        exposure_type="topTenPositions",
+                        operator="fuzzy",
+                        value="NVIDIA",
+                    )
+                ],
+            )
+        )
+        result = compile_query(spec)
+        # Exposure fuzzy should not add _relevance_score column
+        # (only column filters do)
+        assert "AS _relevance_score" not in result.sql
 
 
 # ============================================================================
@@ -470,7 +628,7 @@ class TestIntegration:
                     FilterCondition(
                         id="f4",
                         type="exposure",
-                        exposure_type="equitysector",
+                        exposure_type="equitySector",
                         exposure_subtype="Technology",
                         operator="exists",
                         value=None,
