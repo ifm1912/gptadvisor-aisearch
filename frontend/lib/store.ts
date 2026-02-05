@@ -12,36 +12,112 @@ import type { ConversationTurn, FollowUpSuggestion } from "@/types/api";
 const SEARCH_TEXT_GROUP_ID = "search_text_group";
 
 /**
- * Creates a filter group for text search across name, ISIN, and management company.
- * This group uses OR logic to match any of the three columns.
+ * Tokenizes a search term into individual words.
+ * Filters out short words (< 2 chars) and normalizes whitespace.
  */
-function createSearchTextGroup(term: string): FilterGroup {
+function tokenizeSearchTerm(term: string): string[] {
+  return term
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((token) => token.length >= 2);
+}
+
+/**
+ * Creates a filter group for a single token that must match in any searchable field.
+ * Uses OR logic: token can match in name OR management_company OR isin.
+ *
+ * Strategy:
+ * - name: fuzzy search (allows "latin" to match "latinoamerica", "Latin American", etc.)
+ * - management_company_name: ILIKE (exact substring, more precise for company names)
+ * - isin: ILIKE (exact substring for codes)
+ */
+function createTokenFilterGroup(token: string, index: number): FilterGroup {
   return {
-    id: SEARCH_TEXT_GROUP_ID,
+    id: `${SEARCH_TEXT_GROUP_ID}_token_${index}`,
     logicalOperator: "OR",
     children: [
       {
-        id: `${SEARCH_TEXT_GROUP_ID}_name`,
+        id: `${SEARCH_TEXT_GROUP_ID}_token_${index}_name`,
         type: "column",
         column: "name",
-        operator: "fuzzy",
-        value: term,
+        operator: "fuzzy", // Fuzzy for flexible name matching
+        value: token,
       },
       {
-        id: `${SEARCH_TEXT_GROUP_ID}_isin`,
+        id: `${SEARCH_TEXT_GROUP_ID}_token_${index}_isin`,
         type: "column",
         column: "isin",
         operator: "contains",
-        value: term,
+        value: token,
       },
       {
-        id: `${SEARCH_TEXT_GROUP_ID}_mgmt`,
+        id: `${SEARCH_TEXT_GROUP_ID}_token_${index}_mgmt`,
         type: "column",
         column: "management_company_name",
-        operator: "fuzzy",
-        value: term,
+        operator: "contains", // ILIKE for precise company matching
+        value: token,
       },
     ],
+  };
+}
+
+/**
+ * Creates a filter group for text search across name, ISIN, and management company.
+ *
+ * Strategy: Tokenize the search term and require ALL tokens to match.
+ * Each token can match in ANY field (OR between fields).
+ * This ensures "small caps santander" returns only small caps funds from Santander,
+ * not ALL Santander funds.
+ *
+ * Example: "small caps santander" becomes:
+ *   (name % 'small' OR mgmt % 'small' OR isin ILIKE '%small%')
+ *   AND (name % 'caps' OR mgmt % 'caps' OR isin ILIKE '%caps%')
+ *   AND (name % 'santander' OR mgmt % 'santander' OR isin ILIKE '%santander%')
+ */
+function createSearchTextGroup(term: string): FilterGroup {
+  const tokens = tokenizeSearchTerm(term);
+
+  // If only one token or empty, use hybrid search
+  // - name: fuzzy (flexible matching for fund names)
+  // - isin: contains (exact for codes)
+  // - management_company: contains (precise for company names)
+  if (tokens.length <= 1) {
+    const singleTerm = tokens[0] || term.trim();
+    return {
+      id: SEARCH_TEXT_GROUP_ID,
+      logicalOperator: "OR",
+      children: [
+        {
+          id: `${SEARCH_TEXT_GROUP_ID}_name`,
+          type: "column",
+          column: "name",
+          operator: "fuzzy",
+          value: singleTerm,
+        },
+        {
+          id: `${SEARCH_TEXT_GROUP_ID}_isin`,
+          type: "column",
+          column: "isin",
+          operator: "contains",
+          value: singleTerm,
+        },
+        {
+          id: `${SEARCH_TEXT_GROUP_ID}_mgmt`,
+          type: "column",
+          column: "management_company_name",
+          operator: "contains",
+          value: singleTerm,
+        },
+      ],
+    };
+  }
+
+  // Multiple tokens: AND between tokens, OR between fields for each token
+  return {
+    id: SEARCH_TEXT_GROUP_ID,
+    logicalOperator: "AND",
+    children: tokens.map((token, index) => createTokenFilterGroup(token, index)),
   };
 }
 
@@ -196,18 +272,23 @@ export const useSearchStore = create<SearchState>((set, get) => ({
   setSearchQuery: (query) => set({ searchQuery: query }),
 
   setQuickSearchTerm: (term) =>
-    set((state) => ({
-      quickSearchTerm: term,
-      lastResultCount: null, // Reset when search term changes
-      querySpec: {
-        ...state.querySpec,
-        filters: {
-          ...state.querySpec.filters,
-          children: updateSearchTextGroup(state.querySpec.filters.children, term),
+    set((state) => {
+      const hasValidSearch = term.trim().length >= 2;
+      return {
+        quickSearchTerm: term,
+        lastResultCount: null, // Reset when search term changes
+        querySpec: {
+          ...state.querySpec,
+          filters: {
+            ...state.querySpec.filters,
+            children: updateSearchTextGroup(state.querySpec.filters.children, term),
+          },
+          // Clear sort when fuzzy search is active (backend sorts by relevance)
+          sort: hasValidSearch ? [] : state.querySpec.sort,
+          page: 1, // Reset to first page on search change
         },
-        page: 1, // Reset to first page on search change
-      },
-    })),
+      };
+    }),
 
   clearQuickSearch: () =>
     set((state) => ({
@@ -219,6 +300,8 @@ export const useSearchStore = create<SearchState>((set, get) => ({
           ...state.querySpec.filters,
           children: removeSearchTextGroup(state.querySpec.filters.children),
         },
+        // Restore default sort when search is cleared
+        sort: [{ column: "ytd_rate_of_return", direction: "DESC" }],
         page: 1,
       },
     })),

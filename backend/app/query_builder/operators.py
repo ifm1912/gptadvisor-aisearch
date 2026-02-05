@@ -226,12 +226,14 @@ COLUMN_TYPES: dict[str, DataType] = {
 # ============================================================================
 
 # Columns that use % (similarity) - matches entire string
-FUZZY_SIMILARITY_COLUMNS: frozenset[str] = frozenset({
-    "name",
-})
+# Empty: we prefer word_similarity for all text search columns
+FUZZY_SIMILARITY_COLUMNS: frozenset[str] = frozenset()
 
 # Columns that use %> (word_similarity) - matches individual words
+# Better for multi-word fields like fund names where we want to match
+# individual words (e.g., "latin" matches "Latin American")
 FUZZY_WORD_SIMILARITY_COLUMNS: frozenset[str] = frozenset({
+    "name",
     "management_company_name",
     "focus_list",
 })

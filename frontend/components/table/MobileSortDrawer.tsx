@@ -32,6 +32,7 @@ interface MobileSortDrawerProps {
   onSortChange: (column: string) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  isRelevanceMode?: boolean;
 }
 
 export function MobileSortDrawer({
@@ -39,6 +40,7 @@ export function MobileSortDrawer({
   onSortChange,
   open,
   onOpenChange,
+  isRelevanceMode = false,
 }: MobileSortDrawerProps) {
   const handleSelect = (column: string) => {
     onSortChange(column);
@@ -53,8 +55,23 @@ export function MobileSortDrawer({
         </DrawerHeader>
 
         <div className="px-4 py-2 overflow-y-auto">
+          {/* Relevance option - only shown when search is active */}
+          {isRelevanceMode && (
+            <div
+              className={cn(
+                "w-full flex items-center justify-between",
+                "px-3 py-3.5 rounded-xl",
+                "text-left text-base",
+                "bg-primary-light text-primary font-medium"
+              )}
+            >
+              <span>Relevancia</span>
+              <Check className="h-5 w-5 text-primary" />
+            </div>
+          )}
+
           {sortOptions.map((option) => {
-            const isSelected = currentSort?.column === option.column;
+            const isSelected = !isRelevanceMode && currentSort?.column === option.column;
             const direction = isSelected ? currentSort?.direction : null;
 
             return (

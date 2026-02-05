@@ -82,17 +82,24 @@ class TestFuzzySearch:
         assert not is_fuzzy_column("isin")
         assert not is_fuzzy_column("asset_type")
 
-    def test_fuzzy_type_similarity(self):
-        """Test similarity fuzzy type for name column."""
-        assert get_fuzzy_type("name") == FuzzyType.SIMILARITY
-        assert "name" in FUZZY_SIMILARITY_COLUMNS
-
     def test_fuzzy_type_word_similarity(self):
-        """Test word_similarity fuzzy type for other columns."""
+        """Test word_similarity fuzzy type for all fuzzy columns.
+
+        All fuzzy columns use word_similarity (%>) because it handles
+        multi-word fields better (e.g., 'latin' matches 'Latin American').
+        """
+        # All columns use word_similarity now
+        assert get_fuzzy_type("name") == FuzzyType.WORD_SIMILARITY
         assert get_fuzzy_type("management_company_name") == FuzzyType.WORD_SIMILARITY
         assert get_fuzzy_type("focus_list") == FuzzyType.WORD_SIMILARITY
+
+        # All fuzzy columns should be in FUZZY_WORD_SIMILARITY_COLUMNS
+        assert "name" in FUZZY_WORD_SIMILARITY_COLUMNS
         assert "management_company_name" in FUZZY_WORD_SIMILARITY_COLUMNS
         assert "focus_list" in FUZZY_WORD_SIMILARITY_COLUMNS
+
+        # FUZZY_SIMILARITY_COLUMNS should be empty
+        assert len(FUZZY_SIMILARITY_COLUMNS) == 0
 
     def test_non_fuzzy_column_returns_none(self):
         """Test non-fuzzy column returns None."""
@@ -454,10 +461,14 @@ class TestFuzzyRelevanceOrdering:
         score_idx = result.sql.index("_relevance_score DESC")
         assert score_idx > order_idx
 
-    def test_fuzzy_search_uses_similarity_for_name(self, fuzzy_query_spec: QuerySpec):
-        """Test that 'name' column uses similarity() function for scoring."""
+    def test_fuzzy_search_uses_word_similarity_for_name(self, fuzzy_query_spec: QuerySpec):
+        """Test that 'name' column uses word_similarity() function for scoring.
+
+        word_similarity is better for multi-word fields like fund names
+        where we want to match individual words (e.g., 'latin' matches 'Latin American').
+        """
         result = compile_query(fuzzy_query_spec)
-        assert "similarity(i.name," in result.sql
+        assert "word_similarity(i.name," in result.sql
 
     def test_fuzzy_search_uses_word_similarity_for_management_company(self):
         """Test that 'management_company_name' uses word_similarity() for scoring."""

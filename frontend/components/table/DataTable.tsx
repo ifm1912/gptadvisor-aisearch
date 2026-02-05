@@ -165,6 +165,9 @@ export function DataTable({ className }: DataTableProps) {
   const [sortDrawerOpen, setSortDrawerOpen] = useState(false);
 
   const currentSort = querySpec.sort[0] || null;
+  const quickSearchTerm = useSearchStore((state) => state.quickSearchTerm);
+  // Relevance mode: active search with no explicit sort (backend sorts by relevance)
+  const isRelevanceMode = quickSearchTerm.trim().length >= 2 && !currentSort;
 
   // Handler for row clicks - tracks the fund as recently viewed and opens detail modal
   const handleRowClick = (instrument: Instrument) => {
@@ -173,6 +176,11 @@ export function DataTable({ className }: DataTableProps) {
   };
 
   const getSortIcon = (columnKey: string) => {
+    // In relevance mode, no column is highlighted
+    if (isRelevanceMode) {
+      return <ArrowUpDown className="h-4 w-4 text-text-muted" />;
+    }
+
     const sortCriteria = querySpec.sort[0];
     if (!sortCriteria || sortCriteria.column !== columnKey) {
       return <ArrowUpDown className="h-4 w-4 text-text-muted" />;
@@ -262,6 +270,9 @@ export function DataTable({ className }: DataTableProps) {
 
   // Get current sort label for mobile header
   const getSortLabel = () => {
+    // Show "Relevancia" when there's an active search without explicit sort
+    if (isRelevanceMode) return "Relevancia";
+
     if (!currentSort) return "Nombre";
     const sortLabels: Record<string, string> = {
       name: "Nombre",
@@ -296,7 +307,7 @@ export function DataTable({ className }: DataTableProps) {
             >
               <ArrowDownUp className="h-4 w-4" />
               <span>{getSortLabel()}</span>
-              {currentSort && (
+              {!isRelevanceMode && currentSort && (
                 <span className="text-primary">
                   {currentSort.direction === "ASC" ? "↑" : "↓"}
                 </span>
@@ -335,6 +346,7 @@ export function DataTable({ className }: DataTableProps) {
             onSortChange={toggleSort}
             open={sortDrawerOpen}
             onOpenChange={setSortDrawerOpen}
+            isRelevanceMode={isRelevanceMode}
           />
         </>
       ) : (
