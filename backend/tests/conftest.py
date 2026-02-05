@@ -44,7 +44,7 @@ def exposure_query_spec() -> QuerySpec:
                 FilterCondition(
                     id="f1",
                     type="exposure",
-                    exposure_type="countries",
+                    exposure_type="country",
                     exposure_subtype="USA",
                     exposure_field="weight",
                     operator="gt",

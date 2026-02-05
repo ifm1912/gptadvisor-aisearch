@@ -82,17 +82,24 @@ class TestFuzzySearch:
         assert not is_fuzzy_column("isin")
         assert not is_fuzzy_column("asset_type")
 
-    def test_fuzzy_type_similarity(self):
-        """Test similarity fuzzy type for name column."""
-        assert get_fuzzy_type("name") == FuzzyType.SIMILARITY
-        assert "name" in FUZZY_SIMILARITY_COLUMNS
-
     def test_fuzzy_type_word_similarity(self):
-        """Test word_similarity fuzzy type for other columns."""
+        """Test word_similarity fuzzy type for all fuzzy columns.
+
+        All fuzzy columns use word_similarity (%>) because it handles
+        multi-word fields better (e.g., 'latin' matches 'Latin American').
+        """
+        # All columns use word_similarity now
+        assert get_fuzzy_type("name") == FuzzyType.WORD_SIMILARITY
         assert get_fuzzy_type("management_company_name") == FuzzyType.WORD_SIMILARITY
         assert get_fuzzy_type("focus_list") == FuzzyType.WORD_SIMILARITY
+
+        # All fuzzy columns should be in FUZZY_WORD_SIMILARITY_COLUMNS
+        assert "name" in FUZZY_WORD_SIMILARITY_COLUMNS
         assert "management_company_name" in FUZZY_WORD_SIMILARITY_COLUMNS
         assert "focus_list" in FUZZY_WORD_SIMILARITY_COLUMNS
+
+        # FUZZY_SIMILARITY_COLUMNS should be empty
+        assert len(FUZZY_SIMILARITY_COLUMNS) == 0
 
     def test_non_fuzzy_column_returns_none(self):
         """Test non-fuzzy column returns None."""
@@ -419,7 +426,7 @@ class TestCompiler:
                     FilterCondition(
                         id="f1",
                         type="exposure",
-                        exposure_type="top10positions",
+                        exposure_type="topTenPositions",
                         operator="fuzzy",
                         value="NVIDIA",
                     )
@@ -429,6 +436,202 @@ class TestCompiler:
         result = compile_query(spec)
         assert "EXISTS" in result.sql
         assert "%>" in result.sql
+
+
+# ============================================================================
+# Fuzzy Relevance Ordering Tests
+# ============================================================================
+
+
+class TestFuzzyRelevanceOrdering:
+    """Tests for fuzzy search relevance-based ordering."""
+
+    def test_fuzzy_search_adds_relevance_score_column(self, fuzzy_query_spec: QuerySpec):
+        """Test that fuzzy search adds _relevance_score to SELECT."""
+        result = compile_query(fuzzy_query_spec)
+        assert "_relevance_score" in result.sql
+        assert "SELECT DISTINCT" in result.sql
+
+    def test_fuzzy_search_orders_by_relevance_first(self, fuzzy_query_spec: QuerySpec):
+        """Test that fuzzy search orders by _relevance_score DESC first."""
+        result = compile_query(fuzzy_query_spec)
+        assert "_relevance_score DESC" in result.sql
+        # Relevance should come before other ORDER BY columns
+        order_idx = result.sql.index("ORDER BY")
+        score_idx = result.sql.index("_relevance_score DESC")
+        assert score_idx > order_idx
+
+    def test_fuzzy_search_uses_word_similarity_for_name(self, fuzzy_query_spec: QuerySpec):
+        """Test that 'name' column uses word_similarity() function for scoring.
+
+        word_similarity is better for multi-word fields like fund names
+        where we want to match individual words (e.g., 'latin' matches 'Latin American').
+        """
+        result = compile_query(fuzzy_query_spec)
+        assert "word_similarity(i.name," in result.sql
+
+    def test_fuzzy_search_uses_word_similarity_for_management_company(self):
+        """Test that 'management_company_name' uses word_similarity() for scoring."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="column",
+                        column="management_company_name",
+                        operator="fuzzy",
+                        value="BlackRock",
+                    )
+                ],
+            )
+        )
+        result = compile_query(spec)
+        assert "word_similarity(i.management_company_name," in result.sql
+        assert "_relevance_score DESC" in result.sql
+
+    def test_multiple_fuzzy_columns_uses_greatest(self):
+        """Test that multiple fuzzy columns use GREATEST() for combined score."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                logical_operator="OR",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="column",
+                        column="name",
+                        operator="fuzzy",
+                        value="tech",
+                    ),
+                    FilterCondition(
+                        id="f2",
+                        type="column",
+                        column="management_company_name",
+                        operator="fuzzy",
+                        value="tech",
+                    ),
+                ],
+            )
+        )
+        result = compile_query(spec)
+        assert "GREATEST(" in result.sql
+        # All fuzzy columns now use word_similarity
+        assert "word_similarity(i.name," in result.sql
+        assert "word_similarity(i.management_company_name," in result.sql
+        assert "_relevance_score DESC" in result.sql
+
+    def test_non_fuzzy_query_has_no_relevance_score(self, simple_query_spec: QuerySpec):
+        """Test that non-fuzzy queries don't add relevance score."""
+        result = compile_query(simple_query_spec)
+        assert "_relevance_score" not in result.sql
+        assert "similarity(" not in result.sql
+
+    def test_fuzzy_search_preserves_user_sort_after_relevance(self):
+        """Test that user sort is preserved after relevance ordering."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="column",
+                        column="name",
+                        operator="fuzzy",
+                        value="technology",
+                    )
+                ],
+            ),
+            sort=[SortCriteria(column="ytd_rate_of_return", direction="DESC")],
+        )
+        result = compile_query(spec)
+        # Relevance score should come first
+        relevance_idx = result.sql.index("_relevance_score DESC")
+        ytd_idx = result.sql.index("i.ytd_rate_of_return DESC")
+        assert relevance_idx < ytd_idx
+
+    def test_fuzzy_search_adds_name_tiebreaker(self):
+        """Test that fuzzy search adds name as final tiebreaker."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="column",
+                        column="name",
+                        operator="fuzzy",
+                        value="tech",
+                    )
+                ],
+            ),
+            sort=[],  # No user sort
+        )
+        result = compile_query(spec)
+        assert "i.name ASC NULLS LAST" in result.sql
+
+    def test_exposure_fuzzy_does_not_add_relevance_score(self):
+        """Test that exposure fuzzy filters don't add relevance score to SELECT."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="exposure",
+                        exposure_type="topTenPositions",
+                        operator="fuzzy",
+                        value="NVIDIA",
+                    )
+                ],
+            )
+        )
+        result = compile_query(spec)
+        # Exposure fuzzy should not add _relevance_score column
+        # (only column filters do)
+        assert "AS _relevance_score" not in result.sql
+
+    def test_multi_token_fuzzy_averages_scores(self):
+        """Test that multiple tokens are averaged in relevance score.
+
+        For search "small caps santander", the score should be:
+        (word_similarity(name, 'small') + word_similarity(name, 'caps') + word_similarity(name, 'santander')) / 3.0
+        """
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                logical_operator="AND",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="column",
+                        column="name",
+                        operator="fuzzy",
+                        value="small",
+                    ),
+                    FilterCondition(
+                        id="f2",
+                        type="column",
+                        column="name",
+                        operator="fuzzy",
+                        value="caps",
+                    ),
+                    FilterCondition(
+                        id="f3",
+                        type="column",
+                        column="name",
+                        operator="fuzzy",
+                        value="santander",
+                    ),
+                ],
+            )
+        )
+        result = compile_query(spec)
+        # Should have division by 3.0 for averaging 3 tokens
+        assert "/ 3.0" in result.sql
+        # Should have all three terms
+        assert "word_similarity(i.name," in result.sql
+        assert "_relevance_score DESC" in result.sql
 
 
 # ============================================================================
@@ -470,7 +673,7 @@ class TestIntegration:
                     FilterCondition(
                         id="f4",
                         type="exposure",
-                        exposure_type="equitysector",
+                        exposure_type="equitySector",
                         exposure_subtype="Technology",
                         operator="exists",
                         value=None,

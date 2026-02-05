@@ -89,7 +89,8 @@ Thumbs.db
 .temp/
 *.venv/
 # Claude artifacts
-.claude/*
+.claude/
+**/.claude/
 
 # Documentation (uncomment if you want to ignore docs)
-# docs/
+# docs/.claude/
