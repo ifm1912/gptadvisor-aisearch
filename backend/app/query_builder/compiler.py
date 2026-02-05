@@ -57,9 +57,8 @@ class QueryCompiler:
         self._param_counter = 0
         self._params: dict[str, Any] = {}
         # Fuzzy search state for relevance ordering
-        self._fuzzy_term: str | None = None
+        self._fuzzy_terms: list[str] = []
         self._fuzzy_columns: list[str] = []
-        self._fuzzy_threshold: float = 0.3
 
     def compile(self, query_spec: QuerySpec) -> CompiledQuery:
         """
@@ -77,9 +76,8 @@ class QueryCompiler:
         # Reset state
         self._param_counter = 0
         self._params = {}
-        self._fuzzy_term = None
+        self._fuzzy_terms = []
         self._fuzzy_columns = []
-        self._fuzzy_threshold = query_spec.fuzzy_threshold
 
         # Validate if enabled
         if self.validate:
@@ -88,9 +86,9 @@ class QueryCompiler:
         # Extract fuzzy filters for relevance ordering
         fuzzy_filters = self._extract_fuzzy_filters(query_spec.filters)
         if fuzzy_filters:
-            # Use first fuzzy term for scoring (typically all have same term)
-            self._fuzzy_term = fuzzy_filters[0][1]
-            self._fuzzy_columns = [f[0] for f in fuzzy_filters]
+            # Collect all unique search terms for multi-token scoring
+            self._fuzzy_terms = list(dict.fromkeys(f[1] for f in fuzzy_filters))
+            self._fuzzy_columns = list(dict.fromkeys(f[0] for f in fuzzy_filters))
 
         # Build the query parts
         select_clause = self._build_select(query_spec)
@@ -179,7 +177,7 @@ class QueryCompiler:
 
         # Add internal relevance score if fuzzy search is active
         # Required for SELECT DISTINCT + ORDER BY relevance
-        if self._fuzzy_term and self._fuzzy_columns:
+        if self._fuzzy_terms and self._fuzzy_columns:
             score_expr = self._build_relevance_score_expr()
             columns.append(f"{score_expr} AS _relevance_score")
 
@@ -189,26 +187,45 @@ class QueryCompiler:
         """
         Build SQL expression for calculating relevance score.
 
-        Uses pg_trgm similarity/word_similarity functions.
-        When multiple columns are searched, uses GREATEST to take the maximum.
+        Uses pg_trgm word_similarity function.
+        When multiple tokens are searched, averages scores across all tokens.
+        When multiple columns are searched, uses GREATEST per token to take the maximum.
+
+        Example for "small caps santander" on columns name, management_company_name:
+        (
+          GREATEST(word_similarity(i.name, 'small'), word_similarity(i.management_company_name, 'small')) +
+          GREATEST(word_similarity(i.name, 'caps'), word_similarity(i.management_company_name, 'caps')) +
+          GREATEST(word_similarity(i.name, 'santander'), word_similarity(i.management_company_name, 'santander'))
+        ) / 3.0
         """
-        if not self._fuzzy_term:
+        if not self._fuzzy_terms:
             return "0"
 
-        # Add parameter for the fuzzy term (used in ORDER BY scoring)
-        fuzzy_param = self._add_param(self._fuzzy_term, "fuzzy_score")
+        token_scores: list[str] = []
 
-        scores: list[str] = []
-        for col in self._fuzzy_columns:
-            fuzzy_type = get_fuzzy_type(col)
-            if fuzzy_type == FuzzyType.SIMILARITY:
-                scores.append(f"similarity(i.{col}, {fuzzy_param})")
-            else:  # WORD_SIMILARITY
-                scores.append(f"word_similarity(i.{col}, {fuzzy_param})")
+        for term in self._fuzzy_terms:
+            # Add parameter for this term
+            fuzzy_param = self._add_param(term, "fuzzy_score")
 
-        if len(scores) == 1:
-            return scores[0]
-        return f"GREATEST({', '.join(scores)})"
+            # Build scores for each column for this term
+            col_scores: list[str] = []
+            for col in self._fuzzy_columns:
+                fuzzy_type = get_fuzzy_type(col)
+                if fuzzy_type == FuzzyType.SIMILARITY:
+                    col_scores.append(f"similarity(i.{col}, {fuzzy_param})")
+                else:  # WORD_SIMILARITY
+                    col_scores.append(f"word_similarity(i.{col}, {fuzzy_param})")
+
+            # Take GREATEST across columns for this token
+            if len(col_scores) == 1:
+                token_scores.append(col_scores[0])
+            else:
+                token_scores.append(f"GREATEST({', '.join(col_scores)})")
+
+        # Average across all tokens
+        if len(token_scores) == 1:
+            return token_scores[0]
+        return f"({' + '.join(token_scores)}) / {float(len(token_scores))}"
 
     def _build_from(self, query_spec: QuerySpec) -> str:
         """Build FROM clause."""
@@ -465,7 +482,7 @@ class QueryCompiler:
         order_parts: list[str] = []
 
         # If fuzzy search is active, order by relevance score first
-        if self._fuzzy_term and self._fuzzy_columns:
+        if self._fuzzy_terms and self._fuzzy_columns:
             order_parts.append("_relevance_score DESC")
 
         # Add user-specified sorting with NULLS LAST to ensure NULLs appear at the end

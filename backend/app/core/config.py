@@ -64,6 +64,14 @@ class Settings(BaseSettings):
     default_page_size: int = Field(default=25)
     max_page_size: int = Field(default=100)
 
+    # Fuzzy search
+    fuzzy_threshold: float = Field(
+        default=0.3,
+        ge=0.0,
+        le=1.0,
+        description="Minimum similarity threshold for pg_trgm fuzzy search (0.0-1.0)",
+    )
+
     # Featured Funds (Home State)
     popular_fund_ids: str = Field(
         default="",

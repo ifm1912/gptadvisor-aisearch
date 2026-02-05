@@ -153,13 +153,6 @@ class QuerySpec(BaseModel):
     )
     page: int = Field(default=1, ge=1)
     page_size: int = Field(default=25, ge=1, le=100, alias="pageSize")
-    fuzzy_threshold: float = Field(
-        default=0.3,
-        ge=0.0,
-        le=1.0,
-        alias="fuzzyThreshold",
-        description="Minimum similarity threshold for fuzzy search (0.0-1.0). Default 0.3 matches pg_trgm default.",
-    )
 
     model_config = {"populate_by_name": True}
 

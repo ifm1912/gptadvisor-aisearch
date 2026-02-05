@@ -516,7 +516,8 @@ class TestFuzzyRelevanceOrdering:
         )
         result = compile_query(spec)
         assert "GREATEST(" in result.sql
-        assert "similarity(i.name," in result.sql
+        # All fuzzy columns now use word_similarity
+        assert "word_similarity(i.name," in result.sql
         assert "word_similarity(i.management_company_name," in result.sql
         assert "_relevance_score DESC" in result.sql
 
@@ -548,15 +549,6 @@ class TestFuzzyRelevanceOrdering:
         relevance_idx = result.sql.index("_relevance_score DESC")
         ytd_idx = result.sql.index("i.ytd_rate_of_return DESC")
         assert relevance_idx < ytd_idx
-
-    def test_fuzzy_threshold_in_query_spec(self):
-        """Test that fuzzy_threshold field is accepted in QuerySpec."""
-        spec = QuerySpec(fuzzy_threshold=0.5)
-        assert spec.fuzzy_threshold == 0.5
-
-        # Test default value
-        spec_default = QuerySpec()
-        assert spec_default.fuzzy_threshold == 0.3
 
     def test_fuzzy_search_adds_name_tiebreaker(self):
         """Test that fuzzy search adds name as final tiebreaker."""
@@ -598,6 +590,48 @@ class TestFuzzyRelevanceOrdering:
         # Exposure fuzzy should not add _relevance_score column
         # (only column filters do)
         assert "AS _relevance_score" not in result.sql
+
+    def test_multi_token_fuzzy_averages_scores(self):
+        """Test that multiple tokens are averaged in relevance score.
+
+        For search "small caps santander", the score should be:
+        (word_similarity(name, 'small') + word_similarity(name, 'caps') + word_similarity(name, 'santander')) / 3.0
+        """
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                logical_operator="AND",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="column",
+                        column="name",
+                        operator="fuzzy",
+                        value="small",
+                    ),
+                    FilterCondition(
+                        id="f2",
+                        type="column",
+                        column="name",
+                        operator="fuzzy",
+                        value="caps",
+                    ),
+                    FilterCondition(
+                        id="f3",
+                        type="column",
+                        column="name",
+                        operator="fuzzy",
+                        value="santander",
+                    ),
+                ],
+            )
+        )
+        result = compile_query(spec)
+        # Should have division by 3.0 for averaging 3 tokens
+        assert "/ 3.0" in result.sql
+        # Should have all three terms
+        assert "word_similarity(i.name," in result.sql
+        assert "_relevance_score DESC" in result.sql
 
 
 # ============================================================================

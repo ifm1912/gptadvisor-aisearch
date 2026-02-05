@@ -67,8 +67,6 @@ export interface QuerySpec {
   sort: SortCriteria[];
   page: number;
   pageSize: number;
-  /** Minimum similarity threshold for fuzzy search (0.0-1.0). Default 0.3 matches pg_trgm default. */
-  fuzzyThreshold?: number;
 }
 
 export interface PaginationInfo {
