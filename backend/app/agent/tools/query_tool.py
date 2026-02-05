@@ -2,6 +2,8 @@
 
 import json
 import logging
+import time
+from contextvars import ContextVar
 
 from langchain_core.tools import tool
 from sqlalchemy import text
@@ -11,6 +13,19 @@ from app.query_builder import compile_query
 from app.schemas.query import QuerySpec
 
 logger = logging.getLogger(__name__)
+
+# Context variable to track tool calls per request
+_tool_call_count: ContextVar[int] = ContextVar("tool_call_count", default=0)
+
+
+def reset_tool_call_count():
+    """Reset tool call counter (call at start of each agent request)."""
+    _tool_call_count.set(0)
+
+
+def get_tool_call_count() -> int:
+    """Get current tool call count."""
+    return _tool_call_count.get()
 
 
 def create_execute_query_tool(db: AsyncSession):
@@ -42,6 +57,13 @@ def create_execute_query_tool(db: AsyncSession):
             - results: First 20 rows with all requested columns
             - error: Error message if query failed (null otherwise)
         """
+        # Track tool calls
+        call_num = _tool_call_count.get() + 1
+        _tool_call_count.set(call_num)
+        start_time = time.perf_counter()
+
+        logger.info(f"[PERF] execute_query call #{call_num} started")
+
         try:
             # Parse QuerySpec from JSON
             data = json.loads(query_spec_json)
@@ -69,8 +91,8 @@ def create_execute_query_tool(db: AsyncSession):
             # Convert to list of dicts
             results = [dict(row) for row in rows]
 
-            logger.info(f"Query returned {total_count} total results")
-            logger.debug(f"Results: {results}")
+            elapsed_ms = (time.perf_counter() - start_time) * 1000
+            logger.info(f"[PERF] execute_query call #{call_num} completed: {total_count} results in {elapsed_ms:.0f}ms")
 
             return json.dumps(
                 {"total_count": total_count, "results": results, "error": None},

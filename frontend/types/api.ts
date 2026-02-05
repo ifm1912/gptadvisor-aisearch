@@ -74,6 +74,7 @@ export interface SearchStructuredResponse {
 export interface FollowUpSuggestion {
   displayText: string;
   fullQuery: string;
+  querySpec?: QuerySpec;  // Pre-computed QuerySpec for immediate filter application
 }
 
 export interface SearchNLResponse {
@@ -81,6 +82,7 @@ export interface SearchNLResponse {
   aiMessage: string;
   explanation: string;
   followUps: FollowUpSuggestion[];
+  searchDescription: string;  // One-line description of the search (max 80 chars)
 }
 
 export interface QuickSearchResponse {
@@ -244,4 +246,21 @@ export interface SearchStructuredRequest {
 export interface SearchNLRequest {
   query: string;
   context?: SearchContext;
+}
+
+// ============================================================================
+// Analyze Types (for pre-computed follow-ups)
+// ============================================================================
+
+export interface AnalyzeRequest {
+  appliedQuerySpec: QuerySpec;  // The QuerySpec that was applied
+  resultCount: number;          // Number of results from the applied QuerySpec
+  context?: SearchContext;      // Optional conversation context
+}
+
+export interface AnalyzeResponse {
+  aiMessage: string;            // AI explanation of the results
+  explanation: string;          // Detailed context
+  followUps: FollowUpSuggestion[];  // New suggestions with pre-computed querySpecs
+  searchDescription: string;    // One-line description of the search
 }

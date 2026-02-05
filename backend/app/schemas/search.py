@@ -9,6 +9,8 @@ from app.schemas.query import FilterGroup, QuerySpec
 
 # Re-export Pagination for backwards compatibility
 __all__ = [
+    "AnalyzeRequest",
+    "AnalyzeResponse",
     "ConversationTurn",
     "FollowUpSuggestion",
     "MatchedExposure",
@@ -100,6 +102,11 @@ class FollowUpSuggestion(BaseModel):
         alias="fullQuery",
         description="Complete self-contained query including context + refinement",
     )
+    query_spec: QuerySpec | None = Field(
+        alias="querySpec",
+        default=None,
+        description="Pre-computed QuerySpec for immediate filter application",
+    )
 
     model_config = {"populate_by_name": True}
 
@@ -123,6 +130,11 @@ class SearchNLResponse(BaseModel):
         alias="followUps",
         description="Suggested follow-up queries with display_text and full_query",
         default_factory=list,
+    )
+    search_description: str = Field(
+        alias="searchDescription",
+        default="",
+        description="One-line description of the complete search (max 80 chars)",
     )
 
     model_config = {"populate_by_name": True}
@@ -159,5 +171,50 @@ class QuickSearchResponse(BaseModel):
     data: list[dict[str, Any]] = Field(description="Search results")
     pagination: Pagination
     search_term: str = Field(alias="searchTerm", description="The search term used")
+
+    model_config = {"populate_by_name": True}
+
+
+class AnalyzeRequest(BaseModel):
+    """Request to analyze results from an already-applied QuerySpec."""
+
+    applied_query_spec: QuerySpec = Field(
+        alias="appliedQuerySpec",
+        description="The QuerySpec that was applied by the frontend",
+    )
+    result_count: int = Field(
+        alias="resultCount",
+        description="Number of results from the applied QuerySpec",
+    )
+    context: SearchContext | None = Field(
+        default=None,
+        description="Conversation context for follow-up refinements",
+    )
+
+    model_config = {"populate_by_name": True}
+
+
+class AnalyzeResponse(BaseModel):
+    """Response with AI analysis of applied QuerySpec results."""
+
+    ai_message: str = Field(
+        alias="aiMessage",
+        description="AI explanation of the search results",
+    )
+    explanation: str = Field(
+        alias="explanation",
+        default="",
+        description="Detailed explanation of the results",
+    )
+    follow_ups: list[FollowUpSuggestion] = Field(
+        alias="followUps",
+        description="Suggested follow-up queries with pre-computed querySpecs",
+        default_factory=list,
+    )
+    search_description: str = Field(
+        alias="searchDescription",
+        default="",
+        description="One-line description of the complete search (max 80 chars)",
+    )
 
     model_config = {"populate_by_name": True}

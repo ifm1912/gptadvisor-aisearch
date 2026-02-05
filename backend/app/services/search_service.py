@@ -11,6 +11,8 @@ from app.core.config import settings
 from app.core.exceptions import AgentError, DatabaseError
 from app.query_builder import build_matched_exposures_query, compile_query, extract_exposure_filters
 from app.schemas import (
+    AnalyzeRequest,
+    AnalyzeResponse,
     Pagination,
     QuerySpec,
     QuickSearchResponse,
@@ -175,6 +177,7 @@ class SearchService:
                 {
                     "display_text": fu.display_text,
                     "full_query": fu.full_query,
+                    "query_spec": fu.query_spec,
                 }
                 for fu in agent_response.follow_ups
             ]
@@ -184,6 +187,7 @@ class SearchService:
                 ai_message=agent_response.ai_message,
                 explanation=agent_response.explanation,
                 follow_ups=follow_ups_data,
+                search_description=agent_response.search_description,
             )
 
         except Exception as e:
@@ -315,6 +319,82 @@ class SearchService:
             raise DatabaseError(
                 message="Error executing quick search",
                 details={"error": str(e), "term": term},
+            )
+
+    async def analyze_query_spec(
+        self,
+        db: AsyncSession,
+        applied_query_spec: QuerySpec,
+        result_count: int,
+        context: SearchContext | None = None,
+    ) -> AnalyzeResponse:
+        """
+        Analyze an already-applied QuerySpec and provide AI insights.
+
+        This method is called when the frontend applies a pre-computed QuerySpec
+        from a follow-up and wants the agent to analyze the results in parallel.
+
+        The agent receives the QuerySpec that was applied and the result count,
+        then provides:
+        - ai_message: Explanation of the results
+        - explanation: Detailed context
+        - follow_ups: New suggestions with pre-computed querySpecs
+        - search_description: Summary of the current search
+
+        Args:
+            db: Database session for the agent's execute_query tool
+            applied_query_spec: The QuerySpec that was already applied
+            result_count: Number of results from the applied QuerySpec
+            context: Optional conversation context
+
+        Returns:
+            AnalyzeResponse with AI analysis and new follow-ups
+        """
+        try:
+            logger.info(f"Analyzing applied QuerySpec with {result_count} results")
+
+            # Build the analyze prompt for the agent
+            query_spec_json = applied_query_spec.model_dump_json(indent=2)
+            analyze_prompt = f"""ANALYZE APPLIED QUERYSPEC
+
+Applied QuerySpec:
+{query_spec_json}
+
+Result count: {result_count}
+
+Analyze these results and provide follow-up suggestions. Remember:
+1. Return the SAME applied_query_spec as query_spec (no changes)
+2. Generate ai_message explaining what was found
+3. Generate follow_ups with NEW querySpecs (building on the applied one)
+4. Generate search_description summarizing the current search"""
+
+            # Run the agent with the analyze prompt
+            agent_response = await run_search_agent(analyze_prompt, db, context)
+
+            logger.info(f"Agent analysis complete: {agent_response.ai_message}")
+
+            # Convert agent's FollowUpSuggestion instances to dicts
+            follow_ups_data = [
+                {
+                    "display_text": fu.display_text,
+                    "full_query": fu.full_query,
+                    "query_spec": fu.query_spec,
+                }
+                for fu in agent_response.follow_ups
+            ]
+
+            return AnalyzeResponse(
+                ai_message=agent_response.ai_message,
+                explanation=agent_response.explanation,
+                follow_ups=follow_ups_data,
+                search_description=agent_response.search_description,
+            )
+
+        except Exception as e:
+            logger.error(f"Analyze error: {e}")
+            raise AgentError(
+                message="Error analyzing query results",
+                details={"error": str(e), "result_count": result_count},
             )
 
 

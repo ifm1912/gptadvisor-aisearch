@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
-import { useNLSearch, useIsMobile } from "@/lib/hooks";
+import { useNLSearch, useAnalyzeQuerySpec, useIsMobile } from "@/lib/hooks";
 import type { ConversationTurn, FollowUpSuggestion } from "@/types/api";
 
 // ─── Shared utilities (from former AIMessageBox) ─────────────────────────────
@@ -24,19 +24,31 @@ const THINKING_MESSAGES = [
   "Preparando recomendaciones personalizadas...",
 ];
 
-function ThinkingIndicator() {
+const THINKING_MESSAGES_WITH_COUNT = [
+  "Analizando tus {count} fondos...",
+  "Preparando recomendaciones para {count} fondos...",
+  "Encontrando patrones en {count} fondos...",
+  "Evaluando opciones entre {count} fondos...",
+];
+
+function ThinkingIndicator({ resultCount }: { resultCount?: number | null }) {
   const [messageIndex, setMessageIndex] = useState(0);
+  const messages = resultCount && resultCount > 0 ? THINKING_MESSAGES_WITH_COUNT : THINKING_MESSAGES;
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setMessageIndex((prev) => (prev + 1) % THINKING_MESSAGES.length);
+      setMessageIndex((prev) => (prev + 1) % messages.length);
     }, 3000);
     return () => clearInterval(interval);
-  }, []);
+  }, [messages.length]);
+
+  const message = resultCount && resultCount > 0
+    ? messages[messageIndex].replace("{count}", resultCount.toString())
+    : messages[messageIndex];
 
   return (
     <span className="text-sm text-text-secondary animate-fade-in" key={messageIndex}>
-      {THINKING_MESSAGES[messageIndex]}
+      {message}
     </span>
   );
 }
@@ -155,6 +167,7 @@ function TypewriterText({
 
 function AISearchHeader({
   lastQuery,
+  searchDescription,
   previousCount,
   historyExpanded,
   onToggleHistory,
@@ -162,12 +175,16 @@ function AISearchHeader({
   isMobile,
 }: {
   lastQuery: string;
+  searchDescription: string | null;
   previousCount: number;
   historyExpanded: boolean;
   onToggleHistory: () => void;
   onNewSearch: () => void;
   isMobile: boolean;
 }) {
+  // Show searchDescription if available, otherwise show the user's query
+  const displayText = searchDescription || lastQuery;
+
   return (
     <div className="flex items-center gap-3 px-4 py-3">
       {/* Search icon */}
@@ -177,15 +194,18 @@ function AISearchHeader({
         </div>
       </div>
 
-      {/* Last query with label */}
+      {/* Search description or last query with label */}
       <p
         className={cn(
           "flex-1 min-w-0 text-sm",
           isMobile ? "line-clamp-2" : "truncate"
         )}
+        title={displayText}
       >
         <span className="text-text-secondary hidden md:inline">Tu búsqueda: </span>
-        <span className="font-medium text-text-primary">&ldquo;{lastQuery}&rdquo;</span>
+        <span className="font-medium text-text-primary">
+          {searchDescription ? displayText : `"${lastQuery}"`}
+        </span>
       </p>
 
       {/* Previous turns badge */}
@@ -404,15 +424,20 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
     userQuery,
     conversationHistory,
     aiSuggestionsExpanded,
+    searchDescription,
+    lastResultCount,
     exitAIMode,
     setAISuggestionsExpanded,
     setUserQuery,
+    setQuerySpec,
+    setSearchDescription,
   } = useSearchStore();
 
   const { searchNL, isSearching: isFollowUpSearching } = useNLSearch();
+  const { analyzeQuerySpec, isAnalyzing } = useAnalyzeQuerySpec();
   const isMobile = useIsMobile();
 
-  const isSearching = isLoading || isFollowUpSearching;
+  const isSearching = isLoading || isFollowUpSearching || isAnalyzing;
   const [historyExpanded, setHistoryExpanded] = useState(false);
   const [showFollowUps, setShowFollowUps] = useState(false);
   const [activeFollowUp, setActiveFollowUp] = useState<FollowUpSuggestion | null>(null);
@@ -439,12 +464,24 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
   const handleFollowUpClick = useCallback(
     (followUp: FollowUpSuggestion) => {
       setActiveFollowUp(followUp);
-      // Update search bar with complete query
-      setUserQuery(followUp.fullQuery);
-      // Execute as NEW search (not follow-up) with complete query
-      searchNL(followUp.fullQuery);
+
+      if (followUp.querySpec) {
+        // NEW FLOW: Apply querySpec immediately, analyze in parallel
+        // 1. Clear search description immediately
+        setSearchDescription(null);
+        // 2. Update search bar with display text temporarily
+        setUserQuery(followUp.displayText);
+        // 3. Apply querySpec immediately - table updates NOW
+        setQuerySpec(followUp.querySpec);
+        // 4. Analyze in background - AI will provide insights and new follow-ups
+        analyzeQuerySpec(followUp.querySpec, followUp.displayText);
+      } else {
+        // OLD FLOW: Send to agent (no pre-computed querySpec)
+        setUserQuery(followUp.fullQuery);
+        searchNL(followUp.fullQuery);
+      }
     },
-    [searchNL, setUserQuery]
+    [searchNL, analyzeQuerySpec, setUserQuery, setQuerySpec, setSearchDescription]
   );
 
   const handleRefinementSubmit = useCallback(
@@ -502,6 +539,7 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
         {/* Header: last query + history badge + new search */}
         <AISearchHeader
           lastQuery={lastQuery}
+          searchDescription={searchDescription}
           previousCount={previousTurns.length}
           historyExpanded={historyExpanded}
           onToggleHistory={() => setHistoryExpanded(!historyExpanded)}
@@ -526,7 +564,7 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
                   <Loader2 className="h-3.5 w-3.5 text-primary animate-spin" />
                 </div>
               </div>
-              <ThinkingIndicator />
+              <ThinkingIndicator resultCount={isAnalyzing ? lastResultCount : null} />
             </div>
           ) : lastTurn ? (
             <>
