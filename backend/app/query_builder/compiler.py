@@ -432,3 +432,47 @@ def compile_to_sql(query_spec: QuerySpec, validate: bool = True) -> tuple[str, d
     """
     result = compile_query(query_spec, validate)
     return result.sql, result.params
+
+
+def extract_exposure_filters(query_spec: QuerySpec) -> list[FilterCondition]:
+    """
+    Extract all exposure filters from a QuerySpec's filter tree.
+
+    Recursively traverses the filter tree and collects all FilterCondition
+    objects where type="exposure".
+
+    Args:
+        query_spec: The query specification to extract from
+
+    Returns:
+        List of exposure FilterCondition objects
+    """
+    exposure_filters: list[FilterCondition] = []
+
+    def _traverse(node: FilterGroup | FilterCondition | dict) -> None:
+        """Recursively traverse the filter tree."""
+        # Handle dict case (from JSON parsing)
+        if isinstance(node, dict):
+            if "children" in node:
+                # It's a group
+                group = FilterGroup.model_validate(node)
+                _traverse(group)
+            elif "type" in node:
+                # It's a condition
+                condition = FilterCondition.model_validate(node)
+                _traverse(condition)
+            return
+
+        # Handle FilterCondition
+        if isinstance(node, FilterCondition):
+            if node.is_exposure_filter():
+                exposure_filters.append(node)
+            return
+
+        # Handle FilterGroup
+        if isinstance(node, FilterGroup):
+            for child in node.children:
+                _traverse(child)
+
+    _traverse(query_spec.filters)
+    return exposure_filters

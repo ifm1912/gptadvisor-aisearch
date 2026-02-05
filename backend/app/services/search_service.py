@@ -1,6 +1,7 @@
 """Search service - business logic for search operations."""
 
 import logging
+from collections import defaultdict
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agent import run_search_agent
 from app.core.config import settings
 from app.core.exceptions import AgentError, DatabaseError
-from app.query_builder import compile_query
+from app.query_builder import build_matched_exposures_query, compile_query, extract_exposure_filters
 from app.schemas import (
     Pagination,
     QuerySpec,
@@ -39,7 +40,8 @@ class SearchService:
         This method:
         1. Compiles QuerySpec to SQL using the query builder
         2. Executes the query against the database
-        3. Returns formatted results with pagination
+        3. If exposure filters exist, fetches matched exposures and enriches results
+        4. Returns formatted results with pagination
 
         Args:
             db: Database session
@@ -66,6 +68,47 @@ class SearchService:
             # Convert rows to list of dicts
             data = [dict(row) for row in rows]
 
+            # Extract exposure filters and enrich results if any exist
+            exposure_filters = extract_exposure_filters(query_spec)
+            has_exposure_data = False
+
+            if exposure_filters and data:
+                # Get instrument IDs from results
+                instrument_ids = [row["id"] for row in data if "id" in row]
+
+                if instrument_ids:
+                    # Build and execute exposure query
+                    exp_sql, exp_params = build_matched_exposures_query(
+                        instrument_ids, exposure_filters
+                    )
+
+                    if exp_sql:
+                        logger.debug(f"Exposure SQL: {exp_sql}")
+                        logger.debug(f"Exposure params: {exp_params}")
+
+                        exp_result = await db.execute(text(exp_sql), exp_params)
+                        exp_rows = exp_result.mappings().all()
+
+                        # Group exposures by instrument_id
+                        exposures_by_instrument: dict[int, list[dict]] = defaultdict(list)
+                        for exp_row in exp_rows:
+                            instrument_id = exp_row["instrument_id"]
+                            exposures_by_instrument[instrument_id].append({
+                                "exposureType": exp_row["exposure_type"],
+                                "exposureSubtype": exp_row["exposure_subtype"],
+                                "weight": exp_row["weight"],
+                            })
+
+                        # Add matched_exposures to each result
+                        for row in data:
+                            instrument_id = row.get("id")
+                            if instrument_id in exposures_by_instrument:
+                                row["matched_exposures"] = exposures_by_instrument[instrument_id]
+                            else:
+                                row["matched_exposures"] = []
+
+                        has_exposure_data = True
+
             return SearchStructuredResponse(
                 data=data,
                 query_spec=query_spec,
@@ -74,6 +117,7 @@ class SearchService:
                     page_size=query_spec.page_size,
                     total_count=total_count,
                 ),
+                has_exposure_data=has_exposure_data,
             )
 
         except Exception as e:

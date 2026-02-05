@@ -260,7 +260,17 @@ export function generateFilterDisplayLabel(
     return `${fieldLabel} ${opSymbol}`;
   }
 
-  // Exposure with subtype
+  // Exposure with weight condition - show weight percentage
+  if (condition.type === "exposure" && condition.exposureField === "weight" && condition.value !== undefined) {
+    const weightOpSymbol = OPERATOR_SYMBOLS[condition.operator] || condition.operator;
+    const weightPercent = `${(Number(condition.value) * 100).toFixed(0)}%`;
+    if (condition.exposureSubtype) {
+      return `${fieldLabel}: ${condition.exposureSubtype} ${weightOpSymbol} ${weightPercent}`;
+    }
+    return `${fieldLabel} ${weightOpSymbol} ${weightPercent}`;
+  }
+
+  // Exposure with subtype only (exists operator)
   if (condition.type === "exposure" && condition.exposureSubtype) {
     return `${fieldLabel}: ${condition.exposureSubtype}`;
   }

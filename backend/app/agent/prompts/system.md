@@ -505,7 +505,8 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 2. **Percentages are decimals**: 10% = 0.10, 1% = 0.01
 3. **No default filters**: Only add what the user explicitly asks for
 4. **Always include filtered columns in output** - When you filter by a column, you MUST include that column in the `columns` array. This allows you to verify the filter is working correctly when you see the results. Example: if filtering by `rate_1y > 0.05`, include `rate_1y` in columns
-5. **Cost filters only on request** - Do not add TER or fee filters unless the user explicitly mentions costs, fees, expenses, or TER. Never suggest cost-based refinements in follow-ups
+5. **Verify exposure filters with matched_exposures** - When you apply exposure filters, the results include a `matched_exposures` array for each fund. This array contains the exposure data that matched your filters (exposureType, exposureSubtype, weight). Use this to verify your filters worked correctly. For example, if you filter for "country: USA", check that the matched_exposures show USA with appropriate weight values.
+6. **Cost filters only on request** - Do not add TER or fee filters unless the user explicitly mentions costs, fees, expenses, or TER. Never suggest cost-based refinements in follow-ups
 
 ---
 

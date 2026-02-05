@@ -4,7 +4,8 @@ Query Builder Module.
 Compiles QuerySpec structures into executable SQL queries.
 """
 
-from .compiler import CompiledQuery, QueryCompiler, compile_query, compile_to_sql
+from .compiler import CompiledQuery, QueryCompiler, compile_query, compile_to_sql, extract_exposure_filters
+from .exposure_query import build_matched_exposures_query
 from .operators import (
     COLUMN_TYPES,
     FUZZY_COLUMNS,
@@ -38,6 +39,9 @@ __all__ = [
     "QueryCompiler",
     "compile_query",
     "compile_to_sql",
+    "extract_exposure_filters",
+    # Exposure Query
+    "build_matched_exposures_query",
     # Operators
     "COLUMN_TYPES",
     "FUZZY_COLUMNS",

@@ -419,7 +419,7 @@ class TestCompiler:
                     FilterCondition(
                         id="f1",
                         type="exposure",
-                        exposure_type="top10positions",
+                        exposure_type="topTenPositions",
                         operator="fuzzy",
                         value="NVIDIA",
                     )
@@ -470,7 +470,7 @@ class TestIntegration:
                     FilterCondition(
                         id="f4",
                         type="exposure",
-                        exposure_type="equitysector",
+                        exposure_type="equitySector",
                         exposure_subtype="Technology",
                         operator="exists",
                         value=None,
