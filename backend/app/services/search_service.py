@@ -57,6 +57,11 @@ class SearchService:
             logger.debug(f"Compiled SQL: {compiled.sql}")
             logger.debug(f"Params: {compiled.params}")
 
+            # Set pg_trgm similarity threshold for this transaction
+            await db.execute(
+                text(f"SET LOCAL pg_trgm.similarity_threshold = {settings.fuzzy_threshold}")
+            )
+
             # Execute count query first
             count_result = await db.execute(text(compiled.count_sql), compiled.params)
             total_count = count_result.scalar() or 0
@@ -276,6 +281,11 @@ class SearchService:
                 "limit": page_size,
                 "offset": offset,
             }
+
+            # Set pg_trgm similarity threshold for this transaction
+            await db.execute(
+                text(f"SET LOCAL pg_trgm.similarity_threshold = {settings.fuzzy_threshold}")
+            )
 
             # Execute count query
             count_result = await db.execute(text(count_sql), params)
