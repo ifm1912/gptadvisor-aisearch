@@ -14,6 +14,7 @@ import type {
   SchemaResponse,
   FeaturedFundsResponse,
   SearchContext,
+  AnalyzeResponse,
 } from "@/types/api";
 import type {
   ProductDetailResponse,
@@ -141,6 +142,35 @@ export const api = {
       body: JSON.stringify({ query, context }),
     });
     return handleResponse<SearchNLResponse>(response);
+  },
+
+  /**
+   * Analyze an already-applied QuerySpec (for pre-computed follow-ups)
+   * POST /search/nl/analyze
+   *
+   * Called when the frontend applies a pre-computed QuerySpec from a follow-up
+   * and wants the AI to analyze the results in parallel.
+   *
+   * @param querySpec - The QuerySpec that was applied
+   * @param resultCount - Number of results from the applied QuerySpec
+   * @param context - Optional conversation context
+   */
+  async analyzeQuerySpec(
+    querySpec: QuerySpec,
+    resultCount: number,
+    context?: SearchContext
+  ): Promise<AnalyzeResponse> {
+    const transformed = transformQuerySpec(querySpec);
+    const response = await fetch(`${API_BASE}/search/nl/analyze`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        appliedQuerySpec: transformed,
+        resultCount,
+        context,
+      }),
+    });
+    return handleResponse<AnalyzeResponse>(response);
   },
 
   /**

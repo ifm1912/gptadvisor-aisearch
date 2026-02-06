@@ -1,6 +1,7 @@
 // Re-export all hooks
 export { useSearchQuery } from "./useSearchQuery";
 export { useNLSearch } from "./useNLSearch";
+export { useAnalyzeQuerySpec } from "./useAnalyzeQuerySpec";
 export { useZeroResultsAISearch } from "./useZeroResultsAISearch";
 export { useQuickSearch, useDebounce } from "./useQuickSearch";
 export { useFilterCategories } from "./useFilterCategories";

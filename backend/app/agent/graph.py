@@ -3,20 +3,24 @@
 Uses LangChain 1.x create_agent with structured output.
 Includes Anthropic prompt caching for reduced latency and costs.
 """
+import asyncio
 import logging
+import time
 
 from pydantic import BaseModel, Field
 from langchain.agents import create_agent
 from langchain.chat_models import init_chat_model
 from langchain.messages import SystemMessage
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.query_builder import compile_query
 from app.schemas.query import QuerySpec
 from app.schemas.search import SearchContext
 
 from .prompts import load_system_prompt
-from .tools import create_execute_query_tool
+from .tools import create_execute_query_tool, get_tool_call_count, reset_tool_call_count
 
 logger = logging.getLogger(__name__)
 
@@ -93,6 +97,14 @@ class FollowUpSuggestion(BaseModel):
             "Example: 'Fondos de tecnología con exposición a USA y TER menor al 0.50%'"
         )
     )
+    query_spec: QuerySpec | None = Field(
+        default=None,
+        description=(
+            "Pre-computed and VALIDATED QuerySpec for immediate filter application. "
+            "Must be tested with execute_query before including. "
+            "If validation fails, set to null."
+        )
+    )
 
 
 class AgentResponse(BaseModel):
@@ -118,7 +130,14 @@ class AgentResponse(BaseModel):
     )
     follow_ups: list[FollowUpSuggestion] = Field(
         default_factory=list,
-        description="2-3 suggestions with display_text and full_query for each"
+        description="2-3 suggestions with display_text, full_query, and query_spec for each"
+    )
+    search_description: str = Field(
+        default="",
+        description=(
+            "One-line summary of the search in plain Spanish (max 80 chars). "
+            "No technical terms. Example: 'Fondos de tecnología con exposición a EE.UU.'"
+        )
     )
 
 
@@ -235,6 +254,14 @@ async def run_search_agent(
     Raises:
         ValueError: If the agent fails to generate a valid response.
     """
+    # Reset tool call counter and start timing
+    reset_tool_call_count()
+    start_time = time.perf_counter()
+    is_analyze = query.startswith("ANALYZE APPLIED QUERYSPEC")
+    request_type = "ANALYZE" if is_analyze else "NL_SEARCH"
+
+    logger.info(f"[PERF] {request_type} request started")
+
     agent = create_search_agent(db)
 
     # Build user message - with conversation context if this is a refinement
@@ -269,7 +296,7 @@ IMPORTANT: This is a REFINEMENT of the conversation above.
 
     # In LangGraph 1.0+, structured output is in "structured_response"
     if "structured_response" in result and result["structured_response"]:
-        return result["structured_response"]
+        return await _finalize_response(db, result["structured_response"], request_type, start_time)
 
     # Fallback: try to extract from messages
     messages = result.get("messages", [])
@@ -282,15 +309,147 @@ IMPORTANT: This is a REFINEMENT of the conversation above.
 
     # Try to get parsed structured output from message
     if hasattr(last_message, "parsed") and last_message.parsed:
-        return last_message.parsed
+        return await _finalize_response(db, last_message.parsed, request_type, start_time)
 
     # Fallback: try to parse the content as AgentResponse
     if hasattr(last_message, "content"):
         try:
-            return AgentResponse.model_validate_json(last_message.content)
+            response = AgentResponse.model_validate_json(last_message.content)
+            return await _finalize_response(db, response, request_type, start_time)
         except Exception:
             pass
 
     raise ValueError(
         f"Could not extract AgentResponse from agent output: {last_message}"
     )
+
+
+async def _finalize_response(
+    db: AsyncSession,
+    response: AgentResponse,
+    request_type: str,
+    start_time: float,
+) -> AgentResponse:
+    """Validate follow-up querySpecs in parallel and log performance summary."""
+    response = await _validate_follow_up_queryspecs_parallel(db, response)
+    _log_perf_summary(request_type, start_time, response)
+    return response
+
+
+def _log_perf_summary(request_type: str, start_time: float, response: AgentResponse) -> None:
+    """Log performance summary for the agent request."""
+    elapsed_ms = (time.perf_counter() - start_time) * 1000
+    tool_calls = get_tool_call_count()
+    follow_ups_count = len(response.follow_ups)
+    follow_ups_with_qs = sum(1 for f in response.follow_ups if f.query_spec is not None)
+
+    logger.info(
+        f"[PERF] {request_type} completed: "
+        f"total={elapsed_ms:.0f}ms, "
+        f"tool_calls={tool_calls}, "
+        f"follow_ups={follow_ups_count} ({follow_ups_with_qs} with querySpec)"
+    )
+
+
+def _has_empty_children(node: dict) -> bool:
+    """Check if a filter node has empty children (invalid structure)."""
+    if isinstance(node, dict):
+        # If it's a group node with empty children, it's invalid
+        if "logicalOperator" in node and "children" in node:
+            if not node["children"]:
+                return True
+            # Check nested children
+            for child in node["children"]:
+                if _has_empty_children(child):
+                    return True
+    return False
+
+
+async def _validate_single_queryspec(db: AsyncSession, query_spec: QuerySpec, index: int) -> tuple[int, bool]:
+    """
+    Validate a single QuerySpec by executing it against the database.
+
+    Returns:
+        Tuple of (index, is_valid)
+    """
+    try:
+        # First check for structural issues (empty children arrays)
+        filters_dict = query_spec.filters.model_dump()
+        if _has_empty_children(filters_dict):
+            logger.warning(f"[PERF] Follow-up #{index} querySpec has empty children group")
+            return (index, False)
+
+        compiled = compile_query(query_spec)
+        # Just run count query to validate - faster than full query
+        count_result = await db.execute(text(compiled.count_sql), compiled.params)
+        count = count_result.scalar() or 0
+        logger.debug(f"[PERF] Follow-up #{index} querySpec validated: {count} results")
+        return (index, True)
+    except Exception as e:
+        logger.warning(f"[PERF] Follow-up #{index} querySpec invalid: {e}")
+        return (index, False)
+
+
+async def _validate_follow_up_queryspecs_parallel(
+    db: AsyncSession,
+    response: AgentResponse
+) -> AgentResponse:
+    """
+    Validate all follow-up querySpecs in parallel.
+
+    Invalid querySpecs are set to None so frontend falls back to old flow.
+
+    Args:
+        db: Database session
+        response: AgentResponse from the agent
+
+    Returns:
+        AgentResponse with invalid querySpecs set to None
+    """
+    if not response.follow_ups:
+        return response
+
+    # Collect querySpecs to validate
+    to_validate = [
+        (i, fu.query_spec)
+        for i, fu in enumerate(response.follow_ups)
+        if fu.query_spec is not None
+    ]
+
+    if not to_validate:
+        return response
+
+    start_time = time.perf_counter()
+    logger.info(f"[PERF] Validating {len(to_validate)} follow-up querySpecs in parallel...")
+
+    # Validate all in parallel
+    tasks = [
+        _validate_single_queryspec(db, qs, idx)
+        for idx, qs in to_validate
+    ]
+    results = await asyncio.gather(*tasks, return_exceptions=True)
+
+    elapsed_ms = (time.perf_counter() - start_time) * 1000
+
+    # Build set of invalid indices
+    invalid_indices = set()
+    for result in results:
+        if isinstance(result, Exception):
+            logger.error(f"[PERF] Validation error: {result}")
+        elif not result[1]:  # (index, is_valid) where is_valid is False
+            invalid_indices.add(result[0])
+
+    valid_count = len(to_validate) - len(invalid_indices)
+    logger.info(f"[PERF] Parallel validation completed: {valid_count}/{len(to_validate)} valid in {elapsed_ms:.0f}ms")
+
+    # If all valid, return as-is
+    if not invalid_indices:
+        return response
+
+    # Create new follow_ups list with invalid querySpecs set to None
+    new_follow_ups = [
+        fu.model_copy(update={"query_spec": None}) if i in invalid_indices else fu
+        for i, fu in enumerate(response.follow_ups)
+    ]
+
+    return response.model_copy(update={"follow_ups": new_follow_ups})

@@ -49,6 +49,8 @@ from app.schemas.schema import (
     TableSchema,
 )
 from app.schemas.search import (
+    AnalyzeRequest,
+    AnalyzeResponse,
     ConversationTurn,
     QuickSearchResponse,
     SearchContext,
@@ -74,6 +76,8 @@ __all__ = [
     "SortCriteria",
     "SortDirection",
     # Search
+    "AnalyzeRequest",
+    "AnalyzeResponse",
     "ConversationTurn",
     "QuickSearchResponse",
     "SearchContext",

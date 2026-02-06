@@ -172,6 +172,9 @@ interface SearchState {
   // Search Results State
   lastResultCount: number | null; // null = no search yet, 0+ = actual count
 
+  // Search Description (from AI agent)
+  searchDescription: string | null; // One-line description of the current search
+
   // Product Detail State
   selectedFundId: string | null; // ID of fund for product detail modal
 
@@ -221,6 +224,9 @@ interface SearchState {
   // Search Results Actions
   setLastResultCount: (count: number | null) => void;
 
+  // Search Description Actions
+  setSearchDescription: (description: string | null) => void;
+
   // Product Detail Actions
   setSelectedFundId: (fundId: string | null) => void;
 }
@@ -266,6 +272,7 @@ export const useSearchStore = create<SearchState>((set, get) => ({
   aiSuggestionsExpanded: false,
   conversationHistory: [],
   lastResultCount: null,
+  searchDescription: null,
   selectedFundId: null,
 
   // Basic Actions
@@ -467,6 +474,7 @@ export const useSearchStore = create<SearchState>((set, get) => ({
       userQuery: null,
       conversationHistory: [],
       aiSuggestionsExpanded: false,
+      searchDescription: null,
       quickSearchTerm: "",
       querySpec: {
         ...state.querySpec,
@@ -493,6 +501,9 @@ export const useSearchStore = create<SearchState>((set, get) => ({
 
   // Search Results Actions
   setLastResultCount: (count) => set({ lastResultCount: count }),
+
+  // Search Description Actions
+  setSearchDescription: (description) => set({ searchDescription: description }),
 
   // Product Detail Actions
   setSelectedFundId: (fundId) => set({ selectedFundId: fundId }),

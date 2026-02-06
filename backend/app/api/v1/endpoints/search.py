@@ -5,6 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.schemas import (
+    AnalyzeRequest,
+    AnalyzeResponse,
     QuickSearchResponse,
     SearchNLRequest,
     SearchNLResponse,
@@ -58,6 +60,48 @@ async def search_natural_language(
     return await search_service.search_nl(
         query=request.query,
         db=db,
+        context=request.context,
+    )
+
+
+@router.post(
+    "/nl/analyze",
+    response_model=AnalyzeResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Analyze applied QuerySpec",
+    description="""
+    Analyze results from an already-applied QuerySpec.
+
+    This endpoint is called when the frontend applies a pre-computed QuerySpec
+    from a follow-up suggestion and wants the AI to analyze the results in parallel.
+
+    The AI will:
+    1. Analyze what the applied filters mean
+    2. Generate insights about the results
+    3. Suggest new follow-ups with pre-computed QuerySpecs
+    4. Return a search description summarizing the search
+
+    **Use case**: When user clicks a follow-up chip with a pre-computed QuerySpec,
+    the frontend applies it immediately for instant results, then calls this
+    endpoint for AI analysis in the background.
+
+    **Rate limited**: Max 10 requests/minute per IP.
+    """,
+)
+async def analyze_query_spec(
+    request: AnalyzeRequest,
+    db: AsyncSession = Depends(get_db),
+) -> AnalyzeResponse:
+    """
+    Analyze an already-applied QuerySpec.
+
+    The AI agent will analyze the applied filters and result count,
+    then provide insights and new follow-up suggestions.
+    """
+    return await search_service.analyze_query_spec(
+        db=db,
+        applied_query_spec=request.applied_query_spec,
+        result_count=request.result_count,
         context=request.context,
     )
 

@@ -33,6 +33,7 @@ export function useNLSearch() {
     addConversationTurn,
     clearConversation,
     setUserQuery,
+    setSearchDescription,
   } = useSearchStore();
 
   const mutation = useMutation<
@@ -69,9 +70,10 @@ export function useNLSearch() {
     onSuccess: (data, { query }) => {
       // Update store with the QuerySpec from the AI agent
       setQuerySpec(data.querySpec);
-      // Update AI message and follow-ups
+      // Update AI message, follow-ups, and search description
       setAIMessage(data.aiMessage);
       setFollowUps(data.followUps);
+      setSearchDescription(data.searchDescription || null);
       setLoading(false);
 
       // Add this turn to conversation history
