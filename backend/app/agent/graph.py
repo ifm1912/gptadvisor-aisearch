@@ -4,7 +4,6 @@ Uses LangChain 1.x create_agent with structured output.
 Includes Anthropic prompt caching for reduced latency and costs.
 """
 import asyncio
-import json
 import logging
 import time
 
@@ -297,11 +296,7 @@ IMPORTANT: This is a REFINEMENT of the conversation above.
 
     # In LangGraph 1.0+, structured output is in "structured_response"
     if "structured_response" in result and result["structured_response"]:
-        response = result["structured_response"]
-        # Validate follow-up querySpecs in parallel (much faster than sequential)
-        response = await _validate_follow_up_queryspecs_parallel(db, response)
-        _log_perf_summary(request_type, start_time, response)
-        return response
+        return await _finalize_response(db, result["structured_response"], request_type, start_time)
 
     # Fallback: try to extract from messages
     messages = result.get("messages", [])
@@ -314,24 +309,31 @@ IMPORTANT: This is a REFINEMENT of the conversation above.
 
     # Try to get parsed structured output from message
     if hasattr(last_message, "parsed") and last_message.parsed:
-        response = last_message.parsed
-        response = await _validate_follow_up_queryspecs_parallel(db, response)
-        _log_perf_summary(request_type, start_time, response)
-        return response
+        return await _finalize_response(db, last_message.parsed, request_type, start_time)
 
     # Fallback: try to parse the content as AgentResponse
     if hasattr(last_message, "content"):
         try:
             response = AgentResponse.model_validate_json(last_message.content)
-            response = await _validate_follow_up_queryspecs_parallel(db, response)
-            _log_perf_summary(request_type, start_time, response)
-            return response
+            return await _finalize_response(db, response, request_type, start_time)
         except Exception:
             pass
 
     raise ValueError(
         f"Could not extract AgentResponse from agent output: {last_message}"
     )
+
+
+async def _finalize_response(
+    db: AsyncSession,
+    response: AgentResponse,
+    request_type: str,
+    start_time: float,
+) -> AgentResponse:
+    """Validate follow-up querySpecs in parallel and log performance summary."""
+    response = await _validate_follow_up_queryspecs_parallel(db, response)
+    _log_perf_summary(request_type, start_time, response)
+    return response
 
 
 def _log_perf_summary(request_type: str, start_time: float, response: AgentResponse) -> None:
@@ -445,22 +447,9 @@ async def _validate_follow_up_queryspecs_parallel(
         return response
 
     # Create new follow_ups list with invalid querySpecs set to None
-    new_follow_ups = []
-    for i, fu in enumerate(response.follow_ups):
-        if i in invalid_indices:
-            new_follow_ups.append(FollowUpSuggestion(
-                display_text=fu.display_text,
-                full_query=fu.full_query,
-                query_spec=None  # Invalid, will use fallback flow
-            ))
-        else:
-            new_follow_ups.append(fu)
+    new_follow_ups = [
+        fu.model_copy(update={"query_spec": None}) if i in invalid_indices else fu
+        for i, fu in enumerate(response.follow_ups)
+    ]
 
-    # Return new response with updated follow_ups
-    return AgentResponse(
-        query_spec=response.query_spec,
-        ai_message=response.ai_message,
-        explanation=response.explanation,
-        follow_ups=new_follow_ups,
-        search_description=response.search_description,
-    )
+    return response.model_copy(update={"follow_ups": new_follow_ups})

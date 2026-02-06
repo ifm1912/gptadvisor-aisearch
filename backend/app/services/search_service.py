@@ -11,7 +11,6 @@ from app.core.config import settings
 from app.core.exceptions import AgentError, DatabaseError
 from app.query_builder import build_matched_exposures_query, compile_query, extract_exposure_filters
 from app.schemas import (
-    AnalyzeRequest,
     AnalyzeResponse,
     Pagination,
     QuerySpec,
@@ -22,6 +21,18 @@ from app.schemas import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _convert_follow_ups(agent_response) -> list[dict]:
+    """Convert agent FollowUpSuggestion instances to dicts for API schemas."""
+    return [
+        {
+            "display_text": fu.display_text,
+            "full_query": fu.full_query,
+            "query_spec": fu.query_spec,
+        }
+        for fu in agent_response.follow_ups
+    ]
 
 
 class SearchService:
@@ -171,22 +182,11 @@ class SearchService:
 
             logger.info(f"Agent generated QuerySpec: {agent_response.query_spec}")
 
-            # Convert agent's FollowUpSuggestion instances to dicts for Pydantic
-            # (agent uses its own FollowUpSuggestion class, API uses schemas.search one)
-            follow_ups_data = [
-                {
-                    "display_text": fu.display_text,
-                    "full_query": fu.full_query,
-                    "query_spec": fu.query_spec,
-                }
-                for fu in agent_response.follow_ups
-            ]
-
             return SearchNLResponse(
                 query_spec=agent_response.query_spec,
                 ai_message=agent_response.ai_message,
                 explanation=agent_response.explanation,
-                follow_ups=follow_ups_data,
+                follow_ups=_convert_follow_ups(agent_response),
                 search_description=agent_response.search_description,
             )
 
@@ -373,20 +373,10 @@ Analyze these results and provide follow-up suggestions. Remember:
 
             logger.info(f"Agent analysis complete: {agent_response.ai_message}")
 
-            # Convert agent's FollowUpSuggestion instances to dicts
-            follow_ups_data = [
-                {
-                    "display_text": fu.display_text,
-                    "full_query": fu.full_query,
-                    "query_spec": fu.query_spec,
-                }
-                for fu in agent_response.follow_ups
-            ]
-
             return AnalyzeResponse(
                 ai_message=agent_response.ai_message,
                 explanation=agent_response.explanation,
-                follow_ups=follow_ups_data,
+                follow_ups=_convert_follow_ups(agent_response),
                 search_description=agent_response.search_description,
             )
 

@@ -26,7 +26,6 @@ export function useAnalyzeQuerySpec() {
     setFollowUps,
     setSearchDescription,
     addConversationTurn,
-    lastResultCount,
   } = useSearchStore();
 
   const mutation = useMutation<

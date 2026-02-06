@@ -182,8 +182,7 @@ function AISearchHeader({
   onNewSearch: () => void;
   isMobile: boolean;
 }) {
-  // Show searchDescription if available, otherwise show the user's query
-  const displayText = searchDescription || lastQuery;
+  const displayText = searchDescription || `"${lastQuery}"`;
 
   return (
     <div className="flex items-center gap-3 px-4 py-3">
@@ -200,11 +199,11 @@ function AISearchHeader({
           "flex-1 min-w-0 text-sm",
           isMobile ? "line-clamp-2" : "truncate"
         )}
-        title={displayText}
+        title={searchDescription || lastQuery}
       >
         <span className="text-text-secondary hidden md:inline">Tu búsqueda: </span>
         <span className="font-medium text-text-primary">
-          {searchDescription ? displayText : `"${lastQuery}"`}
+          {displayText}
         </span>
       </p>
 
@@ -466,17 +465,13 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
       setActiveFollowUp(followUp);
 
       if (followUp.querySpec) {
-        // NEW FLOW: Apply querySpec immediately, analyze in parallel
-        // 1. Clear search description immediately
+        // Fast path: apply immediately, analyze in background
         setSearchDescription(null);
-        // 2. Update search bar with display text temporarily
         setUserQuery(followUp.displayText);
-        // 3. Apply querySpec immediately - table updates NOW
         setQuerySpec(followUp.querySpec);
-        // 4. Analyze in background - AI will provide insights and new follow-ups
         analyzeQuerySpec(followUp.querySpec, followUp.displayText);
       } else {
-        // OLD FLOW: Send to agent (no pre-computed querySpec)
+        // Fallback: send to agent
         setUserQuery(followUp.fullQuery);
         searchNL(followUp.fullQuery);
       }
