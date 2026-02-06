@@ -240,15 +240,32 @@ function simpleValueToConditions(
   // Exposure fuzzy (top10positions)
   if (filterDef.dataType === "exposure_fuzzy") {
     if (value.textValue && value.textValue.trim()) {
-      conditions.push({
-        id: generateId(),
-        type: "exposure",
-        exposureType: filterDef.exposureType!,
-        exposureSubtype: value.textValue.trim(),
-        exposureField: "subtype",
-        operator: "fuzzy",
-        value: value.textValue.trim(),
-      });
+      if (
+        value.exposureMode === "gte" &&
+        value.exposureWeight !== undefined
+      ) {
+        // Minimum weight mode
+        conditions.push({
+          id: generateId(),
+          type: "exposure",
+          exposureType: filterDef.exposureType!,
+          exposureSubtype: value.textValue.trim(),
+          exposureField: "weight",
+          operator: "gte",
+          value: value.exposureWeight / 100, // Convert to decimal
+        });
+      } else {
+        // Fuzzy search mode (exists)
+        conditions.push({
+          id: generateId(),
+          type: "exposure",
+          exposureType: filterDef.exposureType!,
+          exposureSubtype: value.textValue.trim(),
+          exposureField: "subtype",
+          operator: "fuzzy",
+          value: value.textValue.trim(),
+        });
+      }
     }
   }
 
@@ -399,6 +416,12 @@ function parseExistingFilters(
 
       if (filterDef.dataType === "exposure_fuzzy") {
         existing.textValue = condition.exposureSubtype || String(condition.value || "");
+        if (condition.operator === "gte" && condition.exposureField === "weight") {
+          existing.exposureMode = "gte";
+          existing.exposureWeight = Number(condition.value) * 100;
+        } else {
+          existing.exposureMode = "exists";
+        }
       }
 
       result.set(filterDef.id, existing);
@@ -1067,6 +1090,105 @@ function ExposureFilterInput({
   );
 }
 
+interface ExposureFuzzyFilterInputProps {
+  filterDef: ExtendedFilterDefinition;
+  value: SimpleFilterValue;
+  onChange: (value: SimpleFilterValue) => void;
+}
+
+function ExposureFuzzyFilterInput({
+  filterDef,
+  value,
+  onChange,
+}: ExposureFuzzyFilterInputProps) {
+  const mode = value.exposureMode || "exists";
+
+  return (
+    <div className="space-y-3">
+      {/* Text input for company name */}
+      <div className="flex items-center gap-2">
+        <Input
+          placeholder={`Buscar ${filterDef.label.toLowerCase()}...`}
+          value={value.textValue || ""}
+          onChange={(e) =>
+            onChange({
+              ...value,
+              textValue: e.target.value,
+            })
+          }
+          className="flex-1"
+        />
+        {value.textValue && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 shrink-0"
+            onClick={() => onChange({ ...value, textValue: "" })}
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        )}
+      </div>
+
+      {/* Mode toggle - only show if text is entered */}
+      {value.textValue && value.textValue.trim() && (
+        <>
+          <div className="flex gap-2">
+            <Button
+              variant={mode === "exists" ? "default" : "outline"}
+              size="sm"
+              className="flex-1 text-xs"
+              onClick={() =>
+                onChange({ ...value, exposureMode: "exists", exposureWeight: undefined })
+              }
+            >
+              Tiene posicion
+            </Button>
+            <Button
+              variant={mode === "gte" ? "default" : "outline"}
+              size="sm"
+              className="flex-1 text-xs"
+              onClick={() => onChange({ ...value, exposureMode: "gte" })}
+            >
+              Peso minimo
+            </Button>
+          </div>
+
+          {mode === "gte" && (
+            <div className="relative">
+              <Input
+                type="number"
+                placeholder="Peso minimo..."
+                value={value.exposureWeight ?? ""}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    exposureWeight: e.target.value
+                      ? Number(e.target.value)
+                      : undefined,
+                  })
+                }
+                min={0}
+                max={100}
+                className="pr-6"
+              />
+              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted text-sm">
+                %
+              </span>
+            </div>
+          )}
+
+          {mode === "exists" && (
+            <p className="text-xs text-text-muted">
+              Busqueda aproximada activada
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 // ============================================================================
 // Filter Field Component (Renders appropriate input for filter type)
 // ============================================================================
@@ -1215,9 +1337,9 @@ function FilterField({
         />
       )}
 
-      {/* Exposure fuzzy (top10positions) */}
+      {/* Exposure fuzzy (top10positions) with optional weight */}
       {filterDef.dataType === "exposure_fuzzy" && (
-        <TextFilterInput
+        <ExposureFuzzyFilterInput
           filterDef={filterDef}
           value={value}
           onChange={onChange}

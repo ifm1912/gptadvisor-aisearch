@@ -526,7 +526,7 @@ class SchemaService:
                             label="Posicion",
                             exposure_type="topTenPositions",
                             data_type="exposure",
-                            operators=["fuzzy"],
+                            operators=["fuzzy", "gt", "gte", "lt", "lte"],
                         ),
                     ],
                 ),

@@ -83,7 +83,11 @@ def build_matched_exposures_query(
             # Weight comparison
             if ef.exposure_subtype:
                 subtype_param = add_param(ef.exposure_subtype, "exp_subtype")
-                conditions.append(f"e.exposure_subtype = {subtype_param}")
+                # topTenPositions uses fuzzy matching (word_similarity) for company names
+                if ef.exposure_type == "topTenPositions":
+                    conditions.append(f"e.exposure_subtype %> {subtype_param}")
+                else:
+                    conditions.append(f"e.exposure_subtype = {subtype_param}")
 
             match ef.operator:
                 case "gt":

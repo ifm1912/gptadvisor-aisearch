@@ -436,7 +436,11 @@ class QueryCompiler:
             # Weight comparisons
             if exposure_subtype:
                 subtype_param = self._add_param(exposure_subtype, "exp_subtype")
-                subquery_conditions.append(f"e.exposure_subtype = {subtype_param}")
+                # topTenPositions uses fuzzy matching (word_similarity) for company names
+                if exposure_type == "topTenPositions":
+                    subquery_conditions.append(f"e.exposure_subtype %> {subtype_param}")
+                else:
+                    subquery_conditions.append(f"e.exposure_subtype = {subtype_param}")
 
             match operator:
                 case "gt":

@@ -42,6 +42,8 @@ User mentions...
 │   └─► Use EXPOSURE filter with FUZZY search:
 │       exposureType="topTenPositions", operator="fuzzy", value="<company>"
 │       This searches funds that HOLD this company in their top 10 positions
+│       For MINIMUM WEIGHT: use exposureField="weight", operator="gte", value=0.05
+│       Example: "fondos con al menos 5% en Nvidia" → gte with value 0.05
 │
 ├─► A SECTOR (technology, healthcare, energy...)
 │   └─► Use EXPOSURE filter: exposureType="equitySector", operator="exists", exposureSubtype="<sector>"
@@ -263,7 +265,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 
 | exposureType | What it searches | Operator to use | Example |
 |--------------|------------------|-----------------|---------|
-| `topTenPositions` | Company names in fund's top 10 holdings | `fuzzy` + `value` | Search "Nvidia", "Apple", "Microsoft" |
+| `topTenPositions` | Company names in fund's top 10 holdings | `fuzzy` + `value` OR `gte` + `exposureField="weight"` | Search "Nvidia", "Apple"; min weight: gte 0.05 |
 | `equitySector` | Equity sectors | `exists` + `exposureSubtype` | "Technology", "Healthcare", "Energy", "Financial Services" |
 | `country` | Specific country exposure (ISO codes) | `exists` + `exposureSubtype` | "USA", "GBR", "FRA", "DEU", "ESP", "JPN" |
 | `currency` | Currency exposure | `exists` + `exposureSubtype` | "USD", "EUR", "GBP" |
@@ -275,6 +277,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 - For SPECIFIC COUNTRIES (individual country holdings): Use EXPOSURE filter with `country` and 3-letter ISO codes
 
 **IMPORTANT**: `topTenPositions` is DIFFERENT - it uses `operator: "fuzzy"` with `value` field for company name search!
+It also supports **minimum weight** filtering: use `exposureField: "weight"`, `operator: "gte"`, `value: 0.05` (5%), with `exposureSubtype` for the company name (fuzzy matched).
 
 ---
 
@@ -330,7 +333,36 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 }
 ```
 
-### Example 2: Search by sector
+### Example 2: Search by company holding with minimum weight
+**Query**: "fondos con al menos 5% en Apple"
+**Reasoning**: User wants funds with Apple in top positions AND a minimum weight → use `topTenPositions` with `gte` operator on weight
+
+```json
+{
+  "base": "instruments",
+  "filters": {
+    "id": "root",
+    "logicalOperator": "AND",
+    "children": [
+      {
+        "id": "f1",
+        "type": "exposure",
+        "exposureType": "topTenPositions",
+        "exposureSubtype": "Apple",
+        "exposureField": "weight",
+        "operator": "gte",
+        "value": 0.05
+      }
+    ]
+  },
+  "columns": ["name", "isin", "asset_type", "ytd_rate_of_return"],
+  "sort": [{"column": "ytd_rate_of_return", "direction": "DESC"}],
+  "page": 1,
+  "pageSize": 25
+}
+```
+
+### Example 3: Search by sector
 **Query**: "fondos de tecnología con buena rentabilidad"
 **Reasoning**: User wants sector exposure → use `equitySector`
 
@@ -357,7 +389,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 }
 ```
 
-### Example 3: Multiple conditions (AND)
+### Example 4: Multiple conditions (AND)
 **Query**: "fondos con exposición a USA y buena rentabilidad"
 **Reasoning**: Two conditions - country exposure AND performance metric
 
@@ -391,7 +423,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 }
 ```
 
-### Example 4: Search by region (Europe, USA, etc.)
+### Example 5: Search by region (Europe, USA, etc.)
 **Query**: "fondos con exposición a Europa"
 **Reasoning**: User wants funds focused on a REGION → use `geography` column filter (NOT exposure filter)
 
@@ -418,7 +450,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 }
 ```
 
-### Example 5: Search by fund name (fuzzy)
+### Example 6: Search by fund name (fuzzy)
 **Query**: "fondos de Fidelity"
 **Reasoning**: User wants funds from a specific manager → use column filter with fuzzy
 
@@ -445,7 +477,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 }
 ```
 
-### Example 6: Multiple options (OR)
+### Example 7: Multiple options (OR)
 **Query**: "fondos de salud o tecnología"
 **Reasoning**: Either sector matches → use OR logic
 
@@ -479,7 +511,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 }
 ```
 
-### Example 7: Numeric filter
+### Example 8: Numeric filter
 **Query**: "fondos con sharpe ratio superior a 1 en 3 años"
 **Reasoning**: Numeric comparison on metric column
 
@@ -506,7 +538,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 }
 ```
 
-### Example 8: Search by gold/oro theme
+### Example 9: Search by gold/oro theme
 **Query**: "fondos de oro" or "gold funds"
 **Reasoning**: Gold is a THEME in sector_or_theme column, NOT an exposure sector. Use column filter with contains.
 

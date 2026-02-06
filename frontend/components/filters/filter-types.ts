@@ -96,7 +96,7 @@ export const OPERATORS_BY_TYPE: Record<DataType, FilterOperator[]> = {
   date: ["gt", "gte", "lt", "lte", "between", "is_empty", "is_not_empty"],
   boolean: ["equals", "not_equals", "is_empty", "is_not_empty"],
   exposure: ["exists", "gt", "gte", "lt", "lte"],
-  exposure_fuzzy: ["fuzzy"],
+  exposure_fuzzy: ["fuzzy", "gte"],
 };
 
 // Columns that support fuzzy search

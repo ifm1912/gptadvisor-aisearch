@@ -279,6 +279,32 @@ class TestBuildMatchedExposuresQuery:
         assert len(fuzzy_params) == 1
         assert params[fuzzy_params[0]] == "Nvidia"
 
+    def test_top10positions_weight_filter(self):
+        """Test topTenPositions with weight filter uses fuzzy subtype matching."""
+        filters = [
+            FilterCondition(
+                id="f1",
+                type="exposure",
+                exposure_type="topTenPositions",
+                exposure_subtype="Apple",
+                exposure_field="weight",
+                operator="gte",
+                value=0.05,
+            )
+        ]
+        sql, params = build_matched_exposures_query([1, 2], filters)
+
+        # Should use %> for fuzzy subtype matching (not = for exact match)
+        assert "%>" in sql
+        assert "e.weight >=" in sql
+        # Check params
+        fuzzy_params = [k for k in params if "exp_subtype" in k]
+        assert len(fuzzy_params) == 1
+        assert params[fuzzy_params[0]] == "Apple"
+        weight_params = [k for k in params if "weight" in k]
+        assert len(weight_params) == 1
+        assert params[weight_params[0]] == 0.05
+
     def test_multiple_filters_or_combined(self):
         """Test multiple filters are combined with OR."""
         filters = [

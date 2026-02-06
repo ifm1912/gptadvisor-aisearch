@@ -437,6 +437,55 @@ class TestCompiler:
         assert "EXISTS" in result.sql
         assert "%>" in result.sql
 
+    def test_compile_top10positions_weight_gte(self):
+        """Test topTenPositions with weight >= filter uses fuzzy subtype matching."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="exposure",
+                        exposure_type="topTenPositions",
+                        exposure_subtype="Apple",
+                        exposure_field="weight",
+                        operator="gte",
+                        value=0.05,
+                    )
+                ],
+            )
+        )
+        result = compile_query(spec)
+        assert "EXISTS" in result.sql
+        # Should use %> for fuzzy subtype matching (not = for exact match)
+        assert "%>" in result.sql
+        assert ">=" in result.sql
+        assert "e.weight" in result.sql
+
+    def test_compile_country_weight_gte_uses_exact_match(self):
+        """Test that non-topTenPositions weight filter uses exact subtype matching."""
+        spec = QuerySpec(
+            filters=FilterGroup(
+                id="root",
+                children=[
+                    FilterCondition(
+                        id="f1",
+                        type="exposure",
+                        exposure_type="country",
+                        exposure_subtype="USA",
+                        exposure_field="weight",
+                        operator="gte",
+                        value=0.10,
+                    )
+                ],
+            )
+        )
+        result = compile_query(spec)
+        assert "EXISTS" in result.sql
+        assert "e.weight >=" in result.sql
+        # For country, subtype should be exact match (=), not fuzzy (%>)
+        assert "e.exposure_subtype =" in result.sql
+
 
 # ============================================================================
 # Fuzzy Relevance Ordering Tests
