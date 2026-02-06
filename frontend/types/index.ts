@@ -19,6 +19,25 @@ export interface Fund {
   inceptionDate?: string;
 }
 
+// Matched Exposure - returned when exposure filters are applied
+export interface MatchedExposure {
+  exposureType: string;
+  exposureSubtype: string;
+  weight: number | null;
+}
+
+// Search result with optional matched exposures
+export interface SearchResult {
+  id: number;
+  name: string;
+  isin?: string;
+  asset_type?: string;
+  ytd_rate_of_return?: number;
+  total_expense_ratio?: number;
+  [key: string]: unknown;
+  matched_exposures?: MatchedExposure[];
+}
+
 // Filter Types
 export type FilterOperator =
   | "equals"
@@ -74,6 +93,14 @@ export interface PaginationInfo {
   pageSize: number;
   totalCount: number;
   totalPages: number;
+}
+
+// Structured search response from API
+export interface SearchStructuredResponse {
+  data: SearchResult[];
+  querySpec: QuerySpec;
+  pagination: PaginationInfo;
+  hasExposureData: boolean;
 }
 
 // Quick Filter Types

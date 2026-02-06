@@ -34,7 +34,7 @@ const BOOLEAN_OPS = ["equals", "not_equals", "is_empty", "is_not_empty"] as cons
 const EXPOSURE_OPS = ["exists", "gt", "gte", "lt", "lte"] as const;
 
 // Exposure fuzzy operators
-const EXPOSURE_FUZZY_OPS = ["fuzzy"] as const;
+const EXPOSURE_FUZZY_OPS = ["fuzzy", "gte"] as const;
 
 /**
  * Complete filter configuration aligned with data-model.md

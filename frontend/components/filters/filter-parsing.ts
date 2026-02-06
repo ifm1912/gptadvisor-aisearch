@@ -103,7 +103,7 @@ export const EDITABLE_OPERATORS: Partial<Record<DataType, FilterOperator[]>> = {
   percent: ["between", "gt", "gte", "lt", "lte", "equals"],
   boolean: ["equals"],
   exposure: ["exists", "gte"],
-  exposure_fuzzy: ["fuzzy"],
+  exposure_fuzzy: ["fuzzy", "gte"],
   date: ["between", "gt", "gte", "lt", "lte"],
 };
 
@@ -243,9 +243,21 @@ function conditionToSimpleValue(
 
   // Exposure fuzzy fields
   if (filterDef.dataType === "exposure_fuzzy") {
+    if (
+      condition.operator === "gte" &&
+      condition.exposureField === "weight"
+    ) {
+      return {
+        ...base,
+        textValue: condition.exposureSubtype || "",
+        exposureMode: "gte",
+        exposureWeight: Number(condition.value) * 100,
+      };
+    }
     return {
       ...base,
       textValue: condition.exposureSubtype || String(condition.value || ""),
+      exposureMode: "exists",
     };
   }
 

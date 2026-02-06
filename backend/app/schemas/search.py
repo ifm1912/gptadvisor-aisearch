@@ -11,6 +11,7 @@ from app.schemas.query import FilterGroup, QuerySpec
 __all__ = [
     "ConversationTurn",
     "FollowUpSuggestion",
+    "MatchedExposure",
     "SearchContext",
     "SearchNLRequest",
     "SearchNLResponse",
@@ -19,6 +20,21 @@ __all__ = [
     "QuickSearchResponse",
     "Pagination",
 ]
+
+
+class MatchedExposure(BaseModel):
+    """
+    An exposure record that matched the filter criteria.
+
+    This is returned alongside search results when exposure filters are applied,
+    allowing verification that the filters worked correctly.
+    """
+
+    exposure_type: str = Field(alias="exposureType", description="Type of exposure (e.g., 'country', 'equitySector')")
+    exposure_subtype: str = Field(alias="exposureSubtype", description="Specific value (e.g., 'USA', 'Technology')")
+    weight: float | None = Field(default=None, description="Weight/percentage of exposure (0.0-1.0)")
+
+    model_config = {"populate_by_name": True}
 
 
 class ConversationTurn(BaseModel):
@@ -113,11 +129,21 @@ class SearchNLResponse(BaseModel):
 
 
 class SearchStructuredResponse(BaseModel):
-    """Response for structured search (no AI message)."""
+    """
+    Response for structured search (no AI message).
+
+    When exposure filters are applied, each result in `data` will include
+    a `matched_exposures` field with the exposure data that matched the filters.
+    """
 
     data: list[dict[str, Any]] = Field(description="Search results")
     query_spec: QuerySpec = Field(alias="querySpec")
     pagination: Pagination
+    has_exposure_data: bool = Field(
+        default=False,
+        alias="hasExposureData",
+        description="True when results include matched_exposures (exposure filters were applied)",
+    )
 
     model_config = {"populate_by_name": True}
 
