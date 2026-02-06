@@ -192,11 +192,16 @@ class TestSearchEndpoints:
         from app.agent.graph import AgentResponse
 
         # Mock the agent to avoid real OpenAI calls
-        async def mock_run_search_agent(query: str, db) -> AgentResponse:
+        from app.agent.graph import FollowUpSuggestion
+
+        async def mock_run_search_agent(query: str, db, context=None) -> AgentResponse:
             return AgentResponse(
                 query_spec=QuerySpec(),
                 ai_message=f"Buscando: {query}",
-                follow_ups=["Sugerencia 1", "Sugerencia 2"],
+                follow_ups=[
+                    FollowUpSuggestion(display_text="Sugerencia 1", full_query="sugerencia 1"),
+                    FollowUpSuggestion(display_text="Sugerencia 2", full_query="sugerencia 2"),
+                ],
             )
 
         # Patch where it's imported (in search_service module)

@@ -1,5 +1,6 @@
 """Search service - business logic for search operations."""
 
+import json
 import logging
 from collections import defaultdict
 
@@ -351,20 +352,42 @@ class SearchService:
             AnalyzeResponse with AI analysis and new follow-ups
         """
         try:
-            logger.info(f"Analyzing applied QuerySpec with {result_count} results")
+            # Execute real query to get accurate count and sample rows
+            # (frontend count may be stale due to race condition)
+            sample_rows: list[dict] = []
+            try:
+                sample_spec = applied_query_spec.model_copy(update={"page": 1, "page_size": 25})
+                compiled = compile_query(sample_spec)
+                await db.execute(
+                    text(f"SET LOCAL pg_trgm.similarity_threshold = {settings.fuzzy_threshold}")
+                )
+                count_result = await db.execute(text(compiled.count_sql), compiled.params)
+                result_count = count_result.scalar() or 0
+                result = await db.execute(text(compiled.sql), compiled.params)
+                sample_rows = [dict(row) for row in result.mappings().all()]
+            except Exception as e:
+                logger.warning(f"Sample query failed in analyze, using frontend count: {e}")
+
+            logger.info(f"Analyzing applied QuerySpec with {result_count} results ({len(sample_rows)} sample rows)")
 
             # Build the analyze prompt for the agent
             query_spec_json = applied_query_spec.model_dump_json(indent=2)
+
+            # Format sample rows for the prompt
+            sample_text = ""
+            if sample_rows:
+                sample_text = f"\n\nSample results (first {len(sample_rows)} of {result_count}):\n{json.dumps(sample_rows, default=str, ensure_ascii=False, indent=2)}"
+
             analyze_prompt = f"""ANALYZE APPLIED QUERYSPEC
 
 Applied QuerySpec:
 {query_spec_json}
 
-Result count: {result_count}
+Result count: {result_count}{sample_text}
 
 Analyze these results and provide follow-up suggestions. Remember:
 1. Return the SAME applied_query_spec as query_spec (no changes)
-2. Generate ai_message explaining what was found
+2. Generate ai_message explaining what was found (use insights from the sample data)
 3. Generate follow_ups with NEW querySpecs (building on the applied one)
 4. Generate search_description summarizing the current search"""
 

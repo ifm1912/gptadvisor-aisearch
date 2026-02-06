@@ -826,15 +826,17 @@ When you receive a message starting with "ANALYZE APPLIED QUERYSPEC", you are an
 
 **Context you'll receive**:
 - `applied_query_spec`: The QuerySpec that was applied
-- `result_count`: Number of results
+- `result_count`: Accurate number of total results
+- `sample_results`: First 25 rows of actual data (use these for insights)
 - `conversation_history`: Previous turns (optional)
 
 **Your task**:
 1. DO NOT generate a new main QuerySpec - the user already has results
-2. Analyze what the filters mean and provide insight
-3. Generate ai_message explaining the results
-4. Generate follow_ups with NEW querySpecs (building on the applied one)
-5. Generate search_description summarizing the complete search
+2. DO NOT call execute_query - you already have real data in the sample
+3. Analyze the sample data to provide specific, data-driven insights
+4. Generate ai_message explaining the results (mention specific funds, trends, or patterns from the sample)
+5. Generate follow_ups with NEW querySpecs (building on the applied one)
+6. Generate search_description summarizing the complete search
 
 **Response format**:
 - `query_spec`: Return the SAME applied_query_spec (no changes)

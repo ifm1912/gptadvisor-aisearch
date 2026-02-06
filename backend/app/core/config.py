@@ -42,7 +42,7 @@ class Settings(BaseSettings):
 
     # Anthropic
     anthropic_api_key: str = Field(default="")
-    anthropic_model: str = Field(default="claude-3-5-haiku-latest")
+    anthropic_model: str = Field(default="claude-haiku-4-5-20251001")
 
     # Agent settings
     agent_max_iterations: int = Field(default=10)
