@@ -299,7 +299,7 @@ It also supports **minimum weight** filtering: use `exposureField: "weight"`, `o
 | Operator | Use for | Example |
 |----------|---------|---------|
 | `exists` | Has any exposure (use with `exposureSubtype`) | Sector "Technology", Country "USA" |
-| `fuzzy` | Fuzzy text search (use with `value`) | **Only for `top10positions`**: company name search |
+| `fuzzy` | Fuzzy text search (use with `value`) | **Only for `topTenPositions`**: company name search |
 | `gt`, `gte` | Minimum exposure % | Exposure to "USA" greater than 0.5 (50%) |
 
 ---
