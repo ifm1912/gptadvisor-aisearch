@@ -3,7 +3,7 @@
 from typing import Annotated, Any, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 # ============================================================================
@@ -86,7 +86,7 @@ class FilterCondition(BaseModel):
 
     # Common
     operator: Operator
-    value: Any = Field(description="Value(s) to compare against")
+    value: Any = Field(default=None, description="Value(s) to compare against (optional for 'exists' operator)")
     display_label: str | None = Field(default=None, alias="displayLabel")
 
     model_config = {"populate_by_name": True}
@@ -110,6 +110,37 @@ class FilterGroup(BaseModel):
     )
 
     model_config = {"populate_by_name": True}
+
+    @field_validator("children", mode="before")
+    @classmethod
+    def parse_children(cls, v: list) -> list:
+        """
+        Parse children to correctly discriminate between FilterCondition and FilterGroup.
+
+        The key discriminator is the 'type' field:
+        - If 'type' is present -> FilterCondition
+        - If 'children' or 'logicalOperator' present without 'type' -> FilterGroup
+        """
+        if not isinstance(v, list):
+            return v
+
+        parsed = []
+        for item in v:
+            if isinstance(item, dict):
+                # Discriminate based on presence of 'type' field
+                if "type" in item:
+                    # It's a FilterCondition
+                    parsed.append(FilterCondition.model_validate(item))
+                elif "children" in item or "logicalOperator" in item:
+                    # It's a FilterGroup
+                    parsed.append(FilterGroup.model_validate(item))
+                else:
+                    # Default to treating as FilterGroup for backwards compatibility
+                    parsed.append(FilterGroup.model_validate(item))
+            else:
+                # Already parsed object
+                parsed.append(item)
+        return parsed
 
     def is_empty(self) -> bool:
         """Check if the group has no children."""

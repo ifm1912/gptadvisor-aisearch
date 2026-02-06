@@ -53,8 +53,8 @@ def build_matched_exposures_query(
         params[name] = value
         return f":{name}"
 
-    # Build instrument ID list parameter
-    ids_param = add_param(tuple(instrument_ids), "ids")
+    # Build instrument ID list parameter (use list for ANY() operator)
+    ids_param = add_param(list(instrument_ids), "ids")
 
     # Build conditions for each exposure filter
     filter_conditions: list[str] = []
@@ -138,7 +138,7 @@ def build_matched_exposures_query(
             e.exposure_subtype,
             e.weight
         FROM {settings.table_exposures} e
-        WHERE e.instrument_id IN {ids_param}
+        WHERE e.instrument_id = ANY({ids_param})
           AND ({filter_clause})
         ORDER BY e.instrument_id, e.exposure_type, e.weight DESC NULLS LAST
     """

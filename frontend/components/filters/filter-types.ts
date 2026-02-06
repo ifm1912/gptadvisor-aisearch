@@ -222,6 +222,91 @@ export function formatFilterValue(
   return translateValue(value, filterDef);
 }
 
+// ISO country codes to display names (for exposure filter chips)
+const COUNTRY_LABELS: Record<string, string> = {
+  USA: "Estados Unidos",
+  GBR: "Reino Unido",
+  FRA: "Francia",
+  DEU: "Alemania",
+  ESP: "España",
+  ITA: "Italia",
+  JPN: "Japón",
+  CHN: "China",
+  CHE: "Suiza",
+  CAN: "Canadá",
+  AUS: "Australia",
+  NLD: "Países Bajos",
+  BRA: "Brasil",
+  MEX: "México",
+  IND: "India",
+  KOR: "Corea del Sur",
+  TWN: "Taiwán",
+  HKG: "Hong Kong",
+  SGP: "Singapur",
+  NOR: "Noruega",
+  SWE: "Suecia",
+  DNK: "Dinamarca",
+  FIN: "Finlandia",
+  BEL: "Bélgica",
+  AUT: "Austria",
+  IRL: "Irlanda",
+  PRT: "Portugal",
+  GRC: "Grecia",
+  POL: "Polonia",
+  CZE: "Rep. Checa",
+  HUN: "Hungría",
+  ROU: "Rumanía",
+  ZAF: "Sudáfrica",
+  ARE: "EAU",
+  SAU: "Arabia Saudí",
+  ISR: "Israel",
+  TUR: "Turquía",
+  RUS: "Rusia",
+  IDN: "Indonesia",
+  MYS: "Malasia",
+  THA: "Tailandia",
+  PHL: "Filipinas",
+  VNM: "Vietnam",
+  NZL: "Nueva Zelanda",
+  CHL: "Chile",
+  COL: "Colombia",
+  PER: "Perú",
+  ARG: "Argentina",
+  LUX: "Luxemburgo",
+};
+
+// Sector labels for equitySector exposure
+const SECTOR_LABELS: Record<string, string> = {
+  Technology: "Tecnología",
+  Healthcare: "Salud",
+  "Financial Services": "Servicios Financieros",
+  Industrials: "Industrial",
+  "Consumer Cyclical": "Consumo Cíclico",
+  "Consumer Defensive": "Consumo Defensivo",
+  Energy: "Energía",
+  "Basic Materials": "Materiales Básicos",
+  "Real Estate": "Inmobiliario",
+  Utilities: "Servicios Públicos",
+  "Communication Services": "Comunicaciones",
+};
+
+/**
+ * Translate an exposure subtype value to a display label
+ */
+function translateExposureSubtype(exposureType: string | undefined, value: string): string {
+  if (!exposureType) return value;
+
+  if (exposureType === "country" && COUNTRY_LABELS[value]) {
+    return COUNTRY_LABELS[value];
+  }
+
+  if (exposureType === "equitySector" && SECTOR_LABELS[value]) {
+    return SECTOR_LABELS[value];
+  }
+
+  return value;
+}
+
 // Compact operator symbols for display labels
 const OPERATOR_SYMBOLS: Record<string, string> = {
   equals: ":",
@@ -255,7 +340,14 @@ export function generateFilterDisplayLabel(
   const opSymbol = OPERATOR_SYMBOLS[condition.operator] || condition.operator;
   const opDef = OPERATORS[condition.operator];
 
-  // Operators without value
+  // Exposure with subtype (exists operator) - check BEFORE requiresValue
+  // because exists has requiresValue=false but we still want to show the subtype
+  if (condition.type === "exposure" && condition.exposureSubtype && !opDef?.requiresValue) {
+    const subtypeLabel = translateExposureSubtype(condition.exposureType, condition.exposureSubtype);
+    return `${fieldLabel}: ${subtypeLabel}`;
+  }
+
+  // Operators without value (non-exposure)
   if (!opDef?.requiresValue) {
     return `${fieldLabel} ${opSymbol}`;
   }
@@ -265,14 +357,15 @@ export function generateFilterDisplayLabel(
     const weightOpSymbol = OPERATOR_SYMBOLS[condition.operator] || condition.operator;
     const weightPercent = `${(Number(condition.value) * 100).toFixed(0)}%`;
     if (condition.exposureSubtype) {
-      return `${fieldLabel}: ${condition.exposureSubtype} ${weightOpSymbol} ${weightPercent}`;
+      const subtypeLabel = translateExposureSubtype(condition.exposureType, condition.exposureSubtype);
+      return `${fieldLabel}: ${subtypeLabel} ${weightOpSymbol} ${weightPercent}`;
     }
     return `${fieldLabel} ${weightOpSymbol} ${weightPercent}`;
   }
 
-  // Exposure with subtype only (exists operator)
-  if (condition.type === "exposure" && condition.exposureSubtype) {
-    return `${fieldLabel}: ${condition.exposureSubtype}`;
+  // Exposure with fuzzy search (topTenPositions)
+  if (condition.type === "exposure" && condition.operator === "fuzzy" && condition.value) {
+    return `${fieldLabel}: ${condition.value}`;
   }
 
   // Format value

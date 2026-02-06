@@ -40,11 +40,11 @@ class TestSchemaEndpoint:
         assert instruments_table["name"] == "instruments"
         assert "columns" in instruments_table
 
-        # Verify exposure types
+        # Verify exposure types (camelCase format)
         assert len(data["exposureTypes"]) > 0
         exposure_types = {e["type"] for e in data["exposureTypes"]}
-        assert "countries" in exposure_types
-        assert "equitysector" in exposure_types
+        assert "country" in exposure_types
+        assert "equitySector" in exposure_types
 
 
 # ============================================================================
@@ -84,14 +84,14 @@ class TestFilterEndpoints:
         from app.schemas import ExposureOption, ExposureOptionsResponse
 
         mock_get_options.return_value = ExposureOptionsResponse(
-            exposure_type="countries",
+            exposure_type="country",
             options=[
                 ExposureOption(value="USA", label="Estados Unidos", count=1000),
                 ExposureOption(value="GBR", label="Reino Unido", count=500),
             ],
         )
 
-        response = client.get("/api/v1/filters/exposure-options?type=countries")
+        response = client.get("/api/v1/filters/exposure-options?type=country")
 
         # Note: This test may not work without proper async handling
         # The actual endpoint requires DB connection
@@ -321,7 +321,7 @@ class TestQueryBuilderIntegration:
                     FilterCondition(
                         id="f1",
                         type="exposure",
-                        exposure_type="equitysector",
+                        exposure_type="equitySector",
                         exposure_subtype="Technology",
                         operator="exists",
                         value=None,

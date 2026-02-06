@@ -237,7 +237,7 @@ class TestBuildMatchedExposuresQuery:
         # Check for ids param
         ids_param = [k for k in params if "ids" in k]
         assert len(ids_param) == 1
-        assert params[ids_param[0]] == (1, 2, 3)
+        assert params[ids_param[0]] == [1, 2, 3]
 
     def test_weight_gte_filter(self):
         """Test building query for weight >= filter."""

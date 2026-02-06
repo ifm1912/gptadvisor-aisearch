@@ -40,21 +40,26 @@ User mentions...
 │
 ├─► A COMPANY NAME (Apple, Nvidia, Microsoft, Tesla...)
 │   └─► Use EXPOSURE filter with FUZZY search:
-│       exposureType="top10positions", operator="fuzzy", value="<company>"
+│       exposureType="topTenPositions", operator="fuzzy", value="<company>"
 │       This searches funds that HOLD this company in their top 10 positions
 │
 ├─► A SECTOR (technology, healthcare, energy...)
-│   └─► Use EXPOSURE filter: exposureType="equitysector", operator="exists", exposureSubtype="<sector>"
+│   └─► Use EXPOSURE filter: exposureType="equitySector", operator="exists", exposureSubtype="<sector>"
 │
 ├─► GOLD / ORO (commodities related to gold)
 │   └─► Use COLUMN filter: column="sector_or_theme", operator="contains", value="Gold"
 │       Gold is a THEME, not a sector in exposures. Always use sector_or_theme column.
 │
-├─► A COUNTRY (USA, Spain, Japan...)
-│   └─► Use EXPOSURE filter: exposureType="countries", operator="exists", exposureSubtype="<country_code>"
+├─► A REGION (Europe, USA, Global, Emerging Markets...)
+│   └─► Use COLUMN filter: column="geography", operator="contains", value="<region>"
+│       Valid values: "Europe", "USA", "Global", "Japan", "Emerging Markets", "Asia", etc.
+│
+├─► A SPECIFIC COUNTRY CODE (GBR, FRA, DEU, ESP...)
+│   └─► Use EXPOSURE filter: exposureType="country", operator="exists", exposureSubtype="<ISO_code>"
+│       Use 3-letter ISO codes: USA, GBR, FRA, DEU, ESP, JPN, CHN, etc.
 │
 ├─► A CURRENCY (USD, EUR, GBP...)
-│   └─► Use EXPOSURE filter: exposureType="currencies", operator="exists", exposureSubtype="<currency>"
+│   └─► Use EXPOSURE filter: exposureType="currency", operator="exists", exposureSubtype="<currency>"
 │
 ├─► A FUND NAME or MANAGER (Fidelity, BlackRock, Vanguard...)
 │   └─► Use COLUMN filter: column="name" or "management_company_name", operator="fuzzy"
@@ -97,17 +102,17 @@ A leaf node tests ONE condition. It MUST have `type` and cannot have `children`.
 }
 ```
 
-**Exposure filter for top10positions** (fuzzy search on company names):
+**Exposure filter for topTenPositions** (fuzzy search on company names):
 ```json
 {
   "id": "f3",
   "type": "exposure",
-  "exposureType": "top10positions",
+  "exposureType": "topTenPositions",
   "operator": "fuzzy",
   "value": "<company_name>"
 }
 ```
-NOTE: `top10positions` uses `operator: "fuzzy"` with `value` field, NOT `exposureSubtype`!
+NOTE: `topTenPositions` uses `operator: "fuzzy"` with `value` field, NOT `exposureSubtype`!
 
 ### 2. GROUP NODE (combines multiple filters)
 A group node combines children with AND/OR. It MUST have `logicalOperator` and `children`.
@@ -258,14 +263,18 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 
 | exposureType | What it searches | Operator to use | Example |
 |--------------|------------------|-----------------|---------|
-| `top10positions` | Company names in fund's top 10 holdings | `fuzzy` + `value` | Search "Nvidia", "Apple", "Microsoft" |
-| `equitysector` | Equity sectors | `exists` + `exposureSubtype` | "Technology", "Healthcare", "Energy" |
-| `countries` | Countries with investments | `exists` + `exposureSubtype` | "USA", "GBR", "DEU", "ESP" |
-| `currencies` | Currency exposure | `exists` + `exposureSubtype` | "USD", "EUR", "GBP" |
-| `bondsector` | Fixed income sectors | `exists` + `exposureSubtype` | "Corporate Bond", "Government" |
-| `assettype` | Asset type breakdown | `exists` + `exposureSubtype` | "EQUITY", "FIXED INCOME" |
+| `topTenPositions` | Company names in fund's top 10 holdings | `fuzzy` + `value` | Search "Nvidia", "Apple", "Microsoft" |
+| `equitySector` | Equity sectors | `exists` + `exposureSubtype` | "Technology", "Healthcare", "Energy", "Financial Services" |
+| `country` | Specific country exposure (ISO codes) | `exists` + `exposureSubtype` | "USA", "GBR", "FRA", "DEU", "ESP", "JPN" |
+| `currency` | Currency exposure | `exists` + `exposureSubtype` | "USD", "EUR", "GBP" |
+| `bondSector` | Fixed income sectors | `exists` + `exposureSubtype` | "Corporate Bond", "Government" |
+| `assetType` | Asset type breakdown | `exists` + `exposureSubtype` | "EQUITY", "FIXED INCOME" |
 
-**IMPORTANT**: `top10positions` is DIFFERENT - it uses `operator: "fuzzy"` with `value` field for company name search!
+**NOTE ON GEOGRAPHY vs COUNTRY**:
+- For REGIONS (Europe, USA, Asia, Emerging Markets): Use COLUMN filter on `geography` with `contains`
+- For SPECIFIC COUNTRIES (individual country holdings): Use EXPOSURE filter with `country` and 3-letter ISO codes
+
+**IMPORTANT**: `topTenPositions` is DIFFERENT - it uses `operator: "fuzzy"` with `value` field for company name search!
 
 ---
 
@@ -296,7 +305,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 
 ### Example 1: Search by company holding
 **Query**: "fondos que inviertan en Nvidia"
-**Reasoning**: User wants funds that HOLD Nvidia stock → use `top10positions` with `fuzzy` operator
+**Reasoning**: User wants funds that HOLD Nvidia stock → use `topTenPositions` with `fuzzy` operator
 
 ```json
 {
@@ -308,7 +317,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
       {
         "id": "f1",
         "type": "exposure",
-        "exposureType": "top10positions",
+        "exposureType": "topTenPositions",
         "operator": "fuzzy",
         "value": "Nvidia"
       }
@@ -323,7 +332,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 
 ### Example 2: Search by sector
 **Query**: "fondos de tecnología con buena rentabilidad"
-**Reasoning**: User wants sector exposure → use `equitysector`
+**Reasoning**: User wants sector exposure → use `equitySector`
 
 ```json
 {
@@ -335,7 +344,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
       {
         "id": "f1",
         "type": "exposure",
-        "exposureType": "equitysector",
+        "exposureType": "equitySector",
         "exposureSubtype": "Technology",
         "operator": "exists"
       }
@@ -362,7 +371,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
       {
         "id": "f1",
         "type": "exposure",
-        "exposureType": "countries",
+        "exposureType": "country",
         "exposureSubtype": "USA",
         "operator": "exists"
       },
@@ -382,7 +391,34 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 }
 ```
 
-### Example 4: Search by fund name (fuzzy)
+### Example 4: Search by region (Europe, USA, etc.)
+**Query**: "fondos con exposición a Europa"
+**Reasoning**: User wants funds focused on a REGION → use `geography` column filter (NOT exposure filter)
+
+```json
+{
+  "base": "instruments",
+  "filters": {
+    "id": "root",
+    "logicalOperator": "AND",
+    "children": [
+      {
+        "id": "f1",
+        "type": "column",
+        "column": "geography",
+        "operator": "contains",
+        "value": "Europe"
+      }
+    ]
+  },
+  "columns": ["name", "isin", "geography", "asset_type", "ytd_rate_of_return"],
+  "sort": [{"column": "ytd_rate_of_return", "direction": "DESC"}],
+  "page": 1,
+  "pageSize": 25
+}
+```
+
+### Example 5: Search by fund name (fuzzy)
 **Query**: "fondos de Fidelity"
 **Reasoning**: User wants funds from a specific manager → use column filter with fuzzy
 
@@ -409,7 +445,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 }
 ```
 
-### Example 5: Multiple options (OR)
+### Example 6: Multiple options (OR)
 **Query**: "fondos de salud o tecnología"
 **Reasoning**: Either sector matches → use OR logic
 
@@ -423,14 +459,14 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
       {
         "id": "f1",
         "type": "exposure",
-        "exposureType": "equitysector",
+        "exposureType": "equitySector",
         "exposureSubtype": "Healthcare",
         "operator": "exists"
       },
       {
         "id": "f2",
         "type": "exposure",
-        "exposureType": "equitysector",
+        "exposureType": "equitySector",
         "exposureSubtype": "Technology",
         "operator": "exists"
       }
@@ -443,7 +479,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 }
 ```
 
-### Example 6: Numeric filter
+### Example 7: Numeric filter
 **Query**: "fondos con sharpe ratio superior a 1 en 3 años"
 **Reasoning**: Numeric comparison on metric column
 
@@ -470,7 +506,7 @@ Exposures represent what a fund INVESTS IN. Use exposure filters to find funds b
 }
 ```
 
-### Example 7: Search by gold/oro theme
+### Example 8: Search by gold/oro theme
 **Query**: "fondos de oro" or "gold funds"
 **Reasoning**: Gold is a THEME in sector_or_theme column, NOT an exposure sector. Use column filter with contains.
 
@@ -657,7 +693,7 @@ When you receive a message starting with "REFINEMENT REQUEST", you are **continu
   "logicalOperator": "AND",
   "children": [
     {"id": "f1", "type": "column", "column": "asset_type", "operator": "equals", "value": "Equity"},
-    {"id": "f2", "type": "exposure", "exposureType": "countries", "exposureSubtype": "Europe", "operator": "exists"}
+    {"id": "f2", "type": "exposure", "exposureType": "country", "exposureSubtype": "Europe", "operator": "exists"}
   ]
 }
 ```
@@ -671,7 +707,7 @@ When you receive a message starting with "REFINEMENT REQUEST", you are **continu
   "logicalOperator": "AND",
   "children": [
     {"id": "f1", "type": "column", "column": "asset_type", "operator": "equals", "value": "Equity"},
-    {"id": "f2", "type": "exposure", "exposureType": "countries", "exposureSubtype": "Europe", "operator": "exists"},
+    {"id": "f2", "type": "exposure", "exposureType": "country", "exposureSubtype": "Europe", "operator": "exists"},
     {"id": "f3", "type": "column", "column": "total_expense_ratio", "operator": "lt", "value": 0.01}
   ]
 }
