@@ -215,8 +215,8 @@ export function FundCardsRow({
   // Loading state
   if (isLoading) {
     return (
-      <div className={cn("space-y-3", className)}>
-        <h2 className="text-sm font-medium text-text-secondary">{title}</h2>
+      <div className={cn("space-y-4 md:space-y-5", className)}>
+        <h2 className="text-base font-medium text-text-secondary">{title}</h2>
         <div className="overflow-hidden">
           <div className="flex gap-4">
             {Array.from({ length: 6 }).map((_, index) => (
@@ -231,8 +231,8 @@ export function FundCardsRow({
   // Empty state
   if (funds.length === 0 && emptyMessage) {
     return (
-      <div className={cn("space-y-3", className)}>
-        <h2 className="text-sm font-medium text-text-secondary">{title}</h2>
+      <div className={cn("space-y-4 md:space-y-5", className)}>
+        <h2 className="text-base font-medium text-text-secondary">{title}</h2>
         <div className="py-6 text-center text-sm text-text-muted">
           {emptyMessage}
         </div>
@@ -247,8 +247,8 @@ export function FundCardsRow({
   const showArrows = !isMobile && funds.length > getVisibleCards();
 
   return (
-    <div className={cn("space-y-3", className)}>
-      <h2 className="text-sm font-medium text-text-secondary">{title}</h2>
+    <div className={cn("space-y-4 md:space-y-5", className)}>
+      <h2 className="text-base font-medium text-text-secondary">{title}</h2>
 
       <div
         className="relative group"

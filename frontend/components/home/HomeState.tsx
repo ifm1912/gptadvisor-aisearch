@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { FundCardsRow } from "./FundCardsRow";
 import {
@@ -8,7 +9,6 @@ import {
   useFeaturedFunds,
   useRecentlyViewedFunds,
 } from "@/lib/hooks";
-import { useSearchStore } from "@/lib/store";
 import type { FundCardData } from "@/types/api";
 
 interface HomeStateProps {
@@ -24,9 +24,9 @@ interface HomeStateProps {
  * 2. Featured/popular funds (from backend config)
  */
 export function HomeState({ className }: HomeStateProps) {
+  const router = useRouter();
   // Recently viewed state from localStorage
   const { fundIds: recentFundIds, isLoaded, addFund } = useRecentlyViewed();
-  const { setSelectedFundId } = useSearchStore();
 
   // Fetch recently viewed funds from API
   const {
@@ -44,12 +44,11 @@ export function HomeState({ className }: HomeStateProps) {
   const handleFundClick = (fund: FundCardData) => {
     // Track in recently viewed
     addFund(fund.id);
-    // Open product detail modal
-    setSelectedFundId(fund.id);
+    router.push(`/product/${fund.id}`);
   };
 
   return (
-    <div className={cn("space-y-8", className)}>
+    <div className={cn("space-y-10 md:space-y-12", className)}>
       {/* Recently Viewed Section */}
       {(isLoaded && recentFundIds.length > 0) && (
         <FundCardsRow

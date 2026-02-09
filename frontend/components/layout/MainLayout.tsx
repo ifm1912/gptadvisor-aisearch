@@ -70,7 +70,7 @@ export function MainLayout({ children }: MainLayoutProps) {
             <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent" />
 
             {/* Scrollable content area */}
-            <div className="flex-1 overflow-y-auto overflow-x-hidden">
+            <div className="flex-1 overflow-y-auto overflow-x-hidden px-2 md:px-4 lg:px-6">
               {children}
             </div>
           </div>

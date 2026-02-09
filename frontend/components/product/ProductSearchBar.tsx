@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Search, Sparkles, Loader2, X, ChevronRight } from "lucide-react";
 import { cn, debounce } from "@/lib/utils";
 import { api } from "@/lib/api";
@@ -65,10 +66,10 @@ function RecentFunds() {
 
 // Separate component for fund chip to avoid re-rendering issues
 function FundChip({ fund }: { fund: Instrument }) {
-  const setSelectedFundId = useSearchStore((s) => s.setSelectedFundId);
+  const router = useRouter();
   return (
     <button
-      onClick={() => setSelectedFundId(String(fund.id))}
+      onClick={() => router.push(`/product/${fund.id}`)}
       className="bg-gray-50 hover:bg-gray-100 border rounded-full px-3 py-1.5 text-sm text-text-primary transition-colors text-left"
     >
       <p className="font-medium truncate">{fund.name}</p>
@@ -79,6 +80,7 @@ function FundChip({ fund }: { fund: Instrument }) {
 
 
 export function ProductSearchBar({ className }: ProductSearchBarProps) {
+  const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
   const [results, setResults] = useState<Instrument[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -86,7 +88,7 @@ export function ProductSearchBar({ className }: ProductSearchBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const { setSelectedFundId, setUserQuery } = useSearchStore();
+  const { setUserQuery } = useSearchStore();
   const { searchNL, isSearching: isNLSearching } = useNLSearch();
   const { hasRecentlyViewed } = useRecentlyViewed(); // Get the status from useRecentlyViewed
 
@@ -172,7 +174,7 @@ export function ProductSearchBar({ className }: ProductSearchBarProps) {
   };
 
   const handleSelectFund = (fundId: number) => {
-    setSelectedFundId(String(fundId));
+    router.push(`/product/${fundId}`);
     setSearchTerm("");
     setIsFocused(false);
     setResults([]);
@@ -181,9 +183,10 @@ export function ProductSearchBar({ className }: ProductSearchBarProps) {
   const handleAISearch = () => {
     if (searchTerm.trim().length < 2 || isNLSearching) return;
     const query = searchTerm.trim();
-    // This will close the modal via the store effect in MainLayout
-    setUserQuery(query); 
+    // Sets query context and runs AI search from product context
+    setUserQuery(query);
     searchNL(query);
+    router.push("/");
     setSearchTerm("");
     setIsFocused(false);
     setResults([]);
@@ -279,10 +282,15 @@ export function ProductSearchBar({ className }: ProductSearchBarProps) {
                     </p>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    {fund.ytd_rate_of_return !== undefined && (
-                       <Badge variant={fund.ytd_rate_of_return >=0 ? "success" : "destructive"}>
-                         {formatPercent(fund.ytd_rate_of_return)}
-                       </Badge>
+                    {fund.ytd_rate_of_return !== undefined && fund.ytd_rate_of_return !== null && (
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-medium uppercase tracking-wide text-text-muted">
+                          YTD
+                        </span>
+                        <Badge variant={fund.ytd_rate_of_return >= 0 ? "positive" : "negative"}>
+                          {formatPercent(fund.ytd_rate_of_return)}
+                        </Badge>
+                      </div>
                     )}
                     <ChevronRight className="h-4 w-4 text-gray-400" />
                   </div>

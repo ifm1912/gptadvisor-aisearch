@@ -13,7 +13,7 @@ interface ProductAIChatInputProps {
 export function ProductAIChatInput({ fundName }: ProductAIChatInputProps) {
   const [query, setQuery] = useState("");
   const { searchNL, isSearching } = useNLSearch();
-  const { setUserQuery, setSelectedFundId } = useSearchStore();
+  const { setUserQuery } = useSearchStore();
 
   const placeholder = `Pregunta lo que quieras sobre ${fundName}...`;
 
@@ -25,10 +25,7 @@ export function ProductAIChatInput({ fundName }: ProductAIChatInputProps) {
       
       // Set the user query in the store, which triggers the search
       setUserQuery(fullQuery);
-      
-      // Close the product detail modal
-      setSelectedFundId(null);
-      
+
       // Execute the search
       searchNL(fullQuery);
 

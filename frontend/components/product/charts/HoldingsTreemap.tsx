@@ -74,7 +74,7 @@ function CustomizedContent({ x = 0, y = 0, width = 0, height = 0, index = 0, nam
           fontWeight={600}
           style={{ textShadow: "0 1px 2px rgba(0,0,0,0.5)" }}
         >
-          {(value * 100).toFixed(1)}%
+          {value.toFixed(1)}%
         </text>
       )}
     </g>
@@ -100,7 +100,7 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
     <div className="bg-white rounded-lg shadow-lg border border-border-light p-3">
       <div className="text-sm font-medium text-text-primary mb-1">{data.name}</div>
       <div className="text-sm text-text-secondary">
-        Peso: <span className="font-semibold text-text-primary">{(data.value * 100).toFixed(2)}%</span>
+        Peso: <span className="font-semibold text-text-primary">{data.value.toFixed(2)}%</span>
       </div>
     </div>
   );

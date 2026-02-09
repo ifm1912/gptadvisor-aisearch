@@ -1,5 +1,6 @@
 // Product detail components
 export { ProductDetailModal } from "./ProductDetailModal";
+export { ProductDetailPage } from "./ProductDetailPage";
 export { ProductHeader } from "./ProductHeader";
 export { ProductTabs } from "./ProductTabs";
 export { ProductSearchBar } from "./ProductSearchBar";
