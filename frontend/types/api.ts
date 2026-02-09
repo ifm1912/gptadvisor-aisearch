@@ -209,6 +209,18 @@ export interface FeaturedFundsResponse {
 }
 
 // ============================================================================
+// SSE Streaming Types
+// ============================================================================
+
+export type SSEEventType = "status" | "query_spec" | "ai_message"
+  | "explanation" | "search_description" | "follow_ups" | "done" | "error";
+
+export interface SSEEvent {
+  event: SSEEventType;
+  data: unknown;
+}
+
+// ============================================================================
 // Error Types
 // ============================================================================
 

@@ -6,7 +6,7 @@ import { Search, Sparkles, Loader2, X, ChevronRight } from "lucide-react";
 import { cn, debounce } from "@/lib/utils";
 import { api } from "@/lib/api";
 import { useSearchStore } from "@/lib/store";
-import { useNLSearch, useGetFundsByIds, useRecentlyViewed } from "@/lib/hooks";
+import { useNLSearchStream, useGetFundsByIds, useRecentlyViewed } from "@/lib/hooks";
 import { Badge } from "@/components/ui/badge";
 import type { Instrument } from "@/types/api";
 
@@ -89,7 +89,8 @@ export function ProductSearchBar({ className }: ProductSearchBarProps) {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const { setUserQuery } = useSearchStore();
-  const { searchNL, isSearching: isNLSearching } = useNLSearch();
+  const { searchNL } = useNLSearchStream();
+  const isNLSearching = useSearchStore((state) => state.isLoading || state.isAIThinking);
   const { hasRecentlyViewed } = useRecentlyViewed(); // Get the status from useRecentlyViewed
 
   const showDropdown = isFocused && (searchTerm.length > 1 || hasRecentlyViewed);

@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
-import { useNLSearch, useAnalyzeQuerySpec, useIsMobile } from "@/lib/hooks";
+import { useNLSearchStream, useAnalyzeQuerySpec, useIsMobile } from "@/lib/hooks";
 import type { ConversationTurn, FollowUpSuggestion } from "@/types/api";
 
 // ─── Shared utilities (from former AIMessageBox) ─────────────────────────────
@@ -419,7 +419,7 @@ interface AISearchPanelProps {
 export function AISearchPanel({ className }: AISearchPanelProps) {
   const {
     followUps,
-    isLoading,
+    isAIThinking,
     userQuery,
     conversationHistory,
     aiSuggestionsExpanded,
@@ -432,11 +432,11 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
     setSearchDescription,
   } = useSearchStore();
 
-  const { searchFollowUp, isSearching: isFollowUpSearching } = useNLSearch();
+  const { searchFollowUp } = useNLSearchStream();
   const { analyzeQuerySpec, isAnalyzing } = useAnalyzeQuerySpec();
   const isMobile = useIsMobile();
 
-  const isSearching = isLoading || isFollowUpSearching || isAnalyzing;
+  const isSearching = isAIThinking || isAnalyzing;
   const [historyExpanded, setHistoryExpanded] = useState(false);
   const [showFollowUps, setShowFollowUps] = useState(false);
   const [activeFollowUp, setActiveFollowUp] = useState<FollowUpSuggestion | null>(null);

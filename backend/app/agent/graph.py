@@ -6,6 +6,7 @@ Includes Anthropic prompt caching for reduced latency and costs.
 import asyncio
 import logging
 import time
+from collections.abc import AsyncGenerator
 
 from pydantic import BaseModel, Field
 from langchain.agents import create_agent
@@ -237,6 +238,46 @@ def _build_conversation_context(context: SearchContext) -> str:
     return "\n".join(lines)
 
 
+def _build_user_content(query: str, context: SearchContext | None = None) -> str:
+    """
+    Build user message content from query and optional conversation context.
+
+    Args:
+        query: The user's natural language search query.
+        context: Optional conversation context for follow-up refinements.
+
+    Returns:
+        Formatted user content string for the agent.
+    """
+    if context and context.conversation_history:
+        conversation_text = _build_conversation_context(context)
+        last_turn = context.conversation_history[-1]
+        if last_turn.applied_query_spec is not None:
+            current_state_text = f"""CURRENT QUERYSPEC (from last turn):
+{last_turn.applied_query_spec.model_dump_json(indent=2)}"""
+        else:
+            current_state_text = f"""CURRENT FILTERS (from last turn):
+{last_turn.applied_filters.model_dump_json(indent=2)}"""
+
+        user_content = f"""REFINEMENT REQUEST
+
+{conversation_text}
+--- Current request ---
+User: {query}
+
+{current_state_text}
+
+IMPORTANT: This is a REFINEMENT of the conversation above.
+- ADD new filters to the existing ones
+- Keep all previous filters unless user explicitly asks to remove them
+- Use AND logic to combine filters"""
+        logger.info(f"Processing refinement request with {len(context.conversation_history)} turns")
+    else:
+        user_content = query
+
+    return user_content
+
+
 async def run_search_agent(
     query: str,
     db: AsyncSession,
@@ -266,32 +307,7 @@ async def run_search_agent(
 
     agent = create_search_agent(db)
 
-    # Build user message - with conversation context if this is a refinement
-    if context and context.conversation_history:
-        conversation_text = _build_conversation_context(context)
-        last_turn = context.conversation_history[-1]
-        if last_turn.applied_query_spec is not None:
-            current_state_text = f"""CURRENT QUERYSPEC (from last turn):
-{last_turn.applied_query_spec.model_dump_json(indent=2)}"""
-        else:
-            current_state_text = f"""CURRENT FILTERS (from last turn):
-{last_turn.applied_filters.model_dump_json(indent=2)}"""
-
-        user_content = f"""REFINEMENT REQUEST
-
-{conversation_text}
---- Current request ---
-User: {query}
-
-{current_state_text}
-
-IMPORTANT: This is a REFINEMENT of the conversation above.
-- ADD new filters to the existing ones
-- Keep all previous filters unless user explicitly asks to remove them
-- Use AND logic to combine filters"""
-        logger.info(f"Processing refinement request with {len(context.conversation_history)} turns")
-    else:
-        user_content = query
+    user_content = _build_user_content(query, context)
 
     result = await agent.ainvoke(
         {"messages": [{"role": "user", "content": user_content}]},
@@ -329,6 +345,103 @@ IMPORTANT: This is a REFINEMENT of the conversation above.
     raise ValueError(
         f"Could not extract AgentResponse from agent output: {last_message}"
     )
+
+
+async def stream_search_agent(
+    query: str,
+    db: AsyncSession,
+    context: SearchContext | None = None,
+) -> AsyncGenerator[dict, None]:
+    """
+    Stream search agent results via SSE events.
+
+    Yields events as dicts with "event" and "data" keys:
+    - status: Progress messages
+    - query_spec: QuerySpec + total_count (emitted from execute_query tool)
+    - ai_message: AI response text
+    - explanation: Detailed explanation
+    - search_description: One-line search summary
+    - follow_ups: Follow-up suggestions
+    - done: Stream complete
+    - error: Error occurred
+
+    Args:
+        query: The user's natural language search query.
+        db: AsyncSession for database operations.
+        context: Optional conversation context for follow-up refinements.
+
+    Yields:
+        SSE event dicts.
+    """
+    reset_tool_call_count()
+    start_time = time.perf_counter()
+
+    try:
+        yield {"event": "status", "data": "Analizando tu consulta..."}
+
+        agent = create_search_agent(db)
+        user_content = _build_user_content(query, context)
+
+        query_spec_emitted = False
+        agent_response: AgentResponse | None = None
+
+        async for chunk in agent.astream(
+            {"messages": [{"role": "user", "content": user_content}]},
+            config={"recursion_limit": settings.agent_max_iterations},
+            stream_mode=["custom", "values"],
+        ):
+            mode, event_data = chunk
+
+            if mode == "custom":
+                # Custom events from get_stream_writer() in execute_query tool
+                if isinstance(event_data, dict) and event_data.get("event") == "query_spec":
+                    query_spec_emitted = True
+                    yield event_data
+
+            elif mode == "values":
+                # Values events contain the full state — capture the last one
+                if isinstance(event_data, dict) and "structured_response" in event_data:
+                    if event_data["structured_response"]:
+                        agent_response = event_data["structured_response"]
+
+        if agent_response is None:
+            yield {"event": "error", "data": "El agente no generó una respuesta válida."}
+            return
+
+        # Validate follow-up querySpecs
+        agent_response = await _validate_follow_up_queryspecs_parallel(db, agent_response)
+        _log_perf_summary("NL_SEARCH_STREAM", start_time, agent_response)
+
+        # If tool didn't emit query_spec (edge case), emit from final response
+        if not query_spec_emitted:
+            yield {
+                "event": "query_spec",
+                "data": {
+                    "query_spec": agent_response.query_spec.model_dump(by_alias=True),
+                    "total_count": None,
+                },
+            }
+
+        # Emit remaining fields
+        yield {"event": "ai_message", "data": agent_response.ai_message}
+        yield {"event": "explanation", "data": agent_response.explanation}
+        yield {"event": "search_description", "data": agent_response.search_description}
+        yield {
+            "event": "follow_ups",
+            "data": [
+                {
+                    "displayText": fu.display_text,
+                    "fullQuery": fu.full_query,
+                    "querySpec": fu.query_spec.model_dump(by_alias=True) if fu.query_spec else None,
+                }
+                for fu in agent_response.follow_ups
+            ],
+        }
+        yield {"event": "done", "data": None}
+
+    except Exception as e:
+        logger.error(f"Stream search agent error: {e}")
+        yield {"event": "error", "data": f"Error procesando la consulta: {str(e)}"}
 
 
 async def _finalize_response(

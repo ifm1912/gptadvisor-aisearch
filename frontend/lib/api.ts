@@ -15,6 +15,8 @@ import type {
   FeaturedFundsResponse,
   SearchContext,
   AnalyzeResponse,
+  SSEEvent,
+  SSEEventType,
 } from "@/types/api";
 import type {
   ProductDetailResponse,
@@ -286,6 +288,73 @@ export const api = {
     });
     const response = await fetch(`${API_BASE}/funds/by-ids?${params}`);
     return handleResponse<FeaturedFundsResponse>(response);
+  },
+
+  /**
+   * Natural language search with SSE streaming
+   * POST /search/nl/stream
+   *
+   * Yields SSE events progressively: query_spec first, then ai_message, follow_ups, etc.
+   */
+  async *searchNLStream(
+    query: string,
+    context?: SearchContext,
+    signal?: AbortSignal
+  ): AsyncGenerator<SSEEvent> {
+    const response = await fetch(`${API_BASE}/search/nl/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query, context }),
+      signal,
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new APIError(
+        response.status,
+        errorData.error?.code || "UNKNOWN_ERROR",
+        errorData.error?.message || `HTTP error ${response.status}`
+      );
+    }
+
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error("No response body");
+
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+
+        // Parse SSE events from buffer
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || ""; // Keep incomplete last line in buffer
+
+        let currentEvent: SSEEventType | null = null;
+
+        for (const line of lines) {
+          if (line.startsWith("event: ")) {
+            currentEvent = line.slice(7).trim() as SSEEventType;
+          } else if (line.startsWith("data: ") && currentEvent) {
+            try {
+              const data = JSON.parse(line.slice(6));
+              yield { event: currentEvent, data };
+            } catch {
+              // Skip malformed JSON
+            }
+            currentEvent = null;
+          } else if (line === "") {
+            currentEvent = null;
+          }
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
   },
 
   // ==========================================================================

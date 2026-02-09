@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowUp, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useNLSearch } from "@/lib/hooks";
+import { useNLSearchStream } from "@/lib/hooks";
 import { useSearchStore } from "@/lib/store";
 
 interface ProductAIChatInputProps {
@@ -12,8 +12,9 @@ interface ProductAIChatInputProps {
 
 export function ProductAIChatInput({ fundName }: ProductAIChatInputProps) {
   const [query, setQuery] = useState("");
-  const { searchNL, isSearching } = useNLSearch();
+  const { searchNL } = useNLSearchStream();
   const { setUserQuery } = useSearchStore();
+  const isSearching = useSearchStore((state) => state.isLoading || state.isAIThinking);
 
   const placeholder = `Pregunta lo que quieras sobre ${fundName}...`;
 

@@ -157,6 +157,7 @@ interface SearchState {
 
   // UI State
   isLoading: boolean;
+  isAIThinking: boolean;
   sidebarCollapsed: boolean;
   advancedFiltersOpen: boolean;
 
@@ -183,6 +184,7 @@ interface SearchState {
   setQuickSearchTerm: (term: string) => void;
   clearQuickSearch: () => void;
   setLoading: (loading: boolean) => void;
+  setAIThinking: (thinking: boolean) => void;
   toggleSidebar: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   toggleAdvancedFilters: () => void;
@@ -264,6 +266,7 @@ export const useSearchStore = create<SearchState>((set, get) => ({
   searchQuery: "",
   quickSearchTerm: "",
   isLoading: false,
+  isAIThinking: false,
   sidebarCollapsed: false,
   advancedFiltersOpen: false,
   aiMessage: null,
@@ -314,6 +317,7 @@ export const useSearchStore = create<SearchState>((set, get) => ({
     })),
 
   setLoading: (loading) => set({ isLoading: loading }),
+  setAIThinking: (thinking) => set({ isAIThinking: thinking }),
 
   toggleSidebar: () =>
     set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
