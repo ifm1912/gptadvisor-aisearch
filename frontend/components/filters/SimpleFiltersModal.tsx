@@ -1142,7 +1142,7 @@ function ExposureFuzzyFilterInput({
                 onChange({ ...value, exposureMode: "exists", exposureWeight: undefined })
               }
             >
-              Tiene posicion
+              Tiene posición
             </Button>
             <Button
               variant={mode === "gte" ? "default" : "outline"}
@@ -1150,7 +1150,7 @@ function ExposureFuzzyFilterInput({
               className="flex-1 text-xs"
               onClick={() => onChange({ ...value, exposureMode: "gte" })}
             >
-              Peso minimo
+              Peso mínimo
             </Button>
           </div>
 
@@ -1158,7 +1158,7 @@ function ExposureFuzzyFilterInput({
             <div className="relative">
               <Input
                 type="number"
-                placeholder="Peso minimo..."
+                placeholder="Peso mínimo..."
                 value={value.exposureWeight ?? ""}
                 onChange={(e) =>
                   onChange({
@@ -1180,7 +1180,7 @@ function ExposureFuzzyFilterInput({
 
           {mode === "exists" && (
             <p className="text-xs text-text-muted">
-              Busqueda aproximada activada
+              Búsqueda aproximada activada
             </p>
           )}
         </>

@@ -229,6 +229,8 @@ def _build_conversation_context(context: SearchContext) -> str:
         lines.append(f"--- Turn {i} ---")
         lines.append(f"User: {turn.user_query}")
         lines.append(f"Assistant: {turn.ai_response}")
+        if turn.applied_query_spec is not None:
+            lines.append(f"Applied querySpec: {turn.applied_query_spec.model_dump_json()}")
         lines.append(f"Applied filters: {turn.applied_filters.model_dump_json()}")
         lines.append("")
 
@@ -267,7 +269,13 @@ async def run_search_agent(
     # Build user message - with conversation context if this is a refinement
     if context and context.conversation_history:
         conversation_text = _build_conversation_context(context)
-        last_filters = context.conversation_history[-1].applied_filters
+        last_turn = context.conversation_history[-1]
+        if last_turn.applied_query_spec is not None:
+            current_state_text = f"""CURRENT QUERYSPEC (from last turn):
+{last_turn.applied_query_spec.model_dump_json(indent=2)}"""
+        else:
+            current_state_text = f"""CURRENT FILTERS (from last turn):
+{last_turn.applied_filters.model_dump_json(indent=2)}"""
 
         user_content = f"""REFINEMENT REQUEST
 
@@ -275,8 +283,7 @@ async def run_search_agent(
 --- Current request ---
 User: {query}
 
-CURRENT FILTERS (from last turn):
-{last_filters.model_dump_json(indent=2)}
+{current_state_text}
 
 IMPORTANT: This is a REFINEMENT of the conversation above.
 - ADD new filters to the existing ones

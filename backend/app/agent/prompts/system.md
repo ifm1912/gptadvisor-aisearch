@@ -699,7 +699,7 @@ When you receive a message starting with "REFINEMENT REQUEST", you are **continu
 
 1. **Read the CONVERSATION HISTORY** - This shows previous queries, AI responses, and the filters that were applied
 
-2. **Look at CURRENT FILTERS** - These are the filters from the last turn that you should build upon
+2. **Look at CURRENT QUERYSPEC** - This is the full state from the last turn that you should build upon (filters, sort, columns, pageSize)
 
 3. **Identify what the user wants to ADD or CHANGE**:
    - If they say "add TER filter" → ADD a new filter to existing ones
@@ -715,6 +715,10 @@ When you receive a message starting with "REFINEMENT REQUEST", you are **continu
    - User says "quita el filtro de..." → Remove that filter
    - User says "sin el filtro de..." → Remove that filter
    - Otherwise, KEEP all existing filters
+
+6. **Preserve sort/columns/pageSize unless explicitly changed**:
+   - Keep existing `sort`, `columns`, and `pageSize` by default
+   - Only change them if the user asks (e.g., "ordena por TER", "muestra columna X")
 
 ### Example refinement:
 

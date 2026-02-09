@@ -229,6 +229,7 @@ export interface ConversationTurn {
   aiResponse: string;
   explanation: string;
   appliedFilters: FilterGroup;
+  appliedQuerySpec?: QuerySpec;
 }
 
 export interface SearchContext {

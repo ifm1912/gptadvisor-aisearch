@@ -432,7 +432,7 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
     setSearchDescription,
   } = useSearchStore();
 
-  const { searchNL, isSearching: isFollowUpSearching } = useNLSearch();
+  const { searchFollowUp, isSearching: isFollowUpSearching } = useNLSearch();
   const { analyzeQuerySpec, isAnalyzing } = useAnalyzeQuerySpec();
   const isMobile = useIsMobile();
 
@@ -473,30 +473,18 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
       } else {
         // Fallback: send to agent
         setUserQuery(followUp.fullQuery);
-        searchNL(followUp.fullQuery);
+        searchFollowUp(followUp.fullQuery);
       }
     },
-    [searchNL, analyzeQuerySpec, setUserQuery, setQuerySpec, setSearchDescription]
+    [searchFollowUp, analyzeQuerySpec, setUserQuery, setQuerySpec, setSearchDescription]
   );
 
   const handleRefinementSubmit = useCallback(
     (refinement: string) => {
-      // Get the last query from conversation history or current userQuery
-      const lastQuery = conversationHistory.length > 0
-        ? conversationHistory[conversationHistory.length - 1].userQuery
-        : userQuery || "";
-
-      // Combine with comma for natural reading
-      const fullQuery = lastQuery
-        ? `${lastQuery}, ${refinement.toLowerCase()}`
-        : refinement;
-
-      // Update search bar with complete query
-      setUserQuery(fullQuery);
-      // Execute as NEW search
-      searchNL(fullQuery);
+      setUserQuery(refinement);
+      searchFollowUp(refinement);
     },
-    [searchNL, setUserQuery, conversationHistory, userQuery]
+    [searchFollowUp, setUserQuery]
   );
 
   const handleNewSearch = useCallback(() => {
