@@ -47,6 +47,25 @@ class Settings(BaseSettings):
     # Agent settings
     agent_max_iterations: int = Field(default=10)
     agent_timeout_seconds: int = Field(default=30)
+    nl_search_cache_enabled: bool = Field(
+        default=True,
+        description="Enable in-memory cache for NL search preset queries",
+    )
+    nl_search_cache_ttl_seconds: int = Field(
+        default=21600,
+        description="TTL in seconds for NL search cached responses",
+    )
+    nl_search_cache_allowlist: str = Field(
+        default=(
+            "Quiero tener exposición a oro,"
+            "Fondos tecnológicos,"
+            "Inversión a corto plazo,"
+            "Mejores rentabilidades YTD,"
+            "Fondos con bajo TER,"
+            "Renta fija europea"
+        ),
+        description="Comma-separated NL queries eligible for cache (typically home pills)",
+    )
 
     # Server
     host: str = Field(default="0.0.0.0")

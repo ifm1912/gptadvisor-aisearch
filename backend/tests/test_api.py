@@ -235,6 +235,43 @@ class TestSearchEndpoints:
         # Should fail validation (min_length=1)
         assert response.status_code == 422
 
+    def test_search_nl_uses_cache_for_allowlisted_query(self, client: TestClient, monkeypatch):
+        """Test NL search cache hit for allowlisted home pill query."""
+        from app.agent.graph import AgentResponse
+        from app.core.config import settings
+        from app.schemas.query import QuerySpec
+        from app.services.search_service import search_service
+
+        call_count = 0
+
+        async def mock_run_search_agent(query: str, db, context=None) -> AgentResponse:
+            nonlocal call_count
+            call_count += 1
+            return AgentResponse(
+                query_spec=QuerySpec(),
+                ai_message=f"Buscando: {query}",
+                explanation="",
+                follow_ups=[],
+                search_description="Fondos tecnológicos",
+            )
+
+        monkeypatch.setattr("app.services.search_service.run_search_agent", mock_run_search_agent)
+        monkeypatch.setattr(settings, "nl_search_cache_enabled", True)
+        monkeypatch.setattr(settings, "nl_search_cache_ttl_seconds", 3600)
+        monkeypatch.setattr(settings, "nl_search_cache_allowlist", "Fondos tecnológicos")
+
+        import asyncio
+        asyncio.run(search_service.clear_nl_cache())
+
+        request_body = {"query": "Fondos tecnológicos"}
+
+        response_1 = client.post("/api/v1/search/nl", json=request_body)
+        response_2 = client.post("/api/v1/search/nl", json=request_body)
+
+        assert response_1.status_code == 200
+        assert response_2.status_code == 200
+        assert call_count == 1
+
 
 # ============================================================================
 # Health Check Tests

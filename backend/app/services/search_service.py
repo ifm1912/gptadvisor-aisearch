@@ -1,7 +1,9 @@
 """Search service - business logic for search operations."""
 
+import asyncio
 import json
 import logging
+import time
 from collections import defaultdict
 
 from sqlalchemy import text
@@ -24,6 +26,27 @@ from app.schemas import (
 logger = logging.getLogger(__name__)
 
 
+def _normalize_query_for_cache(query: str) -> str:
+    """Normalize query for stable cache keys and allowlist checks."""
+    return " ".join(query.strip().lower().split())
+
+
+def _get_cacheable_queries() -> set[str]:
+    """Get normalized allowlist queries configured for NL cache."""
+    return {
+        _normalize_query_for_cache(item)
+        for item in settings.nl_search_cache_allowlist.split(",")
+        if item.strip()
+    }
+
+
+def _get_model_for_cache_key() -> str:
+    """Get active model name for cache key versioning."""
+    if settings.llm_provider == "anthropic":
+        return settings.anthropic_model
+    return settings.openai_model
+
+
 def _convert_follow_ups(agent_response) -> list[dict]:
     """Convert agent FollowUpSuggestion instances to dicts for API schemas."""
     return [
@@ -42,6 +65,68 @@ class SearchService:
 
     Separates business logic from route handlers.
     """
+
+    def __init__(self):
+        self._nl_cache: dict[str, tuple[float, dict]] = {}
+        self._nl_cache_lock = asyncio.Lock()
+
+    async def _get_cached_nl_response(self, cache_key: str) -> dict | None:
+        """Get cached NL response if present and not expired."""
+        now = time.time()
+        async with self._nl_cache_lock:
+            # Opportunistic cleanup of expired entries
+            expired_keys = [
+                key for key, (expires_at, _) in self._nl_cache.items()
+                if expires_at <= now
+            ]
+            for key in expired_keys:
+                self._nl_cache.pop(key, None)
+
+            entry = self._nl_cache.get(cache_key)
+            if not entry:
+                return None
+
+            expires_at, payload = entry
+            if expires_at <= now:
+                self._nl_cache.pop(cache_key, None)
+                return None
+
+            return payload
+
+    async def _set_cached_nl_response(self, cache_key: str, response: SearchNLResponse) -> None:
+        """Store NL response in cache with configured TTL."""
+        ttl = settings.nl_search_cache_ttl_seconds
+        if ttl <= 0:
+            return
+
+        expires_at = time.time() + ttl
+        async with self._nl_cache_lock:
+            self._nl_cache[cache_key] = (expires_at, response.model_dump())
+
+    def _should_cache_nl_query(self, query: str, context: SearchContext | None) -> bool:
+        """Determine if this NL request is eligible for cache."""
+        if not settings.nl_search_cache_enabled:
+            return False
+
+        if settings.nl_search_cache_ttl_seconds <= 0:
+            return False
+
+        if context and context.conversation_history:
+            return False
+
+        normalized_query = _normalize_query_for_cache(query)
+        return normalized_query in _get_cacheable_queries()
+
+    def _build_nl_cache_key(self, query: str) -> str:
+        """Build NL cache key scoped by provider/model and query."""
+        normalized_query = _normalize_query_for_cache(query)
+        model_name = _get_model_for_cache_key()
+        return f"nl:{settings.llm_provider}:{model_name}:{normalized_query}"
+
+    async def clear_nl_cache(self) -> None:
+        """Clear in-memory NL cache (useful for tests)."""
+        async with self._nl_cache_lock:
+            self._nl_cache.clear()
 
     async def search_structured(
         self,
@@ -178,18 +263,31 @@ class SearchService:
             if context and context.conversation_history:
                 logger.info(f"With conversation context: {len(context.conversation_history)} turns")
 
+            cache_enabled = self._should_cache_nl_query(query, context)
+            cache_key = self._build_nl_cache_key(query) if cache_enabled else None
+
+            if cache_enabled and cache_key:
+                cached_payload = await self._get_cached_nl_response(cache_key)
+                if cached_payload:
+                    logger.info(f"NL cache hit for query: {query}")
+                    return SearchNLResponse.model_validate(cached_payload)
+
             # Run the agent to generate QuerySpec (agent can test queries using db)
             agent_response = await run_search_agent(query, db, context)
 
             logger.info(f"Agent generated QuerySpec: {agent_response.query_spec}")
 
-            return SearchNLResponse(
+            response = SearchNLResponse(
                 query_spec=agent_response.query_spec,
                 ai_message=agent_response.ai_message,
                 explanation=agent_response.explanation,
                 follow_ups=_convert_follow_ups(agent_response),
                 search_description=agent_response.search_description,
             )
+            if cache_enabled and cache_key:
+                await self._set_cached_nl_response(cache_key, response)
+
+            return response
 
         except Exception as e:
             logger.error(f"Agent error: {e}")
