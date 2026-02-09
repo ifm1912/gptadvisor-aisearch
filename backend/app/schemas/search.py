@@ -52,6 +52,11 @@ class ConversationTurn(BaseModel):
     applied_filters: FilterGroup = Field(
         alias="appliedFilters", description="Filters applied in this turn"
     )
+    applied_query_spec: QuerySpec | None = Field(
+        default=None,
+        alias="appliedQuerySpec",
+        description="Full QuerySpec applied in this turn (filters, sort, columns, pagination)",
+    )
 
     model_config = {"populate_by_name": True}
 

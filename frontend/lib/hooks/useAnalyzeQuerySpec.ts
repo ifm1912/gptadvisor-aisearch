@@ -52,7 +52,7 @@ export function useAnalyzeQuerySpec() {
 
       return api.analyzeQuerySpec(querySpec, currentResultCount, context);
     },
-    onMutate: ({ displayText }) => {
+    onMutate: () => {
       // NOTE: We do NOT call setLoading(true) here because:
       // - The table data loads independently via useSearchQuery
       // - setLoading(true) would block the table from showing results
@@ -76,6 +76,7 @@ export function useAnalyzeQuerySpec() {
         aiResponse: data.aiMessage,
         explanation: data.explanation,
         appliedFilters: querySpec.filters,
+        appliedQuerySpec: querySpec,
       });
     },
     onError: (error) => {

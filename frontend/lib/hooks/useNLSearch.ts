@@ -82,6 +82,7 @@ export function useNLSearch() {
         aiResponse: data.aiMessage,
         explanation: data.explanation,
         appliedFilters: data.querySpec.filters,
+        appliedQuerySpec: data.querySpec,
       });
     },
     onError: (error) => {
