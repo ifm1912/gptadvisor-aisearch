@@ -428,14 +428,7 @@ async def stream_search_agent(
         yield {"event": "search_description", "data": agent_response.search_description}
         yield {
             "event": "follow_ups",
-            "data": [
-                {
-                    "displayText": fu.display_text,
-                    "fullQuery": fu.full_query,
-                    "querySpec": fu.query_spec.model_dump(by_alias=True) if fu.query_spec else None,
-                }
-                for fu in agent_response.follow_ups
-            ],
+            "data": serialize_follow_ups(agent_response.follow_ups),
         }
         yield {"event": "done", "data": None}
 
@@ -454,6 +447,18 @@ async def _finalize_response(
     response = await _validate_follow_up_queryspecs_parallel(db, response)
     _log_perf_summary(request_type, start_time, response)
     return response
+
+
+def serialize_follow_ups(follow_ups: list[FollowUpSuggestion]) -> list[dict]:
+    """Serialize follow-up suggestions to dicts for SSE/JSON responses."""
+    return [
+        {
+            "displayText": fu.display_text,
+            "fullQuery": fu.full_query,
+            "querySpec": fu.query_spec.model_dump(by_alias=True) if fu.query_spec else None,
+        }
+        for fu in follow_ups
+    ]
 
 
 def _log_perf_summary(request_type: str, start_time: float, response: AgentResponse) -> None:
@@ -479,9 +484,8 @@ def _has_empty_children(node: dict) -> bool:
             if not node["children"]:
                 return True
             # Check nested children
-            for child in node["children"]:
-                if _has_empty_children(child):
-                    return True
+            if any(_has_empty_children(child) for child in node["children"]):
+                return True
     return False
 
 

@@ -10,7 +10,7 @@ from collections.abc import AsyncGenerator
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agent import run_search_agent, stream_search_agent
+from app.agent import run_search_agent, serialize_follow_ups, stream_search_agent
 from app.core.config import settings
 from app.core.exceptions import AgentError, DatabaseError
 from app.query_builder import build_matched_exposures_query, compile_query, extract_exposure_filters
@@ -86,12 +86,7 @@ class SearchService:
             entry = self._nl_cache.get(cache_key)
             if not entry:
                 return None
-
-            expires_at, payload = entry
-            if expires_at <= now:
-                self._nl_cache.pop(cache_key, None)
-                return None
-
+            _, payload = entry
             return payload
 
     async def _set_cached_nl_response(self, cache_key: str, response: SearchNLResponse) -> None:
@@ -339,14 +334,7 @@ class SearchService:
                 yield {"event": "search_description", "data": resp.search_description}
                 yield {
                     "event": "follow_ups",
-                    "data": [
-                        {
-                            "displayText": fu.display_text,
-                            "fullQuery": fu.full_query,
-                            "querySpec": fu.query_spec.model_dump(by_alias=True) if fu.query_spec else None,
-                        }
-                        for fu in resp.follow_ups
-                    ],
+                    "data": serialize_follow_ups(resp.follow_ups),
                 }
                 yield {"event": "done", "data": None}
                 return

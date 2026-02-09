@@ -309,12 +309,7 @@ export const api = {
     });
 
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new APIError(
-        response.status,
-        errorData.error?.code || "UNKNOWN_ERROR",
-        errorData.error?.message || `HTTP error ${response.status}`
-      );
+      await handleResponse(response);
     }
 
     const reader = response.body?.getReader();
