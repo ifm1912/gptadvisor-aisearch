@@ -1,24 +1,16 @@
 "use client";
 
-import { useProductDetail, useIsMobile } from "@/lib/hooks";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-} from "@/components/ui/drawer";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { useEffect } from "react";
+import { useProductDetail } from "@/lib/hooks";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
-import { X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useSearchStore } from "@/lib/store";
 import { ProductTabs } from "./ProductTabs";
 import { ProductHeader } from "./ProductHeader";
+import { ProductSearchBar } from "./ProductSearchBar";
+import { ProductSidebar } from "./ProductSidebar";
+import { ProductAIChatInput } from "./ProductAIChatInput";
 
 interface ProductDetailModalProps {
   fundId: string | null;
@@ -27,48 +19,69 @@ interface ProductDetailModalProps {
 
 function ProductDetailSkeleton() {
   return (
-    <div className="space-y-4 p-6">
-      {/* Header skeleton */}
-      <div className="space-y-3">
-        <Skeleton className="h-8 w-3/4" />
-        <div className="flex gap-2">
-          <Skeleton className="h-6 w-24" />
-          <Skeleton className="h-6 w-32" />
+    <>
+      <div className="flex-1 overflow-y-auto">
+        <div className="max-w-6xl mx-auto px-6 py-6 flex gap-8">
+          {/* Main column skeleton */}
+          <div className="flex-1 min-w-0 space-y-6">
+            {/* Header Skeleton */}
+            <div className="space-y-3">
+              <Skeleton className="h-8 w-3/4" />
+              <Skeleton className="h-5 w-full max-w-md" />
+              <div className="flex gap-2">
+                <Skeleton className="h-6 w-20" />
+                <Skeleton className="h-6 w-24" />
+                <Skeleton className="h-6 w-16" />
+              </div>
+            </div>
+            {/* Metrics Skeleton */}
+            <div className="grid grid-cols-3 gap-x-4 gap-y-3 border-t border-b py-4">
+              {[...Array(9)].map((_, i) => (
+                <div key={i} className="space-y-1">
+                  <Skeleton className="h-4 w-20" />
+                  <Skeleton className="h-6 w-24" />
+                </div>
+              ))}
+            </div>
+            {/* Tabs Skeleton */}
+            <div className="flex gap-4 border-b">
+              {[...Array(6)].map((_, i) => (
+                <Skeleton key={i} className="h-10 w-24" />
+              ))}
+            </div>
+            {/* Content Skeleton */}
+            <Skeleton className="h-96 w-full" />
+          </div>
+          {/* Right sidebar skeleton */}
+          <div className="hidden lg:block w-[320px] shrink-0 space-y-6">
+            <div className="space-y-3 p-4 border rounded-xl">
+              <Skeleton className="h-5 w-24 mb-2" />
+              {[...Array(8)].map((_, i) => (
+                <div key={i} className="flex justify-between">
+                  <Skeleton className="h-4 w-1/3" />
+                  <Skeleton className="h-4 w-1/2" />
+                </div>
+              ))}
+            </div>
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          </div>
         </div>
       </div>
-
-      {/* Metrics skeleton */}
-      <div className="grid grid-cols-4 gap-4">
-        {[...Array(4)].map((_, i) => (
-          <div key={i} className="space-y-2">
-            <Skeleton className="h-4 w-16" />
-            <Skeleton className="h-6 w-20" />
-          </div>
-        ))}
+      {/* Bottom Bar Skeleton */}
+      <div className="border-t px-6 py-3">
+        <Skeleton className="h-10 w-full rounded-lg" />
       </div>
-
-      {/* Chart skeleton */}
-      <Skeleton className="h-64 w-full" />
-
-      {/* Tabs skeleton */}
-      <div className="flex gap-2">
-        {[...Array(6)].map((_, i) => (
-          <Skeleton key={i} className="h-10 w-24" />
-        ))}
-      </div>
-
-      {/* Content skeleton */}
-      <div className="space-y-3">
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-20 w-full" />
-      </div>
-    </div>
+    </>
   );
 }
 
 function ProductDetailError({ error }: { error: Error | null }) {
   return (
-    <div className="flex flex-col items-center justify-center p-12 text-center">
+    <div className="flex-1 flex flex-col items-center justify-center p-12 text-center h-full">
       <div className="text-red-500 mb-4">
         <svg
           className="h-12 w-12 mx-auto"
@@ -94,62 +107,119 @@ function ProductDetailError({ error }: { error: Error | null }) {
   );
 }
 
-export function ProductDetailModal({ fundId, onClose }: ProductDetailModalProps) {
-  const isMobile = useIsMobile();
+export function ProductDetailModal({
+  fundId,
+  onClose,
+}: ProductDetailModalProps) {
   const { data, isLoading, error } = useProductDetail(fundId);
+  const sidebarCollapsed = useSearchStore((state) => state.sidebarCollapsed);
 
   const isOpen = !!fundId;
 
-  // Mobile: use Drawer
-  if (isMobile) {
-    return (
-      <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DrawerContent className="max-h-[90vh]">
-          <DrawerHeader className="border-b border-border-light">
-            <DrawerTitle className="text-left">
-              {data?.instrument.name || "Fund Details"}
-            </DrawerTitle>
-          </DrawerHeader>
-          <ScrollArea className="flex-1 overflow-auto">
+  // Prevent body scroll when modal is open
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isOpen]);
+
+  // Handle Escape key to close
+  useEffect(() => {
+    if (!isOpen) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="fixed top-14 bottom-0 right-0 z-20 animate-in fade-in duration-200"
+      aria-modal="true"
+      role="dialog"
+    >
+      <div
+        className={cn(
+          "h-full transition-all duration-300",
+          sidebarCollapsed ? "md:pl-[72px]" : "md:pl-[72px] lg:pl-60"
+        )}
+      >
+        <div className="p-2 h-full">
+          <div className="bg-white rounded-3xl shadow-card border overflow-hidden flex flex-col h-full">
+            {/* Sticky top bar: back, search, close */}
+            <div className="sticky top-0 z-20 border-b px-4 sm:px-6 py-3 flex items-center gap-2 sm:gap-4 bg-white">
+              <button
+                onClick={onClose}
+                className={cn(
+                  "flex items-center justify-center h-9 w-9 rounded-lg shrink-0",
+                  "text-text-secondary hover:text-text-primary hover:bg-gray-100",
+                  "transition-colors"
+                )}
+                aria-label="Volver"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </button>
+
+              <div className="flex-1 flex justify-center px-4">
+                <ProductSearchBar className="max-w-[550px] w-full" />
+              </div>
+
+              <button
+                onClick={onClose}
+                className={cn(
+                  "flex items-center justify-center h-9 w-9 rounded-lg shrink-0",
+                  "text-text-secondary hover:text-text-primary hover:bg-gray-100",
+                  "transition-colors"
+                )}
+                aria-label="Cerrar"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Main content area */}
             {isLoading && <ProductDetailSkeleton />}
             {error && <ProductDetailError error={error} />}
             {data && (
-              <div className="p-4 space-y-4">
-                <ProductHeader instrument={data.instrument} />
-                <ProductTabs data={data} />
-              </div>
-            )}
-          </ScrollArea>
-        </DrawerContent>
-      </Drawer>
-    );
-  }
+              <>
+                {/* Scrollable two-column content */}
+                <div className="flex-1 overflow-y-auto">
+                  <div className="max-w-6xl mx-auto px-6 py-6 flex gap-8">
+                    {/* Main column */}
+                    <div className="flex-1 min-w-0 space-y-8">
+                      <ProductHeader instrument={data.instrument} />
+                      <ProductTabs data={data} />
+                    </div>
 
-  // Desktop: use Dialog
-  return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-5xl max-h-[90vh] overflow-hidden flex flex-col">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-3">
-            <span className="truncate">{data?.instrument.name || "Fund Details"}</span>
-            {data?.instrument.isin && (
-              <Badge variant="secondary" className="text-xs font-mono">
-                {data.instrument.isin}
-              </Badge>
+                    {/* Right sidebar (sticky) */}
+                    <aside className="hidden lg:block w-[320px] shrink-0">
+                      <div className="sticky top-6 space-y-6">
+                        <ProductSidebar
+                          instrument={data.instrument}
+                          description={data.instrument.description}
+                        />
+                      </div>
+                    </aside>
+                  </div>
+                </div>
+
+                {/* Sticky AI chat input at bottom */}
+                <div className="border-t px-6 py-3 bg-white">
+                  <ProductAIChatInput fundName={data.instrument.name} />
+                </div>
+              </>
             )}
-          </DialogTitle>
-        </DialogHeader>
-        <ScrollArea className="flex-1 overflow-auto">
-          {isLoading && <ProductDetailSkeleton />}
-          {error && <ProductDetailError error={error} />}
-          {data && (
-            <div className="p-6 space-y-6">
-              <ProductHeader instrument={data.instrument} />
-              <ProductTabs data={data} />
-            </div>
-          )}
-        </ScrollArea>
-      </DialogContent>
-    </Dialog>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

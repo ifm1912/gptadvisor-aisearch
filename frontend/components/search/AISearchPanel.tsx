@@ -440,6 +440,7 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
   const [historyExpanded, setHistoryExpanded] = useState(false);
   const [showFollowUps, setShowFollowUps] = useState(false);
   const [activeFollowUp, setActiveFollowUp] = useState<FollowUpSuggestion | null>(null);
+  const [messageCollapsed, setMessageCollapsed] = useState(true);
   const prevHistoryLengthRef = useRef(0);
 
   // Detect new message and trigger animations
@@ -447,6 +448,7 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
     if (conversationHistory.length > prevHistoryLengthRef.current) {
       setShowFollowUps(false);
       setActiveFollowUp(null);
+      setMessageCollapsed(true);
       // Collapse history when new turn arrives
       setHistoryExpanded(false);
     }
@@ -493,10 +495,12 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
 
       // Update search bar with complete query
       setUserQuery(fullQuery);
+      // Show temporary "+" prefix until backend responds
+      setSearchDescription("+ " + refinement);
       // Execute as NEW search
       searchNL(fullQuery);
     },
-    [searchNL, setUserQuery, conversationHistory, userQuery]
+    [searchNL, setUserQuery, setSearchDescription, conversationHistory, userQuery]
   );
 
   const handleNewSearch = useCallback(() => {
@@ -573,13 +577,39 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
                       </div>
                     </div>
                     <div className="flex-1 min-w-0 pt-1">
-                      <div className="text-sm text-text-primary leading-relaxed">
-                        <TypewriterText
-                          key={`typewriter-${conversationHistory.length}`}
-                          text={lastTurn.aiResponse}
-                          onComplete={handleTypewriterComplete}
-                        />
+                      <div className="relative">
+                        <div
+                          className={cn(
+                            "text-sm text-text-primary leading-relaxed transition-all duration-300",
+                            messageCollapsed && "max-h-[3em] overflow-hidden"
+                          )}
+                        >
+                          {messageCollapsed ? (
+                            <span>{parseMarkdownText(lastTurn.aiResponse)}</span>
+                          ) : (
+                            <TypewriterText
+                              key={`typewriter-${conversationHistory.length}`}
+                              text={lastTurn.aiResponse}
+                              onComplete={handleTypewriterComplete}
+                            />
+                          )}
+                        </div>
+                        {messageCollapsed && (
+                          <div className="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-white to-transparent" />
+                        )}
                       </div>
+                      <button
+                        onClick={() => {
+                          setMessageCollapsed(!messageCollapsed);
+                          if (messageCollapsed) {
+                            // When expanding, trigger follow-ups after a short delay
+                            setTimeout(() => setShowFollowUps(true), 300);
+                          }
+                        }}
+                        className="text-xs text-primary hover:text-primary/80 mt-1 font-medium"
+                      >
+                        {messageCollapsed ? "Ver más" : "Ver menos"}
+                      </button>
                     </div>
                   </div>
 

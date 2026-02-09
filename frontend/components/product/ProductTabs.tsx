@@ -13,73 +13,57 @@ interface ProductTabsProps {
   data: ProductDetailResponse;
 }
 
+const tabItems = [
+  { value: "summary", label: "Resumen" },
+  { value: "performance", label: "Rentabilidad" },
+  { value: "risk", label: "Riesgo" },
+  { value: "fees", label: "Comisiones" },
+  { value: "exposures", label: "Desglose" },
+  { value: "documents", label: "Documentos" },
+];
+
 export function ProductTabs({ data }: ProductTabsProps) {
   return (
     <Tabs defaultValue="summary" className="w-full">
-      <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm pb-2 -mx-6 px-6 pt-2 -mt-2 border-b border-transparent [&:not(:first-child)]:border-border-light/50">
-        <TabsList className="grid w-full grid-cols-3 lg:grid-cols-6 h-auto gap-1 bg-background-sidebar/50 p-1 rounded-lg">
-        <TabsTrigger
-          value="summary"
-          className="text-xs sm:text-sm py-2 data-[state=active]:bg-white data-[state=active]:shadow-sm"
-        >
-          Resumen
-        </TabsTrigger>
-        <TabsTrigger
-          value="performance"
-          className="text-xs sm:text-sm py-2 data-[state=active]:bg-white data-[state=active]:shadow-sm"
-        >
-          Rentabilidad
-        </TabsTrigger>
-        <TabsTrigger
-          value="risk"
-          className="text-xs sm:text-sm py-2 data-[state=active]:bg-white data-[state=active]:shadow-sm"
-        >
-          Riesgo
-        </TabsTrigger>
-        <TabsTrigger
-          value="fees"
-          className="text-xs sm:text-sm py-2 data-[state=active]:bg-white data-[state=active]:shadow-sm"
-        >
-          Comisiones
-        </TabsTrigger>
-        <TabsTrigger
-          value="exposures"
-          className="text-xs sm:text-sm py-2 data-[state=active]:bg-white data-[state=active]:shadow-sm"
-        >
-          Desglose
-        </TabsTrigger>
-        <TabsTrigger
-          value="documents"
-          className="text-xs sm:text-sm py-2 data-[state=active]:bg-white data-[state=active]:shadow-sm"
-        >
-          Documentos
-        </TabsTrigger>
+      <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm -mx-6 px-6">
+        <TabsList className="h-auto bg-transparent p-0 border-b rounded-none justify-start">
+          {tabItems.map((tab) => (
+            <TabsTrigger
+              key={tab.value}
+              value={tab.value}
+              className="text-sm rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-text-primary data-[state=active]:shadow-none text-text-secondary hover:text-text-primary px-4 py-3 data-[state=active]:font-semibold"
+            >
+              {tab.label}
+            </TabsTrigger>
+          ))}
         </TabsList>
       </div>
 
-      <TabsContent value="summary" className="mt-4">
-        <SummaryTab data={data} />
-      </TabsContent>
+      <div className="mt-6">
+        <TabsContent value="summary">
+          <SummaryTab data={data} />
+        </TabsContent>
 
-      <TabsContent value="performance" className="mt-4">
-        <PerformanceTab data={data} />
-      </TabsContent>
+        <TabsContent value="performance">
+          <PerformanceTab data={data} />
+        </TabsContent>
 
-      <TabsContent value="risk" className="mt-4">
-        <RiskTab risks={data.risks} />
-      </TabsContent>
+        <TabsContent value="risk">
+          <RiskTab risks={data.risks} />
+        </TabsContent>
 
-      <TabsContent value="fees" className="mt-4">
-        <FeesTab instrument={data.instrument} />
-      </TabsContent>
+        <TabsContent value="fees">
+          <FeesTab instrument={data.instrument} />
+        </TabsContent>
 
-      <TabsContent value="exposures" className="mt-4">
-        <ExposuresTab exposures={data.exposures} />
-      </TabsContent>
+        <TabsContent value="exposures">
+          <ExposuresTab exposures={data.exposures} />
+        </TabsContent>
 
-      <TabsContent value="documents" className="mt-4">
-        <DocumentsTab documents={data.documents} />
-      </TabsContent>
+        <TabsContent value="documents">
+          <DocumentsTab documents={data.documents} />
+        </TabsContent>
+      </div>
     </Tabs>
   );
 }

@@ -2,6 +2,9 @@
 export { ProductDetailModal } from "./ProductDetailModal";
 export { ProductHeader } from "./ProductHeader";
 export { ProductTabs } from "./ProductTabs";
+export { ProductSearchBar } from "./ProductSearchBar";
+export { ProductSidebar } from "./ProductSidebar";
+export { ProductAIChatInput } from "./ProductAIChatInput";
 
 // Tab components
 export { SummaryTab } from "./tabs/SummaryTab";

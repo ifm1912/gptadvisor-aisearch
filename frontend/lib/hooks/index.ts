@@ -7,6 +7,7 @@ export { useQuickSearch, useDebounce } from "./useQuickSearch";
 export { useFilterCategories } from "./useFilterCategories";
 export { useExposureOptions } from "./useExposureOptions";
 export { useColumnOptions } from "./useColumnOptions";
+export { useGetFundsByIds } from "./useGetFundsByIds";
 
 // Home state hooks
 export { useRecentlyViewed } from "./useRecentlyViewed";

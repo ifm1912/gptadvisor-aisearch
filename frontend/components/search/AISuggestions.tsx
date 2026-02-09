@@ -73,7 +73,7 @@ export function AISuggestions({ className }: AISuggestionsProps) {
           <Sparkles className="h-4 w-4 text-primary animate-pulse-soft" />
         )}
         <span className="text-sm font-medium text-text-secondary">
-          {isSearching ? LOADING_MESSAGES[loadingMessageIndex] : "Inversores como tú también preguntan:"}
+          {isSearching ? LOADING_MESSAGES[loadingMessageIndex] : "Búsquedas sugeridas para ti"}
         </span>
       </div>
 
