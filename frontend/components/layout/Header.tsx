@@ -2,9 +2,11 @@
 
 import React from "react";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { ProductSearchBar } from "@/components/product/ProductSearchBar";
 import {
   Tooltip,
   TooltipContent,
@@ -17,17 +19,20 @@ interface HeaderProps {
 }
 
 export function Header({ className }: HeaderProps) {
+  const pathname = usePathname();
+  const isProductPage = pathname.startsWith("/product/");
+
   return (
     <header
       className={cn(
         "fixed top-0 left-0 right-0 z-40 h-14",
-        "flex items-center justify-between px-4 lg:px-6",
+        "flex items-center px-4 lg:px-6",
         "bg-transparent",
         className
       )}
     >
       {/* Logo Section */}
-      <div className="flex items-center justify-center ml-4">
+      <div className="flex items-center justify-center ml-4 shrink-0">
         <div className="relative h-8 w-36 flex-shrink-0">
           <Image
             src="/img/santander-logo.png"
@@ -39,8 +44,15 @@ export function Header({ className }: HeaderProps) {
         </div>
       </div>
 
+      {/* Product search in header (product detail pages only) */}
+      <div className="flex-1 flex justify-center px-4">
+        {isProductPage && (
+          <ProductSearchBar className="w-full max-w-[560px] hidden md:block" />
+        )}
+      </div>
+
       {/* Right Section */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 shrink-0">
         <TooltipProvider delayDuration={300}>
           {/* Notifications */}
           <Tooltip>

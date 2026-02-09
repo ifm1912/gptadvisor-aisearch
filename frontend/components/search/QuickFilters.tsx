@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { ChevronDown, ChevronUp, X, Search, Loader2, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, ChevronUp, X, Search, Loader2 } from "lucide-react";
 import { cn, debounce } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
 import { useIsMobile } from "@/lib/hooks";
@@ -710,7 +710,6 @@ export function QuickFilters({ className }: QuickFiltersProps) {
             isMobile && "w-full mt-2" // Full width on mobile
           )}
         >
-          <SlidersHorizontal className="h-4 w-4" />
           <span className="hidden md:inline">Filtros Avanzados</span>
           <span className="md:hidden">Avanzados</span>
         </Button>

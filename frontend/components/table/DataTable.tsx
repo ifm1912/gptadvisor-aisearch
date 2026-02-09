@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle, ShoppingCart, ArrowDownUp } from "lucide-react";
 import { cn, formatPercent, formatTER, formatProductType, formatAssetType } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
@@ -157,7 +158,8 @@ interface DataTableProps {
 }
 
 export function DataTable({ className }: DataTableProps) {
-  const { querySpec, toggleSort, setPage, setSelectedFundId } = useSearchStore();
+  const router = useRouter();
+  const { querySpec, toggleSort, setPage } = useSearchStore();
   const isAILoading = useSearchStore((state) => state.isLoading);
   const { data, isPending, isError, error } = useSearchQuery();
   const { addFund } = useRecentlyViewed();
@@ -169,10 +171,10 @@ export function DataTable({ className }: DataTableProps) {
   // Relevance mode: active search with no explicit sort (backend sorts by relevance)
   const isRelevanceMode = quickSearchTerm.trim().length >= 2 && !currentSort;
 
-  // Handler for row clicks - tracks the fund as recently viewed and opens detail modal
+  // Handler for row clicks - tracks recently viewed and navigates to product page
   const handleRowClick = (instrument: Instrument) => {
     addFund(String(instrument.id));
-    setSelectedFundId(String(instrument.id));
+    router.push(`/product/${instrument.id}`);
   };
 
   const getSortIcon = (columnKey: string) => {
