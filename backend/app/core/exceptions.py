@@ -163,6 +163,50 @@ class RateLimitExceededError(AppException):
 
 
 # ============================================================================
+# Auth Exceptions
+# ============================================================================
+
+HTTP_401_UNAUTHORIZED = 401
+HTTP_403_FORBIDDEN = 403
+
+
+class AuthenticationError(AppException):
+    """Authentication failed (invalid credentials, expired token, etc.)."""
+
+    def __init__(self, message: str = "Authentication required", details: dict | None = None):
+        super().__init__(
+            code="AUTHENTICATION_ERROR",
+            message=message,
+            status_code=HTTP_401_UNAUTHORIZED,
+            details=details,
+        )
+
+
+class AuthorizationError(AppException):
+    """User does not have required permissions."""
+
+    def __init__(self, message: str = "Insufficient permissions", details: dict | None = None):
+        super().__init__(
+            code="AUTHORIZATION_ERROR",
+            message=message,
+            status_code=HTTP_403_FORBIDDEN,
+            details=details,
+        )
+
+
+class AccountLockedError(AppException):
+    """Account temporarily locked due to too many failed login attempts."""
+
+    def __init__(self, retry_after_minutes: int):
+        super().__init__(
+            code="ACCOUNT_LOCKED",
+            message="Account temporarily locked. Please try again later.",
+            status_code=HTTP_429_TOO_MANY_REQUESTS,
+            details={"retry_after_minutes": retry_after_minutes},
+        )
+
+
+# ============================================================================
 # Database Exceptions
 # ============================================================================
 

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.dependencies import CurrentUser
 from app.core.database import get_db
 from app.schemas import (
     AnalyzeRequest,
@@ -46,6 +47,7 @@ router = APIRouter()
 )
 async def search_natural_language(
     request: SearchNLRequest,
+    user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> SearchNLResponse:
     """
@@ -89,6 +91,7 @@ async def search_natural_language(
 )
 async def search_natural_language_stream(
     request: SearchNLRequest,
+    user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> StreamingResponse:
     """Stream QuerySpec and AI response as SSE events."""
@@ -140,6 +143,7 @@ async def search_natural_language_stream(
 )
 async def analyze_query_spec(
     request: AnalyzeRequest,
+    user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> AnalyzeResponse:
     """
@@ -174,6 +178,7 @@ async def analyze_query_spec(
 )
 async def search_structured(
     request: SearchStructuredRequest,
+    user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> SearchStructuredResponse:
     """Execute a structured search using QuerySpec."""
@@ -209,6 +214,7 @@ async def search_structured(
     """,
 )
 async def quick_search(
+    user: CurrentUser,
     q: str = Query(
         ...,
         min_length=2,

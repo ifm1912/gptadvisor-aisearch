@@ -6,7 +6,6 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.exceptions import AppException
@@ -27,6 +26,7 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
 
+from app.core.auth_database import init_auth_db
 from app.services.gptadvisor_api_service import gptadvisor_api_service
 
 @asynccontextmanager
@@ -35,6 +35,16 @@ async def lifespan(app: FastAPI):
     # Startup
     logger.info("Starting GPTAdvisor AI Search API...")
     logger.info(f"Debug mode: {settings.debug}")
+
+    # Initialize auth database
+    await init_auth_db()
+
+    # Startup security checks
+    if settings.jwt_secret_key == "CHANGE-ME-IN-PRODUCTION-USE-A-256-BIT-SECRET":
+        logger.warning("JWT_SECRET_KEY is using the default value! Change it in production!")
+    if settings.debug:
+        logger.warning("DEBUG mode is enabled. Disable in production!")
+
     await gptadvisor_api_service.start()
     yield
     # Shutdown
@@ -59,8 +69,8 @@ def create_application() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "X-Requested-With"],
     )
 
     # Include API router

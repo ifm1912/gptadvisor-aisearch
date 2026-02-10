@@ -22,6 +22,10 @@ export {
   getDateRangeForPeriod,
 } from "./useProductDetail";
 
+// Auth hooks
+export { useAuth, useLogin, useLogout, useChangePassword } from "./useAuth";
+export { useAdminUsers, useCreateUser, useUpdateUser, useDeleteUser, useResetPassword } from "./useAdminUsers";
+
 // Responsive hooks
 export {
   useMediaQuery,

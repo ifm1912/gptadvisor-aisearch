@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, status
 
+from app.api.dependencies import CurrentUser
 from app.schemas import SchemaResponse
 from app.services.schema_service import schema_service
 
@@ -26,6 +27,6 @@ router = APIRouter()
     Can also be used by the frontend for validation.
     """,
 )
-async def get_schema() -> SchemaResponse:
+async def get_schema(user: CurrentUser) -> SchemaResponse:
     """Get the database schema for the agent."""
     return schema_service.get_schema()

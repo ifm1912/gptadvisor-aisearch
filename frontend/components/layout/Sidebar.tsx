@@ -6,6 +6,8 @@ import {
   Search,
   Bookmark,
   Settings,
+  Shield,
+  LogOut,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -18,16 +20,20 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useSearchStore } from "@/lib/store";
+import { useAuthStore } from "@/lib/stores/auth-store";
+import { useLogout } from "@/lib/hooks/useAuth";
 
 interface NavItem {
   id: string;
   label: string;
   icon: React.ReactNode;
-  href: string;
+  href?: string;
   active?: boolean;
+  adminOnly?: boolean;
+  onClick?: () => void;
 }
 
-const navItems: NavItem[] = [
+const baseNavItems: NavItem[] = [
   {
     id: "dashboard",
     label: "Dashboard",
@@ -53,6 +59,13 @@ const navItems: NavItem[] = [
     icon: <Settings className="h-5 w-5" />,
     href: "/settings",
   },
+  {
+    id: "admin",
+    label: "Admin",
+    icon: <Shield className="h-5 w-5" />,
+    href: "/admin",
+    adminOnly: true,
+  },
 ];
 
 interface SidebarProps {
@@ -61,6 +74,12 @@ interface SidebarProps {
 
 export function Sidebar({ className }: SidebarProps) {
   const { sidebarCollapsed, toggleSidebar } = useSearchStore();
+  const user = useAuthStore((s) => s.user);
+  const { logout } = useLogout();
+
+  const navItems = baseNavItems.filter(
+    (item) => !item.adminOnly || user?.role === "admin"
+  );
 
   return (
     <TooltipProvider delayDuration={0}>
@@ -127,8 +146,29 @@ export function Sidebar({ className }: SidebarProps) {
           </ul>
         </nav>
 
-        {/* Collapse Button */}
-        <div className="p-3">
+        {/* Logout + Collapse */}
+        <div className="p-3 space-y-1">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size={sidebarCollapsed ? "icon" : "default"}
+                onClick={logout}
+                className={cn(
+                  "w-full justify-center text-text-secondary hover:text-red-600",
+                  sidebarCollapsed ? "h-11 w-11 mx-auto" : ""
+                )}
+              >
+                <LogOut className="h-5 w-5" />
+                {!sidebarCollapsed && <span className="ml-2">Cerrar sesión</span>}
+              </Button>
+            </TooltipTrigger>
+            {sidebarCollapsed && (
+              <TooltipContent side="right" sideOffset={8}>
+                <p>Cerrar sesión</p>
+              </TooltipContent>
+            )}
+          </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button

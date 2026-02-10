@@ -67,6 +67,25 @@ class Settings(BaseSettings):
         description="Comma-separated NL queries eligible for cache (typically home pills)",
     )
 
+    # Auth / JWT
+    jwt_secret_key: str = Field(
+        default="CHANGE-ME-IN-PRODUCTION-USE-A-256-BIT-SECRET",
+        description="Secret key for JWT signing (min 256-bit recommended)",
+    )
+    jwt_access_token_expire_minutes: int = Field(default=15)
+    jwt_refresh_token_expire_days: int = Field(default=7)
+    jwt_algorithm: str = Field(default="HS256")
+    auth_database_path: str = Field(
+        default="data/auth.db",
+        description="Path to SQLite auth database file",
+    )
+    auth_rate_limit_login: str = Field(default="5/minute")
+    auth_lockout_threshold: int = Field(
+        default=10,
+        description="Failed login attempts before account lockout",
+    )
+    auth_lockout_duration_minutes: int = Field(default=15)
+
     # Server
     host: str = Field(default="0.0.0.0")
     port: int = Field(default=8000)
