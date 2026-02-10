@@ -5,11 +5,12 @@ import json
 import logging
 import time
 from collections import defaultdict
+from collections.abc import AsyncGenerator
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agent import run_search_agent
+from app.agent import run_search_agent, serialize_follow_ups, stream_search_agent
 from app.core.config import settings
 from app.core.exceptions import AgentError, DatabaseError
 from app.query_builder import build_matched_exposures_query, compile_query, extract_exposure_filters
@@ -85,12 +86,7 @@ class SearchService:
             entry = self._nl_cache.get(cache_key)
             if not entry:
                 return None
-
-            expires_at, payload = entry
-            if expires_at <= now:
-                self._nl_cache.pop(cache_key, None)
-                return None
-
+            _, payload = entry
             return payload
 
     async def _set_cached_nl_response(self, cache_key: str, response: SearchNLResponse) -> None:
@@ -295,6 +291,84 @@ class SearchService:
                 message="Error processing natural language query",
                 details={"error": str(e), "query": query},
             )
+
+    async def search_nl_stream(
+        self,
+        query: str,
+        db: AsyncSession,
+        context: SearchContext | None = None,
+    ) -> AsyncGenerator[dict, None]:
+        """
+        Stream NL search results as SSE events.
+
+        Checks cache first. If hit, yields all events immediately.
+        Otherwise delegates to stream_search_agent and yields events as they arrive.
+        Accumulates data to cache at the end if applicable.
+
+        Args:
+            query: Natural language query
+            db: Database session
+            context: Optional conversation context
+
+        Yields:
+            SSE event dicts with "event" and "data" keys
+        """
+        cache_enabled = self._should_cache_nl_query(query, context)
+        cache_key = self._build_nl_cache_key(query) if cache_enabled else None
+
+        # Check cache
+        if cache_enabled and cache_key:
+            cached_payload = await self._get_cached_nl_response(cache_key)
+            if cached_payload:
+                logger.info(f"NL stream cache hit for query: {query}")
+                resp = SearchNLResponse.model_validate(cached_payload)
+                yield {
+                    "event": "query_spec",
+                    "data": {
+                        "query_spec": resp.query_spec.model_dump(by_alias=True),
+                        "total_count": None,
+                    },
+                }
+                yield {"event": "ai_message", "data": resp.ai_message}
+                yield {"event": "explanation", "data": resp.explanation}
+                yield {"event": "search_description", "data": resp.search_description}
+                yield {
+                    "event": "follow_ups",
+                    "data": serialize_follow_ups(resp.follow_ups),
+                }
+                yield {"event": "done", "data": None}
+                return
+
+        # Stream from agent
+        accumulated = {}
+        try:
+            async for event in stream_search_agent(query, db, context):
+                yield event
+
+                # Accumulate for caching
+                event_type = event.get("event")
+                if event_type in ("query_spec", "ai_message", "explanation", "search_description", "follow_ups"):
+                    accumulated[event_type] = event.get("data")
+
+            # Cache if applicable
+            if cache_enabled and cache_key and "query_spec" in accumulated and "ai_message" in accumulated:
+                try:
+                    qs_data = accumulated["query_spec"].get("query_spec", {})
+                    follow_ups_data = accumulated.get("follow_ups", [])
+                    response = SearchNLResponse(
+                        query_spec=QuerySpec.model_validate(qs_data),
+                        ai_message=accumulated.get("ai_message", ""),
+                        explanation=accumulated.get("explanation", ""),
+                        follow_ups=follow_ups_data,
+                        search_description=accumulated.get("search_description", ""),
+                    )
+                    await self._set_cached_nl_response(cache_key, response)
+                except Exception as e:
+                    logger.warning(f"Failed to cache stream response: {e}")
+
+        except Exception as e:
+            logger.error(f"Stream search error: {e}")
+            yield {"event": "error", "data": f"Error procesando la consulta: {str(e)}"}
 
     async def quick_search(
         self,

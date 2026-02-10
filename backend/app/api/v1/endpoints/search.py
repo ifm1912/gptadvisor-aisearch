@@ -1,6 +1,9 @@
 """Search endpoints - natural language, structured, and quick text search."""
 
+import json
+
 from fastapi import APIRouter, Depends, Query, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -61,6 +64,53 @@ async def search_natural_language(
         query=request.query,
         db=db,
         context=request.context,
+    )
+
+
+@router.post(
+    "/nl/stream",
+    status_code=status.HTTP_200_OK,
+    summary="Natural language to QuerySpec (SSE streaming)",
+    description="""
+    Stream translation of a natural language query into a structured QuerySpec.
+
+    Uses Server-Sent Events (SSE) to stream results progressively:
+    1. `query_spec` event: QuerySpec + total_count (sent as soon as agent executes query)
+    2. `ai_message` event: AI explanation
+    3. `explanation` event: Detailed explanation
+    4. `search_description` event: One-line search summary
+    5. `follow_ups` event: Follow-up suggestions
+    6. `done` event: Stream complete
+    7. `error` event: Error occurred
+
+    This allows the frontend to show search results while the AI
+    is still generating the message and follow-ups.
+    """,
+)
+async def search_natural_language_stream(
+    request: SearchNLRequest,
+    db: AsyncSession = Depends(get_db),
+) -> StreamingResponse:
+    """Stream QuerySpec and AI response as SSE events."""
+
+    async def event_generator():
+        async for event in search_service.search_nl_stream(
+            query=request.query,
+            db=db,
+            context=request.context,
+        ):
+            event_type = event.get("event", "message")
+            data = event.get("data")
+            yield f"event: {event_type}\ndata: {json.dumps(data, default=str, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
     )
 
 

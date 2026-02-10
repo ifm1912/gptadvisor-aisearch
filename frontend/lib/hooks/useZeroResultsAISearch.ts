@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchStore } from "@/lib/store";
-import { useNLSearch } from "./useNLSearch";
+import { useNLSearchStream } from "./useNLSearchStream";
 
 /**
  * Hook for AI search when traditional search returns zero results.
@@ -19,8 +19,11 @@ export function useZeroResultsAISearch() {
   const lastResultCount = useSearchStore((state) => state.lastResultCount);
   const quickSearchTerm = useSearchStore((state) => state.quickSearchTerm);
   const aiMessage = useSearchStore((state) => state.aiMessage);
+  const isLoading = useSearchStore((state) => state.isLoading);
+  const isAIThinking = useSearchStore((state) => state.isAIThinking);
 
-  const { searchNL, isSearching } = useNLSearch();
+  const { searchNL } = useNLSearchStream();
+  const isSearching = isLoading || isAIThinking;
 
   // Zero results when: we have a search term >= 2 chars AND result count is exactly 0
   const hasZeroResults =

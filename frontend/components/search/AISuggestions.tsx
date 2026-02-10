@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { Sparkles, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useNLSearch, useIsMobile } from "@/lib/hooks";
+import { useSearchStore } from "@/lib/store";
+import { useNLSearchStream, useIsMobile } from "@/lib/hooks";
 import { aiSuggestions } from "@/data/mockFunds";
 
 interface AISuggestionsProps {
@@ -21,7 +22,10 @@ const LOADING_MESSAGES = [
 const MOBILE_VISIBLE_COUNT = 3;
 
 export function AISuggestions({ className }: AISuggestionsProps) {
-  const { searchNL, isSearching } = useNLSearch();
+  const { searchNL } = useNLSearchStream();
+  const isLoading = useSearchStore((state) => state.isLoading);
+  const isAIThinking = useSearchStore((state) => state.isAIThinking);
+  const isSearching = isLoading || isAIThinking;
   const [activeSuggestion, setActiveSuggestion] = useState<string | null>(null);
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
   const [showAll, setShowAll] = useState(false);

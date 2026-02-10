@@ -94,6 +94,20 @@ def create_execute_query_tool(db: AsyncSession):
             elapsed_ms = (time.perf_counter() - start_time) * 1000
             logger.info(f"[PERF] execute_query call #{call_num} completed: {total_count} results in {elapsed_ms:.0f}ms")
 
+            # Emit QuerySpec via stream writer for SSE streaming
+            try:
+                from langgraph.config import get_stream_writer
+                writer = get_stream_writer()
+                writer({
+                    "event": "query_spec",
+                    "data": {
+                        "query_spec": query_spec.model_dump(by_alias=True),
+                        "total_count": total_count,
+                    }
+                })
+            except Exception:
+                pass  # No stream context (ainvoke path) — expected
+
             return json.dumps(
                 {"total_count": total_count, "results": results, "error": None},
                 default=str,
