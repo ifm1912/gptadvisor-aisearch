@@ -425,7 +425,7 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
     aiSuggestionsExpanded,
     searchDescription,
     lastResultCount,
-    exitAIMode,
+    clearAllFilters,
     setAISuggestionsExpanded,
     setUserQuery,
     setQuerySpec,
@@ -488,8 +488,8 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
   );
 
   const handleNewSearch = useCallback(() => {
-    exitAIMode();
-  }, [exitAIMode]);
+    clearAllFilters();
+  }, [clearAllFilters]);
 
   const handleTypewriterComplete = useCallback(() => {
     setTimeout(() => setShowFollowUps(true), 150);

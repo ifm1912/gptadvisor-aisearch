@@ -217,7 +217,6 @@ interface SearchState {
   clearConversation: () => void;
 
   // AI Mode Actions
-  exitAIMode: () => void;
   setAISuggestionsExpanded: (expanded: boolean) => void;
 
   // QuerySpec Actions
@@ -369,29 +368,24 @@ export const useSearchStore = create<SearchState>((set, get) => ({
     }),
 
   clearAllFilters: () =>
-    set((state) => {
-      // Preserve the search text group if it exists
-      const searchGroup = state.querySpec.filters.children.find(
-        (child) => "id" in child && child.id === SEARCH_TEXT_GROUP_ID
-      );
-
-      return {
-        querySpec: {
-          ...state.querySpec,
-          filters: {
-            id: "root",
-            logicalOperator: "AND",
-            children: searchGroup ? [searchGroup] : [],
-          },
-          page: 1,
+    set((state) => ({
+      aiMessage: null,
+      followUps: [],
+      userQuery: null,
+      conversationHistory: [],
+      aiSuggestionsExpanded: false,
+      searchDescription: null,
+      quickSearchTerm: "",
+      querySpec: {
+        ...state.querySpec,
+        filters: {
+          id: "root",
+          logicalOperator: "AND" as const,
+          children: [],
         },
-        // Clear AI message, follow-ups, and user query when filters are cleared
-        aiMessage: null,
-        followUps: [],
-        userQuery: null,
-        conversationHistory: [],
-      };
-    }),
+        page: 1,
+      },
+    })),
 
   updateFilters: (filters) =>
     set((state) => ({
@@ -471,26 +465,6 @@ export const useSearchStore = create<SearchState>((set, get) => ({
   clearConversation: () => set({ conversationHistory: [] }),
 
   // AI Mode Actions
-  exitAIMode: () =>
-    set((state) => ({
-      aiMessage: null,
-      followUps: [],
-      userQuery: null,
-      conversationHistory: [],
-      aiSuggestionsExpanded: false,
-      searchDescription: null,
-      quickSearchTerm: "",
-      querySpec: {
-        ...state.querySpec,
-        filters: {
-          id: "root",
-          logicalOperator: "AND" as const,
-          children: [],
-        },
-        page: 1,
-      },
-    })),
-
   setAISuggestionsExpanded: (expanded) => set({ aiSuggestionsExpanded: expanded }),
 
   // QuerySpec Actions
