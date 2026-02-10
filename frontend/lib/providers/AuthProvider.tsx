@@ -54,13 +54,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // On login page, always render children
-  if (pathname.startsWith("/login")) {
-    return <>{children}</>;
-  }
-
-  // On other pages, only render if authenticated
-  if (!isAuthenticated) {
+  // Render children on login page or when authenticated
+  if (!pathname.startsWith("/login") && !isAuthenticated) {
     return null;
   }
 

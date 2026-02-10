@@ -1,12 +1,13 @@
 """Authentication service — JWT tokens, password hashing, user CRUD."""
 
 import logging
+import unicodedata
 from datetime import UTC, datetime, timedelta
 
 import jwt
 from pwdlib import PasswordHash
 from pwdlib.hashers.argon2 import Argon2Hasher
-from sqlalchemy import select, func
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -14,10 +15,16 @@ from app.core.exceptions import (
     AccountLockedError,
     AuthenticationError,
     AuthorizationError,
+    ConflictError,
 )
 from app.models.user import User
 
 logger = logging.getLogger(__name__)
+
+
+def _normalize_email(email: str) -> str:
+    """Normalize email: NFKC unicode normalization + lowercase."""
+    return unicodedata.normalize("NFKC", email).lower()
 
 
 class AuthService:
@@ -48,7 +55,6 @@ class AuthService:
         now = datetime.now(UTC)
         payload = {
             "sub": str(user.id),
-            "role": user.role,
             "tv": user.token_version,
             "type": "access",
             "iat": now,
@@ -69,38 +75,17 @@ class AuthService:
 
     async def verify_access_token(self, token: str, db: AsyncSession) -> User:
         """Decode and verify an access token, returning the user."""
-        try:
-            payload = jwt.decode(
-                token,
-                settings.jwt_secret_key,
-                algorithms=[settings.jwt_algorithm],
-            )
-        except jwt.ExpiredSignatureError:
-            raise AuthenticationError("Token expired")
-        except jwt.InvalidTokenError:
-            raise AuthenticationError("Invalid token")
-
-        if payload.get("type") != "access":
-            raise AuthenticationError("Invalid token type")
-
-        user_id = payload.get("sub")
-        if not user_id:
-            raise AuthenticationError("Invalid token")
-
-        user = await self.get_user_by_id(db, int(user_id))
-        if not user:
-            raise AuthenticationError("User not found")
-
-        if not user.is_active:
-            raise AuthenticationError("Account disabled")
-
-        if user.token_version != payload.get("tv"):
-            raise AuthenticationError("Token revoked")
-
-        return user
+        return await self._verify_token(token, db, expected_type="access")
 
     async def verify_refresh_token(self, token: str, db: AsyncSession) -> User:
         """Decode and verify a refresh token, returning the user."""
+        return await self._verify_token(token, db, expected_type="refresh")
+
+    async def _verify_token(
+        self, token: str, db: AsyncSession, *, expected_type: str
+    ) -> User:
+        """Shared logic for decoding and verifying a JWT token."""
+        label = "Refresh token" if expected_type == "refresh" else "Token"
         try:
             payload = jwt.decode(
                 token,
@@ -108,11 +93,11 @@ class AuthService:
                 algorithms=[settings.jwt_algorithm],
             )
         except jwt.ExpiredSignatureError:
-            raise AuthenticationError("Refresh token expired")
+            raise AuthenticationError(f"{label} expired")
         except jwt.InvalidTokenError:
-            raise AuthenticationError("Invalid refresh token")
+            raise AuthenticationError(f"Invalid {expected_type} token")
 
-        if payload.get("type") != "refresh":
+        if payload.get("type") != expected_type:
             raise AuthenticationError("Invalid token type")
 
         user_id = payload.get("sub")
@@ -127,7 +112,7 @@ class AuthService:
             raise AuthenticationError("Account disabled")
 
         if user.token_version != payload.get("tv"):
-            raise AuthenticationError("Refresh token revoked")
+            raise AuthenticationError(f"{label} revoked")
 
         return user
 
@@ -139,7 +124,7 @@ class AuthService:
         self, email: str, password: str, db: AsyncSession
     ) -> User:
         """Authenticate user by email and password."""
-        user = await self._get_user_by_email(db, email)
+        user = await self._get_user_by_email(db, _normalize_email(email))
 
         if not user:
             # Anti-enumeration: hash dummy to keep timing constant
@@ -149,6 +134,8 @@ class AuthService:
         # Check lockout
         if user.locked_until:
             locked = datetime.fromisoformat(user.locked_until)
+            if locked.tzinfo is None:
+                locked = locked.replace(tzinfo=UTC)
             if datetime.now(UTC) < locked:
                 remaining = int((locked - datetime.now(UTC)).total_seconds() / 60) + 1
                 raise AccountLockedError(retry_after_minutes=remaining)
@@ -199,10 +186,24 @@ class AuthService:
         role: str = "viewer",
     ) -> User:
         """Create a new user."""
+        normalized_email = _normalize_email(email)
+
+        # Check for duplicates before insert
+        existing = await db.execute(
+            select(User).where(
+                or_(User.username == username, User.email == normalized_email)
+            )
+        )
+        conflict = existing.scalar_one_or_none()
+        if conflict:
+            if conflict.username == username:
+                raise ConflictError(f"Username '{username}' already exists")
+            raise ConflictError(f"Email '{normalized_email}' already exists")
+
         now = datetime.now(UTC).isoformat()
         user = User(
             username=username,
-            email=email.lower(),
+            email=normalized_email,
             hashed_password=self.hash_password(password),
             role=role,
             is_active=1,
@@ -231,7 +232,7 @@ class AuthService:
             raise AuthenticationError("User not found")
 
         if email is not None:
-            user.email = email.lower()
+            user.email = _normalize_email(email)
         if role is not None:
             user.role = role
         if is_active is not None:
@@ -293,13 +294,8 @@ class AuthService:
         result = await db.execute(select(User).where(User.id == user_id))
         return result.scalar_one_or_none()
 
-    async def _get_user_by_username(self, db: AsyncSession, username: str) -> User | None:
-        """Get user by username."""
-        result = await db.execute(select(User).where(User.username == username))
-        return result.scalar_one_or_none()
-
     async def _get_user_by_email(self, db: AsyncSession, email: str) -> User | None:
-        """Get user by email."""
+        """Get user by email (expects already-normalized email)."""
         result = await db.execute(select(User).where(User.email == email))
         return result.scalar_one_or_none()
 

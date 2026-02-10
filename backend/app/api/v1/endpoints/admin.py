@@ -1,12 +1,16 @@
-"""Admin endpoints — user CRUD (admin only)."""
+"""Admin endpoints — user CRUD (admin only).
+
+CSRF protection is handled by the get_current_user dependency (via AdminUser),
+which validates X-Requested-With on all mutation methods (POST/PUT/DELETE/PATCH).
+"""
 
 import logging
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter
 
 from app.api.dependencies import AdminUser
 from app.core.auth_database import AuthDatabaseSession
-from app.core.exceptions import AuthorizationError
+from app.core.exceptions import AuthenticationError, AuthorizationError
 from app.schemas.auth import (
     AdminResetPasswordRequest,
     UserCreateRequest,
@@ -53,16 +57,11 @@ async def list_users(
     summary="Create user",
 )
 async def create_user(
-    request: Request,
     request_body: UserCreateRequest,
     admin: AdminUser,
     db: AuthDatabaseSession,
 ) -> UserResponse:
     """Create a new user (admin only)."""
-    if not request.headers.get("X-Requested-With"):
-        from app.core.exceptions import AuthenticationError
-        raise AuthenticationError("Missing X-Requested-With header")
-
     user = await auth_service.create_user(
         db=db,
         username=request_body.username,
@@ -84,8 +83,6 @@ async def get_user(
     db: AuthDatabaseSession,
 ) -> UserResponse:
     """Get user by ID (admin only)."""
-    from app.core.exceptions import AuthenticationError
-
     user = await auth_service.get_user_by_id(db, user_id)
     if not user:
         raise AuthenticationError("User not found")
@@ -99,16 +96,11 @@ async def get_user(
 )
 async def update_user(
     user_id: int,
-    request: Request,
     request_body: UserUpdateRequest,
     admin: AdminUser,
     db: AuthDatabaseSession,
 ) -> UserResponse:
     """Update user fields (admin only)."""
-    if not request.headers.get("X-Requested-With"):
-        from app.core.exceptions import AuthenticationError
-        raise AuthenticationError("Missing X-Requested-With header")
-
     user = await auth_service.update_user(
         db=db,
         user_id=user_id,
@@ -125,16 +117,10 @@ async def update_user(
 )
 async def delete_user(
     user_id: int,
-    request: Request,
     admin: AdminUser,
     db: AuthDatabaseSession,
 ) -> dict:
     """Delete a user (admin only, cannot delete self)."""
-    if not request.headers.get("X-Requested-With"):
-        from app.core.exceptions import AuthenticationError
-        raise AuthenticationError("Missing X-Requested-With header")
-
-    # Prevent self-deletion
     if admin.id == user_id:
         raise AuthorizationError("Cannot delete your own account")
 
@@ -148,16 +134,11 @@ async def delete_user(
 )
 async def reset_password(
     user_id: int,
-    request: Request,
     request_body: AdminResetPasswordRequest,
     admin: AdminUser,
     db: AuthDatabaseSession,
 ) -> dict:
     """Reset another user's password (admin only)."""
-    if not request.headers.get("X-Requested-With"):
-        from app.core.exceptions import AuthenticationError
-        raise AuthenticationError("Missing X-Requested-With header")
-
     await auth_service.admin_reset_password(
         db=db,
         user_id=user_id,

@@ -58,7 +58,7 @@ def admin_user():
             existing = result.scalar_one_or_none()
             if existing:
                 # Reset to known good state
-                existing.hashed_password = auth_service.hash_password("adminpass123")
+                existing.hashed_password = auth_service.hash_password("AdminPass123")
                 existing.token_version = 0
                 existing.failed_login_attempts = 0
                 existing.locked_until = None
@@ -71,7 +71,7 @@ def admin_user():
                 db=db,
                 username="testadmin",
                 email="admin@test.com",
-                password="adminpass123",
+                password="AdminPass123",
                 role="admin",
             )
             await db.commit()
@@ -91,7 +91,7 @@ def viewer_user():
             result = await db.execute(select(User).where(User.username == "testviewer"))
             existing = result.scalar_one_or_none()
             if existing:
-                existing.hashed_password = auth_service.hash_password("viewerpass123")
+                existing.hashed_password = auth_service.hash_password("ViewerPass123")
                 existing.token_version = 0
                 existing.failed_login_attempts = 0
                 existing.locked_until = None
@@ -104,7 +104,7 @@ def viewer_user():
                 db=db,
                 username="testviewer",
                 email="viewer@test.com",
-                password="viewerpass123",
+                password="ViewerPass123",
                 role="viewer",
             )
             await db.commit()
@@ -118,7 +118,7 @@ def admin_cookies(client, admin_user):
     """Login as admin and return cookies."""
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": "admin@test.com", "password": "adminpass123"},
+        json={"email": "admin@test.com", "password": "AdminPass123"},
         headers={"X-Requested-With": "XMLHttpRequest"},
     )
     assert response.status_code == 200
@@ -130,7 +130,7 @@ def viewer_cookies(client, viewer_user):
     """Login as viewer and return cookies."""
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": "viewer@test.com", "password": "viewerpass123"},
+        json={"email": "viewer@test.com", "password": "ViewerPass123"},
         headers={"X-Requested-With": "XMLHttpRequest"},
     )
     assert response.status_code == 200
@@ -149,7 +149,7 @@ class TestLogin:
         """Test successful login sets cookies."""
         response = client.post(
             "/api/v1/auth/login",
-            json={"email": "admin@test.com", "password": "adminpass123"},
+            json={"email": "admin@test.com", "password": "AdminPass123"},
             headers={"X-Requested-With": "XMLHttpRequest"},
         )
 
@@ -192,6 +192,15 @@ class TestLogin:
         )
         assert response.status_code == 422
 
+    def test_login_without_csrf_header_fails(self, client, admin_user):
+        """Test login without X-Requested-With header is rejected."""
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"email": "admin@test.com", "password": "AdminPass123"},
+        )
+        assert response.status_code == 401
+        assert "X-Requested-With" in response.json()["error"]["message"]
+
     def test_login_lockout(self, client):
         """Test account lockout after too many failed attempts."""
         # Create a dedicated user for lockout testing to avoid side effects
@@ -209,7 +218,7 @@ class TestLogin:
                     return existing
                 user = await auth_service.create_user(
                     db=db, username="lockoutuser", email="lockout@test.com",
-                    password="lockoutpass123", role="viewer",
+                    password="LockoutPass123", role="viewer",
                 )
                 await db.commit()
                 return user
@@ -309,7 +318,7 @@ class TestTokens:
         # First login
         login_response = client.post(
             "/api/v1/auth/login",
-            json={"email": "admin@test.com", "password": "adminpass123"},
+            json={"email": "admin@test.com", "password": "AdminPass123"},
             headers={"X-Requested-With": "XMLHttpRequest"},
         )
         assert login_response.status_code == 200
@@ -326,7 +335,7 @@ class TestTokens:
         # Login
         login_response = client.post(
             "/api/v1/auth/login",
-            json={"email": "admin@test.com", "password": "adminpass123"},
+            json={"email": "admin@test.com", "password": "AdminPass123"},
             headers={"X-Requested-With": "XMLHttpRequest"},
         )
         assert login_response.status_code == 200
@@ -470,7 +479,7 @@ class TestAdminEndpoints:
             json={
                 "username": f"newuser_{suffix}",
                 "email": f"new_{suffix}@test.com",
-                "password": "newpass123",
+                "password": "NewPass123",
                 "role": "viewer",
             },
             headers={"X-Requested-With": "XMLHttpRequest"},
@@ -479,6 +488,34 @@ class TestAdminEndpoints:
         data = response.json()
         assert data["username"] == f"newuser_{suffix}"
         assert data["role"] == "viewer"
+
+    def test_create_duplicate_username_fails(self, client, admin_cookies, admin_user):
+        """Test creating user with existing username returns 409."""
+        response = client.post(
+            "/api/v1/admin/users",
+            json={
+                "username": "testadmin",
+                "email": "different@test.com",
+                "password": "DupePass123",
+                "role": "viewer",
+            },
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+        assert response.status_code == 409
+
+    def test_create_duplicate_email_fails(self, client, admin_cookies, admin_user):
+        """Test creating user with existing email returns 409."""
+        response = client.post(
+            "/api/v1/admin/users",
+            json={
+                "username": "uniqueuser",
+                "email": "admin@test.com",
+                "password": "DupePass123",
+                "role": "viewer",
+            },
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+        assert response.status_code == 409
 
     def test_viewer_cannot_access_admin(self, client, viewer_cookies):
         """Test viewer cannot access admin endpoints."""
@@ -492,7 +529,7 @@ class TestAdminEndpoints:
             json={
                 "username": "hacker",
                 "email": "h@test.com",
-                "password": "hacked123",
+                "password": "Hacked123",
                 "role": "admin",
             },
             headers={"X-Requested-With": "XMLHttpRequest"},
@@ -522,7 +559,7 @@ class TestAdminEndpoints:
         """Test admin can reset user password."""
         response = client.post(
             f"/api/v1/admin/users/{viewer_user.id}/reset-password",
-            json={"new_password": "newpassword123"},
+            json={"new_password": "NewPassword123"},
             headers={"X-Requested-With": "XMLHttpRequest"},
         )
         assert response.status_code == 200
@@ -551,7 +588,7 @@ class TestPassword:
     def _create_password_user(self, suffix):
         """Helper: create a dedicated user for password tests."""
         username = f"pwduser_{suffix}"
-        password = "originalpass123"
+        password = "OriginalPass123"
 
         async def _create():
             async with auth_session_maker() as db:
@@ -593,7 +630,7 @@ class TestPassword:
             "/api/v1/auth/me/password",
             json={
                 "current_password": password,
-                "new_password": "newadminpass123",
+                "new_password": "newAdminPass123",
             },
             headers={"X-Requested-With": "XMLHttpRequest"},
         )
@@ -608,7 +645,7 @@ class TestPassword:
             "/api/v1/auth/me/password",
             json={
                 "current_password": "wrongpassword",
-                "new_password": "newpass123",
+                "new_password": "NewPass123",
             },
             headers={"X-Requested-With": "XMLHttpRequest"},
         )
@@ -639,7 +676,7 @@ class TestPassword:
             "/api/v1/auth/me/password",
             json={
                 "current_password": password,
-                "new_password": "newadminpass123",
+                "new_password": "newAdminPass123",
             },
             headers={"X-Requested-With": "XMLHttpRequest"},
         )
@@ -665,7 +702,7 @@ class TestAuthService:
         assert not auth_service.verify_password("wrongpassword", hashed)
 
     def test_create_access_token_structure(self, admin_user):
-        """Test access token has correct claims."""
+        """Test access token has correct claims (no role — role is checked from DB)."""
         token = auth_service.create_access_token(admin_user)
         payload = jwt.decode(
             token,
@@ -673,7 +710,7 @@ class TestAuthService:
             algorithms=[settings.jwt_algorithm],
         )
         assert payload["sub"] == str(admin_user.id)
-        assert payload["role"] == "admin"
+        assert "role" not in payload  # Role must NOT be in token
         assert payload["type"] == "access"
         assert "exp" in payload
         assert "iat" in payload

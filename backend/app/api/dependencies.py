@@ -29,8 +29,7 @@ async def get_current_user(
         if not request.headers.get("X-Requested-With"):
             raise AuthenticationError("Missing X-Requested-With header")
 
-    user = await auth_service.verify_access_token(access_token, db)
-    return user
+    return await auth_service.verify_access_token(access_token, db)
 
 
 async def require_admin(

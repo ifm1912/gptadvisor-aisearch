@@ -131,12 +131,7 @@ export function Sidebar({ className }: SidebarProps) {
                     )}
                   >
                     {item.icon}
-                    <span
-                      className={cn(
-                        "font-medium text-sm transition-opacity duration-200",
-                        sidebarCollapsed ? "opacity-0" : "opacity-100"
-                      )}
-                    >
+                    <span className="font-medium text-sm">
                       {item.label}
                     </span>
                   </a>

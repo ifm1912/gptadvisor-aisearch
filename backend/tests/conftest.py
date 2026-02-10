@@ -6,9 +6,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.auth_database import auth_session_maker, init_auth_db
+from app.core.rate_limit import limiter
 from app.main import app
 from app.schemas.query import FilterCondition, FilterGroup, QuerySpec, SortCriteria
 from app.services.auth_service import auth_service
+
+# Disable rate limiting in tests
+limiter.enabled = False
 
 
 # ============================================================================
@@ -34,7 +38,7 @@ def _session_admin_user():
             existing = result.scalar_one_or_none()
             if existing:
                 # Reset to known good state
-                existing.hashed_password = auth_service.hash_password("adminpass123")
+                existing.hashed_password = auth_service.hash_password("AdminPass123")
                 existing.token_version = 0
                 existing.failed_login_attempts = 0
                 existing.locked_until = None
@@ -46,7 +50,7 @@ def _session_admin_user():
                 db=db,
                 username="testadmin",
                 email="admin@test.com",
-                password="adminpass123",
+                password="AdminPass123",
                 role="admin",
             )
             await db.commit()
@@ -61,7 +65,7 @@ def authenticated_client(_session_admin_user):
     client = TestClient(app)
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": "admin@test.com", "password": "adminpass123"},
+        json={"email": "admin@test.com", "password": "AdminPass123"},
         headers={"X-Requested-With": "XMLHttpRequest"},
     )
     assert response.status_code == 200, f"Login failed: {response.text}"

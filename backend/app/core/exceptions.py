@@ -6,6 +6,7 @@ from fastapi import HTTPException
 
 # Use HTTP status codes directly to avoid deprecation warnings
 HTTP_400_BAD_REQUEST = 400
+HTTP_409_CONFLICT = 409
 HTTP_422_UNPROCESSABLE_CONTENT = 422
 HTTP_429_TOO_MANY_REQUESTS = 429
 HTTP_500_INTERNAL_SERVER_ERROR = 500
@@ -203,6 +204,18 @@ class AccountLockedError(AppException):
             message="Account temporarily locked. Please try again later.",
             status_code=HTTP_429_TOO_MANY_REQUESTS,
             details={"retry_after_minutes": retry_after_minutes},
+        )
+
+
+class ConflictError(AppException):
+    """Resource already exists (duplicate email, username, etc.)."""
+
+    def __init__(self, message: str = "Resource already exists", details: dict | None = None):
+        super().__init__(
+            code="CONFLICT",
+            message=message,
+            status_code=HTTP_409_CONFLICT,
+            details=details,
         )
 
 

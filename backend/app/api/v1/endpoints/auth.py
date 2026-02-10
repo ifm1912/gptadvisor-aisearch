@@ -5,9 +5,12 @@ import logging
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 
+from app.api.dependencies import CurrentUser
 from app.core.auth_database import AuthDatabaseSession
 from app.core.config import settings
 from app.core.exceptions import AuthenticationError
+from app.core.rate_limit import limiter
+from app.models.user import User
 from app.schemas.auth import (
     ChangePasswordRequest,
     LoginRequest,
@@ -20,8 +23,19 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-# Cookie config helpers
 _cookie_secure = not settings.debug
+
+
+def _user_to_response(user: User) -> UserResponse:
+    return UserResponse(
+        id=user.id,
+        username=user.username,
+        email=user.email,
+        role=user.role,
+        is_active=bool(user.is_active),
+        created_at=user.created_at,
+        updated_at=user.updated_at,
+    )
 
 
 def _set_auth_cookies(response: Response, access_token: str, refresh_token: str) -> None:
@@ -57,11 +71,17 @@ def _clear_auth_cookies(response: Response) -> None:
     response_model=LoginResponse,
     summary="Login with username and password",
 )
+@limiter.limit(settings.auth_rate_limit_login)
 async def login(
+    request: Request,
     request_body: LoginRequest,
     db: AuthDatabaseSession,
 ) -> JSONResponse:
     """Authenticate user and set httpOnly cookies."""
+    # CSRF protection: prevent cross-site login attacks
+    if not request.headers.get("X-Requested-With"):
+        raise AuthenticationError("Missing X-Requested-With header")
+
     user = await auth_service.authenticate(
         email=request_body.email,
         password=request_body.password,
@@ -71,18 +91,8 @@ async def login(
     access_token = auth_service.create_access_token(user)
     refresh_token = auth_service.create_refresh_token(user)
 
-    user_response = UserResponse(
-        id=user.id,
-        username=user.username,
-        email=user.email,
-        role=user.role,
-        is_active=bool(user.is_active),
-        created_at=user.created_at,
-        updated_at=user.updated_at,
-    )
-
     response = JSONResponse(
-        content=LoginResponse(user=user_response).model_dump(by_alias=True),
+        content=LoginResponse(user=_user_to_response(user)).model_dump(by_alias=True),
     )
     _set_auth_cookies(response, access_token, refresh_token)
     return response
@@ -97,6 +107,9 @@ async def logout(
     db: AuthDatabaseSession,
 ) -> JSONResponse:
     """Logout: increment token_version and clear cookies."""
+    if not request.headers.get("X-Requested-With"):
+        raise AuthenticationError("Missing X-Requested-With header")
+
     access_token = request.cookies.get("access_token")
     if access_token:
         try:
@@ -114,6 +127,7 @@ async def logout(
     "/refresh",
     summary="Refresh access token using refresh cookie",
 )
+@limiter.limit(settings.auth_rate_limit_login)
 async def refresh(
     request: Request,
     db: AuthDatabaseSession,
@@ -124,6 +138,9 @@ async def refresh(
         raise AuthenticationError("No refresh token")
 
     user = await auth_service.verify_refresh_token(refresh_token, db)
+
+    # Rotate: invalidate old refresh token before issuing new pair
+    await auth_service.increment_token_version(db, user)
 
     new_access = auth_service.create_access_token(user)
     new_refresh = auth_service.create_refresh_token(user)
@@ -148,16 +165,7 @@ async def get_me(
         raise AuthenticationError("Not authenticated")
 
     user = await auth_service.verify_access_token(access_token, db)
-
-    return UserResponse(
-        id=user.id,
-        username=user.username,
-        email=user.email,
-        role=user.role,
-        is_active=bool(user.is_active),
-        created_at=user.created_at,
-        updated_at=user.updated_at,
-    )
+    return _user_to_response(user)
 
 
 @router.put(
@@ -165,26 +173,15 @@ async def get_me(
     summary="Change own password",
 )
 async def change_password(
-    request: Request,
     request_body: ChangePasswordRequest,
+    user: CurrentUser,
     db: AuthDatabaseSession,
 ) -> dict:
-    """Change the current user's password."""
-    access_token = request.cookies.get("access_token")
-    if not access_token:
-        raise AuthenticationError("Not authenticated")
-
-    # CSRF check for mutations
-    if not request.headers.get("X-Requested-With"):
-        raise AuthenticationError("Missing X-Requested-With header")
-
-    user = await auth_service.verify_access_token(access_token, db)
-
+    """Change the current user's password (CSRF handled by CurrentUser dependency)."""
     await auth_service.change_password(
         db=db,
         user=user,
         current_password=request_body.current_password,
         new_password=request_body.new_password,
     )
-
     return {"message": "Password changed successfully"}

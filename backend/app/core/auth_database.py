@@ -2,6 +2,7 @@
 
 import logging
 import os
+import sqlite3
 from collections.abc import AsyncGenerator
 from pathlib import Path
 from typing import Annotated
@@ -52,8 +53,23 @@ async def get_auth_db() -> AsyncGenerator[AsyncSession, None]:
 AuthDatabaseSession = Annotated[AsyncSession, Depends(get_auth_db)]
 
 
+_MIN_SQLITE_VERSION = "3.50.2"
+
+
 async def init_auth_db() -> None:
     """Initialize auth database: create directory, tables, set PRAGMAs."""
+    # CVE-2025-6965: memory corruption in SQLite < 3.50.2
+    sqlite_version = sqlite3.sqlite_version
+    if tuple(int(x) for x in sqlite_version.split(".")) < tuple(
+        int(x) for x in _MIN_SQLITE_VERSION.split(".")
+    ):
+        logger.warning(
+            "SQLite %s is older than %s — vulnerable to CVE-2025-6965. "
+            "Update your Python installation or system SQLite.",
+            sqlite_version,
+            _MIN_SQLITE_VERSION,
+        )
+
     # Ensure data directory exists
     _db_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -87,9 +103,9 @@ async def init_auth_db() -> None:
             "CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)"
         ))
 
-    # Set file permissions (Unix only)
+    # Set directory permissions (Unix only) — protects auth.db, .db-wal, .db-shm
     try:
-        os.chmod(_db_path, 0o600)
+        os.chmod(_db_path.parent, 0o700)
     except OSError:
         pass  # Windows or permission issue
 
