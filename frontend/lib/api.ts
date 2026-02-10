@@ -23,6 +23,15 @@ import type {
   PerformanceResponse,
   DocumentInfo,
 } from "@/types/product";
+import type {
+  User,
+  LoginRequest,
+  LoginResponse,
+  UserCreateRequest,
+  UserUpdateRequest,
+  ChangePasswordRequest,
+  AdminResetPasswordRequest,
+} from "@/types/auth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
@@ -112,19 +121,179 @@ async function handleResponse<T>(response: Response): Promise<T> {
   return response.json();
 }
 
+// ==========================================================================
+// Authenticated fetch wrapper
+// ==========================================================================
+
+let _isRefreshing = false;
+let _refreshPromise: Promise<boolean> | null = null;
+
+/**
+ * Attempt to refresh the access token using the refresh cookie.
+ * Returns true if refresh succeeded, false otherwise.
+ */
+async function tryRefreshToken(): Promise<boolean> {
+  if (_isRefreshing && _refreshPromise) {
+    return _refreshPromise;
+  }
+  _isRefreshing = true;
+  _refreshPromise = (async () => {
+    try {
+      const res = await fetch(`${API_BASE}/auth/refresh`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+      });
+      return res.ok;
+    } catch {
+      return false;
+    } finally {
+      _isRefreshing = false;
+      _refreshPromise = null;
+    }
+  })();
+  return _refreshPromise;
+}
+
+/**
+ * Authenticated fetch: includes credentials (cookies) and X-Requested-With header.
+ * On 401, attempts a silent token refresh and retries once.
+ */
+async function authFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  if (!headers.has("Content-Type") && init.body) {
+    headers.set("Content-Type", "application/json");
+  }
+  // CSRF protection header for mutations
+  const method = (init.method || "GET").toUpperCase();
+  if (["POST", "PUT", "DELETE", "PATCH"].includes(method)) {
+    headers.set("X-Requested-With", "XMLHttpRequest");
+  }
+
+  const doFetch = () =>
+    fetch(url, {
+      ...init,
+      headers,
+      credentials: "include",
+    });
+
+  let response = await doFetch();
+
+  // Auto-refresh on 401
+  if (response.status === 401) {
+    const refreshed = await tryRefreshToken();
+    if (refreshed) {
+      response = await doFetch();
+    } else {
+      // Redirect to login
+      if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
+        window.location.href = "/login";
+      }
+    }
+  }
+
+  return response;
+}
+
 /**
  * API client with typed methods for each endpoint
  */
 export const api = {
+  // ========================================================================
+  // Auth endpoints
+  // ========================================================================
+
+  auth: {
+    async login(data: LoginRequest): Promise<LoginResponse> {
+      const response = await fetch(`${API_BASE}/auth/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Requested-With": "XMLHttpRequest",
+        },
+        credentials: "include",
+        body: JSON.stringify(data),
+      });
+      return handleResponse<LoginResponse>(response);
+    },
+
+    async logout(): Promise<void> {
+      await authFetch(`${API_BASE}/auth/logout`, { method: "POST" });
+    },
+
+    async me(): Promise<User> {
+      const response = await authFetch(`${API_BASE}/auth/me`);
+      return handleResponse<User>(response);
+    },
+
+    async changePassword(data: ChangePasswordRequest): Promise<void> {
+      const response = await authFetch(`${API_BASE}/auth/me/password`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      });
+      await handleResponse(response);
+    },
+  },
+
+  // ========================================================================
+  // Admin endpoints
+  // ========================================================================
+
+  admin: {
+    async listUsers(): Promise<User[]> {
+      const response = await authFetch(`${API_BASE}/admin/users`);
+      return handleResponse<User[]>(response);
+    },
+
+    async createUser(data: UserCreateRequest): Promise<User> {
+      const response = await authFetch(`${API_BASE}/admin/users`, {
+        method: "POST",
+        body: JSON.stringify(data),
+      });
+      return handleResponse<User>(response);
+    },
+
+    async getUser(id: number): Promise<User> {
+      const response = await authFetch(`${API_BASE}/admin/users/${id}`);
+      return handleResponse<User>(response);
+    },
+
+    async updateUser(id: number, data: UserUpdateRequest): Promise<User> {
+      const response = await authFetch(`${API_BASE}/admin/users/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      });
+      return handleResponse<User>(response);
+    },
+
+    async deleteUser(id: number): Promise<void> {
+      const response = await authFetch(`${API_BASE}/admin/users/${id}`, {
+        method: "DELETE",
+      });
+      await handleResponse(response);
+    },
+
+    async resetPassword(id: number, data: AdminResetPasswordRequest): Promise<void> {
+      const response = await authFetch(`${API_BASE}/admin/users/${id}/reset-password`, {
+        method: "POST",
+        body: JSON.stringify(data),
+      });
+      await handleResponse(response);
+    },
+  },
+
+  // ========================================================================
+  // Search endpoints
+  // ========================================================================
+
   /**
    * Execute a structured search with QuerySpec
    * POST /search/structured
    */
   async searchStructured(querySpec: QuerySpec): Promise<SearchStructuredResponse> {
     const transformed = transformQuerySpec(querySpec);
-    const response = await fetch(`${API_BASE}/search/structured`, {
+    const response = await authFetch(`${API_BASE}/search/structured`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ querySpec: transformed }),
     });
     return handleResponse<SearchStructuredResponse>(response);
@@ -133,14 +302,10 @@ export const api = {
   /**
    * Natural language search (uses AI agent)
    * POST /search/nl
-   *
-   * @param query - The natural language query
-   * @param context - Optional conversation context for follow-up refinements
    */
   async searchNL(query: string, context?: SearchContext): Promise<SearchNLResponse> {
-    const response = await fetch(`${API_BASE}/search/nl`, {
+    const response = await authFetch(`${API_BASE}/search/nl`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ query, context }),
     });
     return handleResponse<SearchNLResponse>(response);
@@ -149,13 +314,6 @@ export const api = {
   /**
    * Analyze an already-applied QuerySpec (for pre-computed follow-ups)
    * POST /search/nl/analyze
-   *
-   * Called when the frontend applies a pre-computed QuerySpec from a follow-up
-   * and wants the AI to analyze the results in parallel.
-   *
-   * @param querySpec - The QuerySpec that was applied
-   * @param resultCount - Number of results from the applied QuerySpec
-   * @param context - Optional conversation context
    */
   async analyzeQuerySpec(
     querySpec: QuerySpec,
@@ -163,9 +321,8 @@ export const api = {
     context?: SearchContext
   ): Promise<AnalyzeResponse> {
     const transformed = transformQuerySpec(querySpec);
-    const response = await fetch(`${API_BASE}/search/nl/analyze`, {
+    const response = await authFetch(`${API_BASE}/search/nl/analyze`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         appliedQuerySpec: transformed,
         resultCount,
@@ -189,7 +346,7 @@ export const api = {
       page: page.toString(),
       page_size: pageSize.toString(),
     });
-    const response = await fetch(`${API_BASE}/search/quick?${params}`);
+    const response = await authFetch(`${API_BASE}/search/quick?${params}`);
     return handleResponse<QuickSearchResponse>(response);
   },
 
@@ -198,7 +355,7 @@ export const api = {
    * GET /filters/categories
    */
   async getFilterCategories(): Promise<FilterCategoriesResponse> {
-    const response = await fetch(`${API_BASE}/filters/categories`);
+    const response = await authFetch(`${API_BASE}/filters/categories`);
     return handleResponse<FilterCategoriesResponse>(response);
   },
 
@@ -207,7 +364,7 @@ export const api = {
    * GET /filters/exposure-options?type={type}
    */
   async getExposureOptions(type: string): Promise<ExposureOptionsResponse> {
-    const response = await fetch(`${API_BASE}/filters/exposure-options?type=${encodeURIComponent(type)}`);
+    const response = await authFetch(`${API_BASE}/filters/exposure-options?type=${encodeURIComponent(type)}`);
     return handleResponse<ExposureOptionsResponse>(response);
   },
 
@@ -216,7 +373,7 @@ export const api = {
    * GET /filters/column-options?column={column}
    */
   async getColumnOptions(column: string): Promise<ColumnOptionsResponse> {
-    const response = await fetch(`${API_BASE}/filters/column-options?column=${encodeURIComponent(column)}`);
+    const response = await authFetch(`${API_BASE}/filters/column-options?column=${encodeURIComponent(column)}`);
     return handleResponse<ColumnOptionsResponse>(response);
   },
 
@@ -225,7 +382,7 @@ export const api = {
    * GET /schema
    */
   async getSchema(): Promise<SchemaResponse> {
-    const response = await fetch(`${API_BASE}/schema`);
+    const response = await authFetch(`${API_BASE}/schema`);
     return handleResponse<SchemaResponse>(response);
   },
 
@@ -246,7 +403,7 @@ export const api = {
       q: query,
       limit: limit.toString(),
     });
-    const response = await fetch(`${API_BASE}/filters/search-text?${params}`);
+    const response = await authFetch(`${API_BASE}/filters/search-text?${params}`);
     return handleResponse<TextSearchResponse>(response);
   },
 
@@ -262,7 +419,7 @@ export const api = {
       column,
       limit: limit.toString(),
     });
-    const response = await fetch(`${API_BASE}/filters/text-options?${params}`);
+    const response = await authFetch(`${API_BASE}/filters/text-options?${params}`);
     return handleResponse<ColumnOptionsResponse>(response);
   },
 
@@ -271,7 +428,7 @@ export const api = {
    * GET /funds/featured
    */
   async getFeaturedFunds(): Promise<FeaturedFundsResponse> {
-    const response = await fetch(`${API_BASE}/funds/featured`);
+    const response = await authFetch(`${API_BASE}/funds/featured`);
     return handleResponse<FeaturedFundsResponse>(response);
   },
 
@@ -286,24 +443,21 @@ export const api = {
     const params = new URLSearchParams({
       ids: ids.join(","),
     });
-    const response = await fetch(`${API_BASE}/funds/by-ids?${params}`);
+    const response = await authFetch(`${API_BASE}/funds/by-ids?${params}`);
     return handleResponse<FeaturedFundsResponse>(response);
   },
 
   /**
    * Natural language search with SSE streaming
    * POST /search/nl/stream
-   *
-   * Yields SSE events progressively: query_spec first, then ai_message, follow_ups, etc.
    */
   async *searchNLStream(
     query: string,
     context?: SearchContext,
     signal?: AbortSignal
   ): AsyncGenerator<SSEEvent> {
-    const response = await fetch(`${API_BASE}/search/nl/stream`, {
+    const response = await authFetch(`${API_BASE}/search/nl/stream`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ query, context }),
       signal,
     });
@@ -361,7 +515,7 @@ export const api = {
    * GET /product/{id}
    */
   async getProductDetail(instrumentId: string): Promise<ProductDetailResponse> {
-    const response = await fetch(`${API_BASE}/product/${encodeURIComponent(instrumentId)}`);
+    const response = await authFetch(`${API_BASE}/product/${encodeURIComponent(instrumentId)}`);
     return handleResponse<ProductDetailResponse>(response);
   },
 
@@ -380,7 +534,7 @@ export const api = {
 
     const queryString = params.toString();
     const url = `${API_BASE}/product/${encodeURIComponent(instrumentId)}/performance${queryString ? `?${queryString}` : ""}`;
-    const response = await fetch(url);
+    const response = await authFetch(url);
     return handleResponse<PerformanceResponse>(response);
   },
 
@@ -389,7 +543,7 @@ export const api = {
    * GET /product/{id}/documents
    */
   async getProductDocuments(instrumentId: string): Promise<DocumentInfo[]> {
-    const response = await fetch(`${API_BASE}/product/${encodeURIComponent(instrumentId)}/documents`);
+    const response = await authFetch(`${API_BASE}/product/${encodeURIComponent(instrumentId)}/documents`);
     return handleResponse<DocumentInfo[]>(response);
   },
 };

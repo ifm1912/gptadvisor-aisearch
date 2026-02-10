@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.dependencies import CurrentUser
 from app.core.database import get_db
 from app.schemas import (
     ColumnOptionsResponse,
@@ -30,7 +31,7 @@ router = APIRouter()
     - Nested subcategories (for exposures)
     """,
 )
-async def get_filter_categories() -> FilterCategoriesResponse:
+async def get_filter_categories(user: CurrentUser) -> FilterCategoriesResponse:
     """Get filter categories for the UI."""
     return schema_service.get_filter_categories()
 
@@ -50,6 +51,7 @@ async def get_filter_categories() -> FilterCategoriesResponse:
     """,
 )
 async def get_exposure_options(
+    user: CurrentUser,
     type: ExposureType = Query(
         ...,
         description="Exposure type to get options for",
@@ -77,6 +79,7 @@ async def get_exposure_options(
     """,
 )
 async def get_column_options(
+    user: CurrentUser,
     column: str = Query(
         ...,
         description="Column name to get options for",
@@ -113,6 +116,7 @@ async def get_column_options(
     """,
 )
 async def get_text_column_options(
+    user: CurrentUser,
     column: str = Query(
         ...,
         description="Column name to get options for",
@@ -160,6 +164,7 @@ async def get_text_column_options(
     """,
 )
 async def search_text_column(
+    user: CurrentUser,
     column: str = Query(
         ...,
         description="Column name to search",

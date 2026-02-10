@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.dependencies import CurrentUser
 from app.core.config import settings
 from app.core.database import get_db
 from app.schemas.funds import FeaturedFundsResponse, FundCardData
@@ -104,6 +105,7 @@ async def get_funds_by_ids(
     """,
 )
 async def get_featured_funds(
+    user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> FeaturedFundsResponse:
     """Get featured funds for the home state display."""
@@ -131,6 +133,7 @@ async def get_featured_funds(
     """,
 )
 async def get_funds_by_ids_endpoint(
+    user: CurrentUser,
     ids: Annotated[
         str,
         Query(

@@ -2,11 +2,14 @@
 
 import json
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.dependencies import CurrentUser
+from app.core.config import settings
 from app.core.database import get_db
+from app.core.rate_limit import limiter
 from app.schemas import (
     AnalyzeRequest,
     AnalyzeResponse,
@@ -44,8 +47,11 @@ router = APIRouter()
     **Rate limited**: Max 10 requests/minute per IP.
     """,
 )
+@limiter.limit(f"{settings.rate_limit_requests}/minute")
 async def search_natural_language(
-    request: SearchNLRequest,
+    request: Request,
+    search_request: SearchNLRequest,
+    user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> SearchNLResponse:
     """
@@ -61,9 +67,9 @@ async def search_natural_language(
     The frontend should then call /search/structured with the QuerySpec.
     """
     return await search_service.search_nl(
-        query=request.query,
+        query=search_request.query,
         db=db,
-        context=request.context,
+        context=search_request.context,
     )
 
 
@@ -87,17 +93,20 @@ async def search_natural_language(
     is still generating the message and follow-ups.
     """,
 )
+@limiter.limit(f"{settings.rate_limit_requests}/minute")
 async def search_natural_language_stream(
-    request: SearchNLRequest,
+    request: Request,
+    search_request: SearchNLRequest,
+    user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> StreamingResponse:
     """Stream QuerySpec and AI response as SSE events."""
 
     async def event_generator():
         async for event in search_service.search_nl_stream(
-            query=request.query,
+            query=search_request.query,
             db=db,
-            context=request.context,
+            context=search_request.context,
         ):
             event_type = event.get("event", "message")
             data = event.get("data")
@@ -138,8 +147,11 @@ async def search_natural_language_stream(
     **Rate limited**: Max 10 requests/minute per IP.
     """,
 )
+@limiter.limit(f"{settings.rate_limit_requests}/minute")
 async def analyze_query_spec(
-    request: AnalyzeRequest,
+    request: Request,
+    analyze_request: AnalyzeRequest,
+    user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> AnalyzeResponse:
     """
@@ -150,9 +162,9 @@ async def analyze_query_spec(
     """
     return await search_service.analyze_query_spec(
         db=db,
-        applied_query_spec=request.applied_query_spec,
-        result_count=request.result_count,
-        context=request.context,
+        applied_query_spec=analyze_request.applied_query_spec,
+        result_count=analyze_request.result_count,
+        context=analyze_request.context,
     )
 
 
@@ -174,6 +186,7 @@ async def analyze_query_spec(
 )
 async def search_structured(
     request: SearchStructuredRequest,
+    user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> SearchStructuredResponse:
     """Execute a structured search using QuerySpec."""
@@ -209,6 +222,7 @@ async def search_structured(
     """,
 )
 async def quick_search(
+    user: CurrentUser,
     q: str = Query(
         ...,
         min_length=2,
