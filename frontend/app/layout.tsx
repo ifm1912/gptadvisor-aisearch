@@ -10,9 +10,7 @@ const defaultCssVars = cssVarsToString(brandToCSSVars(brandConfig));
 export const metadata: Metadata = {
   title: brandConfig.metadata.title,
   description: brandConfig.metadata.description,
-  icons: {
-    icon: brandConfig.assets.icon,
-  },
+  // Favicon is managed dynamically by BrandProvider — do NOT set icons here
 };
 
 export default function RootLayout({
@@ -24,6 +22,7 @@ export default function RootLayout({
     <html lang={brandConfig.metadata.locale}>
       <head>
         <style dangerouslySetInnerHTML={{ __html: `:root { ${defaultCssVars} }` }} />
+        <link rel="icon" href={brandConfig.assets.icon} id="dynamic-favicon" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"

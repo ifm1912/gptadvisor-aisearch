@@ -113,7 +113,7 @@ function MetricGrid({ instrument }: { instrument: InstrumentInfo }) {
     {
       label: "NAV",
       value: formatValue(instrument.nav, "currency", {
-        currency: instrument.currency,
+        currency: instrument.currency ?? undefined,
       }),
     },
     {

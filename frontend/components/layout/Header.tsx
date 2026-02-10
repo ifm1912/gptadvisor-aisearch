@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -33,24 +33,21 @@ export function Header({ className }: HeaderProps) {
         className
       )}
     >
-      {/* Logo Section */}
-      <div className="flex items-center justify-center ml-4 shrink-0">
-        <div
-          className="relative flex-shrink-0"
+      {/* Logo Section — constrained to header height */}
+      <Link href="/" className="flex items-center justify-center ml-4 shrink-0">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={config.assets.logo.src}
+          alt={config.assets.logo.alt}
+          className="object-contain object-left"
           style={{
-            height: config.assets.logo.height,
-            width: config.assets.logo.width,
+            maxHeight: 32,
+            maxWidth: 200,
+            width: "auto",
+            height: "auto",
           }}
-        >
-          <Image
-            src={config.assets.logo.src}
-            alt={config.assets.logo.alt}
-            fill
-            className="object-contain object-left"
-            priority
-          />
-        </div>
-      </div>
+        />
+      </Link>
 
       {/* Product search in header (product detail pages only) */}
       <div className="flex-1 flex justify-center px-4">

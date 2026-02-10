@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useIsMobile } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
+import { api } from "@/lib/api";
 import {
   Dialog,
   DialogContent,
@@ -1218,29 +1219,26 @@ function FilterField({
   onLoadColumnOptions,
   compact = false,
 }: FilterFieldProps) {
-  // Load exposure options if needed
+  // Load exposure options if needed (run once per exposureType)
+  const exposureType = filterDef.exposureType;
+  const loadOptionsFrom = filterDef.loadOptionsFrom;
   useEffect(() => {
-    if (
-      filterDef.loadOptionsFrom &&
-      filterDef.exposureType &&
-      !exposureOptions[filterDef.exposureType]
-    ) {
-      onLoadExposureOptions(filterDef.exposureType, filterDef.loadOptionsFrom);
+    if (loadOptionsFrom && exposureType) {
+      onLoadExposureOptions(exposureType, loadOptionsFrom);
     }
-  }, [filterDef, exposureOptions, onLoadExposureOptions]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exposureType, loadOptionsFrom]);
 
-  // Load column options for category filters
+  // Load column options for category filters (run once per column)
+  const columnName = filterDef.column;
+  const dataType = filterDef.dataType;
+  const hasStaticOptions = !!filterDef.options?.length;
   useEffect(() => {
-    if (
-      filterDef.loadOptionsFrom &&
-      filterDef.dataType === "category" &&
-      filterDef.column &&
-      !filterDef.options?.length && // Only load if no static options
-      !columnOptions[filterDef.column]
-    ) {
-      onLoadColumnOptions(filterDef.column, filterDef.loadOptionsFrom);
+    if (loadOptionsFrom && dataType === "category" && columnName && !hasStaticOptions) {
+      onLoadColumnOptions(columnName, loadOptionsFrom);
     }
-  }, [filterDef, columnOptions, onLoadColumnOptions]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [columnName, dataType, hasStaticOptions, loadOptionsFrom]);
 
   // Determine options: static options take priority, then dynamic column options
   const options = filterDef.options?.length
@@ -1809,6 +1807,16 @@ export function SimpleFiltersModal() {
     Record<string, boolean>
   >({});
 
+  // Refs for stable guard checks in useCallback (avoids dependency loops)
+  const exposureOptionsRef = React.useRef(exposureOptions);
+  exposureOptionsRef.current = exposureOptions;
+  const loadingExposureOptionsRef = React.useRef(loadingExposureOptions);
+  loadingExposureOptionsRef.current = loadingExposureOptions;
+  const columnOptionsRef = React.useRef(columnOptions);
+  columnOptionsRef.current = columnOptions;
+  const loadingColumnOptionsRef = React.useRef(loadingColumnOptions);
+  loadingColumnOptionsRef.current = loadingColumnOptions;
+
   // Find search text group to preserve
   const searchTextGroup = useMemo(() => {
     return querySpec.filters.children.find(
@@ -1837,69 +1845,59 @@ export function SimpleFiltersModal() {
     }
   }, [advancedFiltersOpen, querySpec.filters, allFilterDefs]);
 
-  // Load exposure options
+  // Load exposure options (uses authenticated api client)
   const loadExposureOptions = useCallback(
-    async (exposureType: string, endpoint: string) => {
-      if (exposureOptions[exposureType] || loadingExposureOptions[exposureType]) {
+    async (exposureType: string, _endpoint: string) => {
+      if (exposureOptionsRef.current[exposureType] || loadingExposureOptionsRef.current[exposureType]) {
         return;
       }
 
       setLoadingExposureOptions((prev) => ({ ...prev, [exposureType]: true }));
+      loadingExposureOptionsRef.current[exposureType] = true;
 
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
-        const fullUrl = endpoint.startsWith("http")
-          ? endpoint
-          : `${apiUrl}${endpoint.replace("/api/v1", "")}`;
-
-        const response = await fetch(fullUrl);
-        if (response.ok) {
-          const data = await response.json();
-          const options: FilterOption[] = data.options.map((opt: { value: string; label: string } | string) =>
-            typeof opt === "string" ? { value: opt, label: opt } : { value: opt.value, label: opt.label }
-          );
-          setExposureOptions((prev) => ({ ...prev, [exposureType]: options }));
-        }
+        const data = await api.getExposureOptions(exposureType);
+        const options: FilterOption[] = data.options.map((opt: { value: string; label: string } | string) =>
+          typeof opt === "string" ? { value: opt, label: opt } : { value: opt.value, label: opt.label }
+        );
+        setExposureOptions((prev) => ({ ...prev, [exposureType]: options }));
+        exposureOptionsRef.current[exposureType] = options;
       } catch (error) {
         console.error(`Failed to load exposure options for ${exposureType}:`, error);
       } finally {
         setLoadingExposureOptions((prev) => ({ ...prev, [exposureType]: false }));
+        loadingExposureOptionsRef.current[exposureType] = false;
       }
     },
-    [exposureOptions, loadingExposureOptions]
+    [] // stable: uses refs instead of state for guard checks
   );
 
-  // Load column options for category filters
+  // Load column options for category filters (uses authenticated api client)
   const loadColumnOptions = useCallback(
-    async (column: string, endpoint: string) => {
-      if (columnOptions[column] || loadingColumnOptions[column]) {
+    async (column: string, _endpoint: string) => {
+      if (columnOptionsRef.current[column] || loadingColumnOptionsRef.current[column]) {
         return;
       }
 
       setLoadingColumnOptions((prev) => ({ ...prev, [column]: true }));
+      loadingColumnOptionsRef.current[column] = true;
 
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
-        const fullUrl = endpoint.startsWith("http")
-          ? endpoint
-          : `${apiUrl}${endpoint.replace("/api/v1", "")}`;
-
-        const response = await fetch(fullUrl);
-        if (response.ok) {
-          const data = await response.json();
-          const options: FilterOption[] = data.options.map((opt: { value: string; label: string; count?: number }) => ({
-            value: opt.value,
-            label: opt.label,
-          }));
-          setColumnOptions((prev) => ({ ...prev, [column]: options }));
-        }
+        const data = await api.getColumnOptions(column);
+        const options: FilterOption[] = data.options.map((opt: { value: string; label: string; count?: number }) => ({
+          value: opt.value,
+          label: opt.label,
+        }));
+        setColumnOptions((prev) => ({ ...prev, [column]: options }));
+        columnOptionsRef.current[column] = options;
       } catch (error) {
         console.error(`Failed to load column options for ${column}:`, error);
       } finally {
         setLoadingColumnOptions((prev) => ({ ...prev, [column]: false }));
+        loadingColumnOptionsRef.current[column] = false;
       }
     },
-    [columnOptions, loadingColumnOptions]
+    [] // stable: uses refs instead of state for guard checks
   );
 
   // Handle filter value change

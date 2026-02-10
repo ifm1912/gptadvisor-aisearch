@@ -1,0 +1,10 @@
+{
+  "primaryColor": "#EC0000",
+  "secondaryColor": "#374151",
+  "logo": {
+    "src": "/img/santander-logo.png",
+    "width": 144,
+    "height": 32
+  },
+  "favicon": "/img/santander-icon.png"
+}

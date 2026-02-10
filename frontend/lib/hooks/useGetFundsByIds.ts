@@ -2,10 +2,10 @@
 
 import { useState, useEffect } from "react";
 import { api } from "@/lib/api";
-import type { Instrument } from "@/types/api";
+import type { FundCardData } from "@/types/api";
 
 export function useGetFundsByIds(fundIds: string[]) {
-  const [funds, setFunds] =useState<Instrument[]>([]);
+  const [funds, setFunds] = useState<FundCardData[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 

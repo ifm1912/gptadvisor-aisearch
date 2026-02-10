@@ -2,7 +2,8 @@
 
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import admin, auth, filters, funds, product, schema, search
+from app.api.v1.endpoints import admin, auth, brand, filters, funds, product, schema, search
+from app.api.v1.endpoints.brand import public_router as brand_public_router
 
 api_router = APIRouter()
 
@@ -18,6 +19,19 @@ api_router.include_router(
     admin.router,
     prefix="/admin",
     tags=["admin"],
+)
+
+# Brand management endpoints (admin only)
+api_router.include_router(
+    brand.router,
+    prefix="/admin",
+    tags=["admin"],
+)
+
+# Public brand endpoint (no auth)
+api_router.include_router(
+    brand_public_router,
+    tags=["brand"],
 )
 
 # Include endpoint routers

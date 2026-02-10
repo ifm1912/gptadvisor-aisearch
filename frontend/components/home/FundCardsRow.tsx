@@ -304,7 +304,7 @@ export function FundCardsRow({
         {/* Carousel viewport */}
         <div
           className={cn(
-            "overflow-hidden",
+            "overflow-hidden py-3 -my-3",
             isMobile && "-mx-4 px-4" // Peek effect on mobile
           )}
           onTouchStart={isMobile ? handleTouchStart : undefined}

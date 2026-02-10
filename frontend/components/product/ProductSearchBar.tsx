@@ -65,7 +65,7 @@ function RecentFunds() {
 }
 
 // Separate component for fund chip to avoid re-rendering issues
-function FundChip({ fund }: { fund: Instrument }) {
+function FundChip({ fund }: { fund: { id: string; name: string; isin?: string | null } }) {
   const router = useRouter();
   return (
     <button

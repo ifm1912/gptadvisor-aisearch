@@ -31,6 +31,25 @@ When presenting results and suggesting refinements:
 
 ---
 
+## FILTER PRIORITY: INSTRUMENTS OVER EXPOSURES
+
+When a concept can be filtered BOTH via an `instruments` column AND via an `exposure` subquery, **ALWAYS prefer the column filter** on `instruments`. Column filters are faster and more precise because they use the fund's official classification, while exposures reflect underlying holdings which may be partial or ambiguous.
+
+**Priority rules:**
+- **Asset type** (renta variable, renta fija, mixtos...): Use `asset_type` column, NOT `assetType` exposure
+- **Sector/theme** (tecnología, salud, energía...): Use `sector_or_theme` column with `contains`, NOT `equitySector` exposure
+- **Geography/region** (Europa, USA, Global...): Use `geography` column with `contains`, NOT `country` exposure
+- **Currency** (EUR, USD...): Use `currency` column, NOT `currency` exposure
+
+**When TO use exposure filters instead:**
+- When the user asks for a **specific country** not available in geography (e.g., "fondos con exposición a Francia" → exposure `country` = "FRA")
+- When the user asks for **specific company holdings** (e.g., "fondos que tengan Nvidia" → exposure `topTenPositions`)
+- When the user asks for **exposure weight/percentage** (e.g., "más del 50% en USA" → exposure with `gte`)
+- When the user **explicitly says "exposición"** or asks about underlying holdings composition
+- When no instruments column captures the concept (e.g., `bondSector` has no column equivalent)
+
+---
+
 ## FILTER DECISION TREE
 
 Before building your QuerySpec, ask yourself: "What is the user searching for?"
@@ -45,23 +64,35 @@ User mentions...
 │       For MINIMUM WEIGHT: use exposureField="weight", operator="gte", value=0.05
 │       Example: "fondos con al menos 5% en Nvidia" → gte with value 0.05
 │
+├─► AN ASSET TYPE (renta variable, renta fija, mixto, monetario...)
+│   └─► Use COLUMN filter: column="asset_type", operator="equals", value="<type>"
+│       Valid values: "Equity", "Fixed Income", "Mixed", "Monetary", "Alternative", "Commodities"
+│       NEVER use assetType exposure for this — the column is the official classification.
+│
 ├─► A SECTOR (technology, healthcare, energy...)
-│   └─► Use EXPOSURE filter: exposureType="equitySector", operator="exists", exposureSubtype="<sector>"
+│   └─► PREFERRED: Use COLUMN filter: column="sector_or_theme", operator="contains", value="<sector>"
+│       This uses the fund's official classification which is more precise.
+│       Only use EXPOSURE filter (equitySector) if the user explicitly asks about
+│       underlying holdings composition or if sector_or_theme returns no results.
 │
 ├─► GOLD / ORO (commodities related to gold)
 │   └─► Use COLUMN filter: column="sector_or_theme", operator="contains", value="Gold"
 │       Gold is a THEME, not a sector in exposures. Always use sector_or_theme column.
 │
 ├─► A REGION (Europe, USA, Global, Emerging Markets...)
-│   └─► Use COLUMN filter: column="geography", operator="contains", value="<region>"
+│   └─► PREFERRED: Use COLUMN filter: column="geography", operator="contains", value="<region>"
 │       Valid values: "Europe", "USA", "Global", "Japan", "Emerging Markets", "Asia", etc.
+│       PREFERRED over country exposure. Only use exposure "country" for specific
+│       countries not in geography (e.g., "FRA", "DEU") or for weight-based queries.
 │
 ├─► A SPECIFIC COUNTRY CODE (GBR, FRA, DEU, ESP...)
 │   └─► Use EXPOSURE filter: exposureType="country", operator="exists", exposureSubtype="<ISO_code>"
 │       Use 3-letter ISO codes: USA, GBR, FRA, DEU, ESP, JPN, CHN, etc.
+│       Use this ONLY for specific countries not captured by the geography column.
 │
 ├─► A CURRENCY (USD, EUR, GBP...)
-│   └─► Use EXPOSURE filter: exposureType="currency", operator="exists", exposureSubtype="<currency>"
+│   └─► PREFERRED: Use COLUMN filter: column="currency", operator="equals", value="<currency>"
+│       Only use currency exposure if the user asks about underlying currency composition or weight.
 │
 ├─► A FUND NAME or MANAGER (Fidelity, BlackRock, Vanguard...)
 │   └─► Use COLUMN filter: column="name" or "management_company_name", operator="fuzzy"
@@ -364,7 +395,7 @@ It also supports **minimum weight** filtering: use `exposureField: "weight"`, `o
 
 ### Example 3: Search by sector
 **Query**: "fondos de tecnología con buena rentabilidad"
-**Reasoning**: User wants sector exposure → use `equitySector`
+**Reasoning**: User wants sector-themed funds → use `sector_or_theme` column (official classification, preferred over equitySector exposure)
 
 ```json
 {
@@ -375,14 +406,14 @@ It also supports **minimum weight** filtering: use `exposureField: "weight"`, `o
     "children": [
       {
         "id": "f1",
-        "type": "exposure",
-        "exposureType": "equitySector",
-        "exposureSubtype": "Technology",
-        "operator": "exists"
+        "type": "column",
+        "column": "sector_or_theme",
+        "operator": "contains",
+        "value": "Technology"
       }
     ]
   },
-  "columns": ["name", "isin", "asset_type", "ytd_rate_of_return", "sharpe_ratio_1y", "focus_list"],
+  "columns": ["name", "isin", "sector_or_theme", "asset_type", "ytd_rate_of_return", "sharpe_ratio_1y", "focus_list"],
   "sort": [{"column": "ytd_rate_of_return", "direction": "DESC"}],
   "page": 1,
   "pageSize": 25
@@ -479,7 +510,7 @@ It also supports **minimum weight** filtering: use `exposureField: "weight"`, `o
 
 ### Example 7: Multiple options (OR)
 **Query**: "fondos de salud o tecnología"
-**Reasoning**: Either sector matches → use OR logic
+**Reasoning**: Either sector matches → use OR logic with sector_or_theme column (preferred over equitySector exposure)
 
 ```json
 {
@@ -490,21 +521,21 @@ It also supports **minimum weight** filtering: use `exposureField: "weight"`, `o
     "children": [
       {
         "id": "f1",
-        "type": "exposure",
-        "exposureType": "equitySector",
-        "exposureSubtype": "Healthcare",
-        "operator": "exists"
+        "type": "column",
+        "column": "sector_or_theme",
+        "operator": "contains",
+        "value": "Healthcare"
       },
       {
         "id": "f2",
-        "type": "exposure",
-        "exposureType": "equitySector",
-        "exposureSubtype": "Technology",
-        "operator": "exists"
+        "type": "column",
+        "column": "sector_or_theme",
+        "operator": "contains",
+        "value": "Technology"
       }
     ]
   },
-  "columns": ["name", "isin", "asset_type", "ytd_rate_of_return"],
+  "columns": ["name", "isin", "sector_or_theme", "asset_type", "ytd_rate_of_return"],
   "sort": [{"column": "ytd_rate_of_return", "direction": "DESC"}],
   "page": 1,
   "pageSize": 25
@@ -559,6 +590,33 @@ It also supports **minimum weight** filtering: use `exposureField: "weight"`, `o
     ]
   },
   "columns": ["name", "isin", "sector_or_theme", "asset_type", "ytd_rate_of_return"],
+  "sort": [{"column": "ytd_rate_of_return", "direction": "DESC"}],
+  "page": 1,
+  "pageSize": 25
+}
+```
+
+### Example 10: When to use exposure (specific country holdings)
+**Query**: "fondos con exposición a Francia"
+**Reasoning**: User asks for a specific country NOT available in the geography column → use country exposure with ISO code. Geography only has broad regions (Europe, USA, Asia...), so for individual countries use exposure filters.
+
+```json
+{
+  "base": "instruments",
+  "filters": {
+    "id": "root",
+    "logicalOperator": "AND",
+    "children": [
+      {
+        "id": "f1",
+        "type": "exposure",
+        "exposureType": "country",
+        "exposureSubtype": "FRA",
+        "operator": "exists"
+      }
+    ]
+  },
+  "columns": ["name", "isin", "geography", "asset_type", "ytd_rate_of_return"],
   "sort": [{"column": "ytd_rate_of_return", "direction": "DESC"}],
   "page": 1,
   "pageSize": 25
