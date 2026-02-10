@@ -75,7 +75,7 @@ function createTokenFilterGroup(token: string, index: number): FilterGroup {
  *   AND (name % 'caps' OR mgmt % 'caps' OR isin ILIKE '%caps%')
  *   AND (name % 'santander' OR mgmt % 'santander' OR isin ILIKE '%santander%')
  */
-function createSearchTextGroup(term: string): FilterGroup {
+export function createSearchTextGroup(term: string): FilterGroup {
   const tokens = tokenizeSearchTerm(term);
 
   // If only one token or empty, use hybrid search

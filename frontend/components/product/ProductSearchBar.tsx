@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Search, Sparkles, Loader2, X, ChevronRight } from "lucide-react";
 import { cn, debounce } from "@/lib/utils";
 import { api } from "@/lib/api";
-import { useSearchStore } from "@/lib/store";
+import { useSearchStore, createSearchTextGroup } from "@/lib/store";
 import { useNLSearchStream, useGetFundsByIds, useRecentlyViewed } from "@/lib/hooks";
 import { Badge } from "@/components/ui/badge";
 import type { Instrument } from "@/types/api";
@@ -122,33 +122,14 @@ export function ProductSearchBar({ className }: ProductSearchBarProps) {
       try {
         const res = await api.searchStructured({
           base: "instruments",
-          filters: {
-            id: "product_search",
-            logicalOperator: "OR",
-            children: [
-              {
-                id: "ps_name",
-                type: "column",
-                column: "name",
-                operator: "fuzzy",
-                value: term.trim(),
-              },
-              {
-                id: "ps_isin",
-                type: "column",
-                column: "isin",
-                operator: "contains",
-                value: term.trim(),
-              },
-            ],
-          },
+          filters: createSearchTextGroup(term.trim()),
           columns: [
             "name",
             "isin",
             "management_company_name",
             "ytd_rate_of_return",
           ],
-          sort: [{ column: "ytd_rate_of_return", direction: "DESC" }],
+          sort: [],
           page: 1,
           pageSize: 5,
         });
