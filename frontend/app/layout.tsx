@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { QueryProvider } from "@/lib/providers/QueryProvider";
+import { AuthProvider } from "@/lib/providers/AuthProvider";
 import { brandConfig, brandToCSSVars, cssVarsToString } from "@/lib/brand";
 import { BrandProvider } from "@/lib/brand";
 
@@ -33,7 +34,9 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-background-app antialiased">
         <BrandProvider defaultBrandId={brandConfig.id}>
-          <QueryProvider>{children}</QueryProvider>
+          <QueryProvider>
+            <AuthProvider>{children}</AuthProvider>
+          </QueryProvider>
         </BrandProvider>
       </body>
     </html>

@@ -3,7 +3,9 @@
 import logging
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+
+from app.api.dependencies import CurrentUser
 
 from app.core.exceptions import ExternalAPIError
 from app.schemas.product import (
@@ -405,6 +407,7 @@ def transform_documents(data: dict[str, Any]) -> list[DocumentInfo]:
 )
 async def get_product_detail(
     instrument_id: str,
+    user: CurrentUser,
 ) -> ProductDetailResponse:
     """Get complete product detail for the modal."""
     try:
@@ -476,6 +479,7 @@ async def get_product_detail(
 )
 async def get_product_performance(
     instrument_id: str,
+    user: CurrentUser,
     start_date: str | None = Query(
         None,
         alias="startDate",
@@ -551,6 +555,7 @@ async def get_product_performance(
 )
 async def get_product_documents(
     instrument_id: str,
+    user: CurrentUser,
 ) -> list[DocumentInfo]:
     """Get documents for a fund."""
     try:

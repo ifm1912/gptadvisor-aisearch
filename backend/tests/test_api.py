@@ -11,7 +11,7 @@ from app.schemas import FilterCondition, FilterGroup, QuerySpec
 
 @pytest.fixture
 def client():
-    """Create test client."""
+    """Create unauthenticated test client (for health/root only)."""
     return TestClient(app)
 
 
@@ -23,9 +23,9 @@ def client():
 class TestSchemaEndpoint:
     """Tests for GET /api/v1/schema."""
 
-    def test_get_schema(self, client: TestClient):
+    def test_get_schema(self, authenticated_client: TestClient):
         """Test getting database schema."""
-        response = client.get("/api/v1/schema")
+        response = authenticated_client.get("/api/v1/schema")
 
         assert response.status_code == 200
         data = response.json()
@@ -55,9 +55,9 @@ class TestSchemaEndpoint:
 class TestFilterEndpoints:
     """Tests for filter endpoints."""
 
-    def test_get_filter_categories(self, client: TestClient):
+    def test_get_filter_categories(self, authenticated_client: TestClient):
         """Test getting filter categories."""
-        response = client.get("/api/v1/filters/categories")
+        response = authenticated_client.get("/api/v1/filters/categories")
 
         assert response.status_code == 200
         data = response.json()
@@ -71,15 +71,15 @@ class TestFilterEndpoints:
         assert "id" in category
         assert "label" in category
 
-    def test_get_exposure_options_invalid_type(self, client: TestClient):
+    def test_get_exposure_options_invalid_type(self, authenticated_client: TestClient):
         """Test getting exposure options with invalid type."""
-        response = client.get("/api/v1/filters/exposure-options?type=invalid")
+        response = authenticated_client.get("/api/v1/filters/exposure-options?type=invalid")
 
         # Should return 422 for invalid type (Pydantic validation)
         assert response.status_code == 422
 
     @patch("app.services.schema_service.schema_service.get_exposure_options")
-    async def test_get_exposure_options_mock(self, mock_get_options, client: TestClient):
+    async def test_get_exposure_options_mock(self, mock_get_options, authenticated_client: TestClient):
         """Test getting exposure options with mocked DB."""
         from app.schemas import ExposureOption, ExposureOptionsResponse
 
@@ -91,7 +91,7 @@ class TestFilterEndpoints:
             ],
         )
 
-        response = client.get("/api/v1/filters/exposure-options?type=country")
+        response = authenticated_client.get("/api/v1/filters/exposure-options?type=country")
 
         # Note: This test may not work without proper async handling
         # The actual endpoint requires DB connection
@@ -105,7 +105,7 @@ class TestFilterEndpoints:
 class TestSearchEndpoints:
     """Tests for search endpoints."""
 
-    def test_search_structured_empty_spec(self, client: TestClient):
+    def test_search_structured_empty_spec(self, authenticated_client: TestClient):
         """Test structured search with empty QuerySpec."""
         request_body = {
             "querySpec": {
@@ -123,12 +123,12 @@ class TestSearchEndpoints:
         }
 
         # This will fail without DB, but we can test request validation
-        response = client.post("/api/v1/search/structured", json=request_body)
+        response = authenticated_client.post("/api/v1/search/structured", json=request_body, headers={"X-Requested-With": "XMLHttpRequest"})
 
         # Should either succeed (with empty results) or fail with DB error
         assert response.status_code in [200, 500]
 
-    def test_search_structured_with_filters(self, client: TestClient):
+    def test_search_structured_with_filters(self, authenticated_client: TestClient):
         """Test structured search with filters."""
         request_body = {
             "querySpec": {
@@ -153,10 +153,10 @@ class TestSearchEndpoints:
             }
         }
 
-        response = client.post("/api/v1/search/structured", json=request_body)
+        response = authenticated_client.post("/api/v1/search/structured", json=request_body, headers={"X-Requested-With": "XMLHttpRequest"})
         assert response.status_code in [200, 500]
 
-    def test_search_structured_invalid_column(self, client: TestClient):
+    def test_search_structured_invalid_column(self, authenticated_client: TestClient):
         """Test structured search with invalid column in filters."""
         request_body = {
             "querySpec": {
@@ -181,12 +181,12 @@ class TestSearchEndpoints:
             }
         }
 
-        response = client.post("/api/v1/search/structured", json=request_body)
+        response = authenticated_client.post("/api/v1/search/structured", json=request_body, headers={"X-Requested-With": "XMLHttpRequest"})
 
         # Should return validation error
         assert response.status_code in [422, 500]
 
-    def test_search_nl_basic(self, client: TestClient, monkeypatch):
+    def test_search_nl_basic(self, authenticated_client: TestClient, monkeypatch):
         """Test natural language search with mocked agent."""
         from app.schemas.query import QuerySpec
         from app.agent.graph import AgentResponse
@@ -211,7 +211,7 @@ class TestSearchEndpoints:
             "query": "fondos de renta variable",
         }
 
-        response = client.post("/api/v1/search/nl", json=request_body)
+        response = authenticated_client.post("/api/v1/search/nl", json=request_body, headers={"X-Requested-With": "XMLHttpRequest"})
 
         assert response.status_code == 200
         data = response.json()
@@ -224,18 +224,18 @@ class TestSearchEndpoints:
         assert "data" not in data
         assert "pagination" not in data
 
-    def test_search_nl_empty_query(self, client: TestClient):
+    def test_search_nl_empty_query(self, authenticated_client: TestClient):
         """Test NL search with empty query."""
         request_body = {
             "query": "",
         }
 
-        response = client.post("/api/v1/search/nl", json=request_body)
+        response = authenticated_client.post("/api/v1/search/nl", json=request_body, headers={"X-Requested-With": "XMLHttpRequest"})
 
         # Should fail validation (min_length=1)
         assert response.status_code == 422
 
-    def test_search_nl_uses_cache_for_allowlisted_query(self, client: TestClient, monkeypatch):
+    def test_search_nl_uses_cache_for_allowlisted_query(self, authenticated_client: TestClient, monkeypatch):
         """Test NL search cache hit for allowlisted home pill query."""
         from app.agent.graph import AgentResponse
         from app.core.config import settings
@@ -265,8 +265,8 @@ class TestSearchEndpoints:
 
         request_body = {"query": "Fondos tecnológicos"}
 
-        response_1 = client.post("/api/v1/search/nl", json=request_body)
-        response_2 = client.post("/api/v1/search/nl", json=request_body)
+        response_1 = authenticated_client.post("/api/v1/search/nl", json=request_body, headers={"X-Requested-With": "XMLHttpRequest"})
+        response_2 = authenticated_client.post("/api/v1/search/nl", json=request_body, headers={"X-Requested-With": "XMLHttpRequest"})
 
         assert response_1.status_code == 200
         assert response_2.status_code == 200
@@ -387,9 +387,9 @@ class TestQueryBuilderIntegration:
 class TestQuickSearchEndpoint:
     """Tests for GET /api/v1/search/quick endpoint."""
 
-    def test_quick_search_basic(self, client: TestClient):
+    def test_quick_search_basic(self, authenticated_client: TestClient):
         """Test quick search with valid term."""
-        response = client.get("/api/v1/search/quick?q=Fidelity")
+        response = authenticated_client.get("/api/v1/search/quick?q=Fidelity")
 
         # Should either succeed or fail with DB error (no DB in tests)
         assert response.status_code in [200, 500]
@@ -401,9 +401,9 @@ class TestQuickSearchEndpoint:
             assert "searchTerm" in data
             assert data["searchTerm"] == "Fidelity"
 
-    def test_quick_search_with_pagination(self, client: TestClient):
+    def test_quick_search_with_pagination(self, authenticated_client: TestClient):
         """Test quick search with pagination parameters."""
-        response = client.get("/api/v1/search/quick?q=test&page=2&page_size=10")
+        response = authenticated_client.get("/api/v1/search/quick?q=test&page=2&page_size=10")
 
         assert response.status_code in [200, 500]
 
@@ -412,57 +412,57 @@ class TestQuickSearchEndpoint:
             assert data["pagination"]["page"] == 2
             assert data["pagination"]["pageSize"] == 10
 
-    def test_quick_search_min_length_validation(self, client: TestClient):
+    def test_quick_search_min_length_validation(self, authenticated_client: TestClient):
         """Test that search term requires minimum 2 characters."""
-        response = client.get("/api/v1/search/quick?q=a")
+        response = authenticated_client.get("/api/v1/search/quick?q=a")
 
         # Should fail validation (min_length=2)
         assert response.status_code == 422
         data = response.json()
         assert "detail" in data
 
-    def test_quick_search_empty_term(self, client: TestClient):
+    def test_quick_search_empty_term(self, authenticated_client: TestClient):
         """Test that empty search term fails validation."""
-        response = client.get("/api/v1/search/quick?q=")
+        response = authenticated_client.get("/api/v1/search/quick?q=")
 
         # Should fail validation
         assert response.status_code == 422
 
-    def test_quick_search_missing_term(self, client: TestClient):
+    def test_quick_search_missing_term(self, authenticated_client: TestClient):
         """Test that missing q parameter fails."""
-        response = client.get("/api/v1/search/quick")
+        response = authenticated_client.get("/api/v1/search/quick")
 
         # Should fail validation (required parameter)
         assert response.status_code == 422
 
-    def test_quick_search_max_page_size(self, client: TestClient):
+    def test_quick_search_max_page_size(self, authenticated_client: TestClient):
         """Test that page_size is capped at 100."""
-        response = client.get("/api/v1/search/quick?q=test&page_size=200")
+        response = authenticated_client.get("/api/v1/search/quick?q=test&page_size=200")
 
         # Should fail validation (max 100)
         assert response.status_code == 422
 
-    def test_quick_search_isin_format(self, client: TestClient):
+    def test_quick_search_isin_format(self, authenticated_client: TestClient):
         """Test search with ISIN-like term."""
-        response = client.get("/api/v1/search/quick?q=ES0138")
+        response = authenticated_client.get("/api/v1/search/quick?q=ES0138")
 
         assert response.status_code in [200, 500]
 
-    def test_quick_search_management_company(self, client: TestClient):
+    def test_quick_search_management_company(self, authenticated_client: TestClient):
         """Test search with management company name."""
-        response = client.get("/api/v1/search/quick?q=BlackRock")
+        response = authenticated_client.get("/api/v1/search/quick?q=BlackRock")
 
         assert response.status_code in [200, 500]
 
-    def test_quick_search_special_characters(self, client: TestClient):
+    def test_quick_search_special_characters(self, authenticated_client: TestClient):
         """Test search with special characters (should be escaped)."""
-        response = client.get("/api/v1/search/quick?q=Test%20Fund")
+        response = authenticated_client.get("/api/v1/search/quick?q=Test%20Fund")
 
         assert response.status_code in [200, 500]
 
-    def test_quick_search_response_structure(self, client: TestClient):
+    def test_quick_search_response_structure(self, authenticated_client: TestClient):
         """Test that response has correct structure."""
-        response = client.get("/api/v1/search/quick?q=test")
+        response = authenticated_client.get("/api/v1/search/quick?q=test")
 
         if response.status_code == 200:
             data = response.json()
@@ -491,9 +491,9 @@ class TestQuickSearchEndpoint:
 class TestTextSearchEndpoint:
     """Tests for GET /api/v1/filters/search-text endpoint."""
 
-    def test_search_text_basic(self, client: TestClient):
+    def test_search_text_basic(self, authenticated_client: TestClient):
         """Test text search with valid column and query."""
-        response = client.get(
+        response = authenticated_client.get(
             "/api/v1/filters/search-text?column=management_company_name&q=Black"
         )
 
@@ -509,12 +509,12 @@ class TestTextSearchEndpoint:
             assert data["query"] == "Black"
             assert isinstance(data["options"], list)
 
-    def test_search_text_with_limit(self, client: TestClient):
+    def test_search_text_with_limit(self, authenticated_client: TestClient):
         """Test text search with custom limit."""
         # This test may fail with async/event loop issues in test environment
         # Skip if we can't make the request
         try:
-            response = client.get(
+            response = authenticated_client.get(
                 "/api/v1/filters/search-text?column=management_company_name&q=fi&limit=5"
             )
             assert response.status_code in [200, 500]
@@ -522,10 +522,10 @@ class TestTextSearchEndpoint:
             # Event loop issues in test environment
             pass
 
-    def test_search_text_min_query_length(self, client: TestClient):
+    def test_search_text_min_query_length(self, authenticated_client: TestClient):
         """Test that query works with minimum 1 character."""
         try:
-            response = client.get(
+            response = authenticated_client.get(
                 "/api/v1/filters/search-text?column=management_company_name&q=a"
             )
         except (RuntimeError, AttributeError):
@@ -535,76 +535,76 @@ class TestTextSearchEndpoint:
         # Should succeed with 1 character (min_length=1), not 422
         assert response.status_code in [200, 500]
 
-    def test_search_text_empty_query(self, client: TestClient):
+    def test_search_text_empty_query(self, authenticated_client: TestClient):
         """Test that empty query fails validation."""
-        response = client.get(
+        response = authenticated_client.get(
             "/api/v1/filters/search-text?column=management_company_name&q="
         )
 
         assert response.status_code == 422
 
-    def test_search_text_missing_column(self, client: TestClient):
+    def test_search_text_missing_column(self, authenticated_client: TestClient):
         """Test that missing column parameter fails."""
-        response = client.get("/api/v1/filters/search-text?q=test")
+        response = authenticated_client.get("/api/v1/filters/search-text?q=test")
 
         assert response.status_code == 422
 
-    def test_search_text_missing_query(self, client: TestClient):
+    def test_search_text_missing_query(self, authenticated_client: TestClient):
         """Test that missing q parameter fails."""
-        response = client.get(
+        response = authenticated_client.get(
             "/api/v1/filters/search-text?column=management_company_name"
         )
 
         assert response.status_code == 422
 
-    def test_search_text_invalid_column(self, client: TestClient):
+    def test_search_text_invalid_column(self, authenticated_client: TestClient):
         """Test that invalid column returns 400."""
-        response = client.get(
+        response = authenticated_client.get(
             "/api/v1/filters/search-text?column=invalid_column&q=test"
         )
 
         # Should return 400 (column not in FUZZY_COLUMNS)
         assert response.status_code == 400
 
-    def test_search_text_non_fuzzy_column(self, client: TestClient):
+    def test_search_text_non_fuzzy_column(self, authenticated_client: TestClient):
         """Test that non-fuzzy column returns 400."""
-        response = client.get(
+        response = authenticated_client.get(
             "/api/v1/filters/search-text?column=asset_type&q=test"
         )
 
         # asset_type is not in FUZZY_COLUMNS, should fail
         assert response.status_code == 400
 
-    def test_search_text_limit_max(self, client: TestClient):
+    def test_search_text_limit_max(self, authenticated_client: TestClient):
         """Test that limit above 50 fails validation."""
-        response = client.get(
+        response = authenticated_client.get(
             "/api/v1/filters/search-text?column=management_company_name&q=test&limit=100"
         )
 
         assert response.status_code == 422
 
-    def test_search_text_limit_min(self, client: TestClient):
+    def test_search_text_limit_min(self, authenticated_client: TestClient):
         """Test that limit below 1 fails validation."""
-        response = client.get(
+        response = authenticated_client.get(
             "/api/v1/filters/search-text?column=management_company_name&q=test&limit=0"
         )
 
         assert response.status_code == 422
 
-    def test_search_text_name_column(self, client: TestClient):
+    def test_search_text_name_column(self, authenticated_client: TestClient):
         """Test text search with name column (also in FUZZY_COLUMNS)."""
         try:
-            response = client.get("/api/v1/filters/search-text?column=name&q=global")
+            response = authenticated_client.get("/api/v1/filters/search-text?column=name&q=global")
         except (RuntimeError, AttributeError):
             # Event loop issues in test environment
             return
 
         assert response.status_code in [200, 500]
 
-    def test_search_text_focus_list_column(self, client: TestClient):
+    def test_search_text_focus_list_column(self, authenticated_client: TestClient):
         """Test text search with focus_list column."""
         try:
-            response = client.get(
+            response = authenticated_client.get(
                 "/api/v1/filters/search-text?column=focus_list&q=favoritos"
             )
             assert response.status_code in [200, 500]
@@ -612,10 +612,10 @@ class TestTextSearchEndpoint:
             # Event loop issues in test environment
             pass
 
-    def test_search_text_response_structure(self, client: TestClient):
+    def test_search_text_response_structure(self, authenticated_client: TestClient):
         """Test that response has correct structure."""
         try:
-            response = client.get(
+            response = authenticated_client.get(
                 "/api/v1/filters/search-text?column=management_company_name&q=test"
             )
         except (RuntimeError, AttributeError):

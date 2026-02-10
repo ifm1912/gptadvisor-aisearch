@@ -2,9 +2,23 @@
 
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import filters, funds, product, schema, search
+from app.api.v1.endpoints import admin, auth, filters, funds, product, schema, search
 
 api_router = APIRouter()
+
+# Auth endpoints (login, logout, refresh, me)
+api_router.include_router(
+    auth.router,
+    prefix="/auth",
+    tags=["auth"],
+)
+
+# Admin endpoints (user CRUD)
+api_router.include_router(
+    admin.router,
+    prefix="/admin",
+    tags=["admin"],
+)
 
 # Include endpoint routers
 api_router.include_router(
