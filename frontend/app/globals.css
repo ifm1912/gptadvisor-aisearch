@@ -1,10 +1,28 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  /* CSS variable fallbacks (overridden by BrandProvider at runtime) */
+  :root {
+    --color-primary: 236 0 0;
+    --color-primary-hover: 204 0 0;
+    --color-primary-light: 254 226 226;
+    --color-primary-50: 254 242 242;
+    --color-primary-100: 254 226 226;
+    --color-primary-200: 254 202 202;
+    --color-primary-300: 252 165 165;
+    --color-primary-400: 248 113 113;
+    --color-primary-500: 236 0 0;
+    --color-primary-600: 204 0 0;
+    --color-primary-700: 185 28 28;
+    --color-primary-800: 153 27 27;
+    --color-primary-900: 127 29 29;
+    --color-accent: 55 65 81;
+    --color-accent-light: 243 244 246;
+    --color-accent-dark: 31 41 55;
+  }
+
   * {
     @apply border-border-light;
   }

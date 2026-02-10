@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import { brandConfig } from "./lib/brand/brand.config";
 
 const config: Config = {
   darkMode: ["class"],
@@ -10,65 +11,48 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Brand colors - Santander
         primary: {
-          DEFAULT: "#EC0000",
-          hover: "#CC0000",
-          light: "#FEE2E2",
-          50: "#FEF2F2",
-          100: "#FEE2E2",
-          200: "#FECACA",
-          300: "#FCA5A5",
-          400: "#F87171",
-          500: "#EC0000",
-          600: "#CC0000",
-          700: "#B91C1C",
-          800: "#991B1B",
-          900: "#7F1D1D",
+          DEFAULT: "rgb(var(--color-primary) / <alpha-value>)",
+          hover: "rgb(var(--color-primary-hover) / <alpha-value>)",
+          light: "rgb(var(--color-primary-light) / <alpha-value>)",
+          50: "rgb(var(--color-primary-50) / <alpha-value>)",
+          100: "rgb(var(--color-primary-100) / <alpha-value>)",
+          200: "rgb(var(--color-primary-200) / <alpha-value>)",
+          300: "rgb(var(--color-primary-300) / <alpha-value>)",
+          400: "rgb(var(--color-primary-400) / <alpha-value>)",
+          500: "rgb(var(--color-primary-500) / <alpha-value>)",
+          600: "rgb(var(--color-primary-600) / <alpha-value>)",
+          700: "rgb(var(--color-primary-700) / <alpha-value>)",
+          800: "rgb(var(--color-primary-800) / <alpha-value>)",
+          900: "rgb(var(--color-primary-900) / <alpha-value>)",
         },
         accent: {
-          DEFAULT: "#374151",
-          light: "#F3F4F6",
-          dark: "#1F2937",
+          DEFAULT: "rgb(var(--color-accent) / <alpha-value>)",
+          light: "rgb(var(--color-accent-light) / <alpha-value>)",
+          dark: "rgb(var(--color-accent-dark) / <alpha-value>)",
         },
-        // Background colors
-        background: {
-          app: "#F5F5F7",
-          content: "#FFFFFF",
-          sidebar: "#FAFAFA",
-          header: "#FFFFFF",
-        },
-        // Text colors
-        text: {
-          primary: "#1A1A2E",
-          secondary: "#6B7280",
-          muted: "#9CA3AF",
-        },
-        // State colors
-        positive: "#10B981",
-        negative: "#EF4444",
-        warning: "#F59E0B",
-        rating: "#FFC107",
-        // Border colors
-        border: {
-          light: "#E5E7EB",
-          medium: "#D1D5DB",
-        },
+        background: brandConfig.colors.background,
+        text: brandConfig.colors.text,
+        positive: brandConfig.colors.state.positive,
+        negative: brandConfig.colors.state.negative,
+        warning: brandConfig.colors.state.warning,
+        rating: brandConfig.colors.state.rating,
+        border: brandConfig.colors.border,
       },
       fontFamily: {
-        sans: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
-        display: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
-        body: ["DM Sans", "system-ui", "sans-serif"],
+        sans: brandConfig.fonts.display,
+        display: brandConfig.fonts.display,
+        body: brandConfig.fonts.body,
       },
       fontSize: {
         "2xs": ["0.625rem", { lineHeight: "0.875rem" }],
       },
       boxShadow: {
-        soft: "0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05)",
-        card: "0 4px 24px -4px rgba(0, 0, 0, 0.08)",
-        elevated: "0 8px 32px -8px rgba(0, 0, 0, 0.12)",
-        search: "0 4px 12px rgba(0, 0, 0, 0.08)",
-        glow: "0 0 20px rgba(236, 0, 0, 0.15)",
+        soft: brandConfig.shadows.soft,
+        card: brandConfig.shadows.card,
+        elevated: brandConfig.shadows.elevated,
+        search: brandConfig.shadows.search,
+        glow: "0 0 20px rgb(var(--color-primary) / 0.15)",
       },
       borderRadius: {
         "2xl": "1rem",
@@ -149,8 +133,8 @@ const config: Config = {
           "50%": { opacity: "0.7" },
         },
         glowPulse: {
-          "0%, 100%": { boxShadow: "0 0 20px rgba(236, 0, 0, 0.15)" },
-          "50%": { boxShadow: "0 0 30px rgba(236, 0, 0, 0.25)" },
+          "0%, 100%": { boxShadow: "0 0 20px rgb(var(--color-primary) / 0.15)" },
+          "50%": { boxShadow: "0 0 30px rgb(var(--color-primary) / 0.25)" },
         },
         textReveal: {
           "0%": { opacity: "0", transform: "translateY(4px)", filter: "blur(2px)" },
@@ -177,8 +161,8 @@ const config: Config = {
           "100%": { transform: "translateX(100%)" },
         },
         suggestionActive: {
-          "0%": { boxShadow: "0 0 0 0 rgba(236, 0, 0, 0.4)" },
-          "100%": { boxShadow: "0 0 0 4px rgba(236, 0, 0, 0.1)" },
+          "0%": { boxShadow: "0 0 0 0 rgb(var(--color-primary) / 0.4)" },
+          "100%": { boxShadow: "0 0 0 4px rgb(var(--color-primary) / 0.1)" },
         },
         loadingBar: {
           "0%": { width: "0%", marginLeft: "0%" },

@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { QueryProvider } from "@/lib/providers/QueryProvider";
+import { brandConfig, brandToCSSVars, cssVarsToString } from "@/lib/brand";
+import { BrandProvider } from "@/lib/brand";
+
+const defaultCssVars = cssVarsToString(brandToCSSVars(brandConfig));
 
 export const metadata: Metadata = {
-  title: "Santander - AI Search",
-  description: "Buscador inteligente de fondos de inversión con IA",
+  title: brandConfig.metadata.title,
+  description: brandConfig.metadata.description,
   icons: {
-    icon: "/img/santander-icon.png",
+    icon: brandConfig.assets.icon,
   },
 };
 
@@ -16,9 +20,21 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es">
+    <html lang={brandConfig.metadata.locale}>
+      <head>
+        <style dangerouslySetInnerHTML={{ __html: `:root { ${defaultCssVars} }` }} />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link href={brandConfig.fonts.googleFontsUrl} rel="stylesheet" />
+      </head>
       <body className="min-h-screen bg-background-app antialiased">
-        <QueryProvider>{children}</QueryProvider>
+        <BrandProvider defaultBrandId={brandConfig.id}>
+          <QueryProvider>{children}</QueryProvider>
+        </BrandProvider>
       </body>
     </html>
   );
