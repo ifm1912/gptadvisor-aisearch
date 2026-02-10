@@ -32,6 +32,12 @@ import type {
   ChangePasswordRequest,
   AdminResetPasswordRequest,
 } from "@/types/auth";
+import type {
+  BrandProfile,
+  BrandProfileListResponse,
+  BrandProfileCreate,
+  BrandProfileUpdate,
+} from "@/types/admin";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
@@ -161,7 +167,7 @@ async function tryRefreshToken(): Promise<boolean> {
  */
 async function authFetch(url: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
-  if (!headers.has("Content-Type") && init.body) {
+  if (!headers.has("Content-Type") && init.body && !(init.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
   // CSRF protection header for mutations
@@ -279,6 +285,108 @@ export const api = {
         body: JSON.stringify(data),
       });
       await handleResponse(response);
+    },
+
+    // Brand management
+    async getBrand(): Promise<{ primaryColor: string; secondaryColor: string; logo?: { src: string; width: number; height: number } | null; favicon?: string | null }> {
+      const response = await authFetch(`${API_BASE}/admin/brand`);
+      return handleResponse(response);
+    },
+
+    async saveBrand(data: { primaryColor: string; secondaryColor: string; logo?: { src: string; width: number; height: number } | null; favicon?: string | null }): Promise<{ primaryColor: string; secondaryColor: string; logo?: { src: string; width: number; height: number } | null; favicon?: string | null }> {
+      const response = await authFetch(`${API_BASE}/admin/brand`, {
+        method: "POST",
+        body: JSON.stringify(data),
+      });
+      return handleResponse(response);
+    },
+
+    async uploadLogo(file: File): Promise<{ src: string; width: number; height: number }> {
+      const formData = new FormData();
+      formData.append("file", file);
+      const response = await authFetch(`${API_BASE}/admin/brand/upload-logo`, {
+        method: "POST",
+        body: formData,
+      });
+      return handleResponse(response);
+    },
+
+    async uploadFavicon(file: File): Promise<{ src: string }> {
+      const formData = new FormData();
+      formData.append("file", file);
+      const response = await authFetch(`${API_BASE}/admin/brand/upload-favicon`, {
+        method: "POST",
+        body: formData,
+      });
+      return handleResponse(response);
+    },
+
+    // Profile management
+    async listProfiles(): Promise<BrandProfileListResponse> {
+      const response = await authFetch(`${API_BASE}/admin/brand/profiles`);
+      return handleResponse(response);
+    },
+
+    async createProfile(data: BrandProfileCreate): Promise<BrandProfile> {
+      const response = await authFetch(`${API_BASE}/admin/brand/profiles`, {
+        method: "POST",
+        body: JSON.stringify(data),
+      });
+      return handleResponse(response);
+    },
+
+    async getProfile(id: string): Promise<BrandProfile> {
+      const response = await authFetch(`${API_BASE}/admin/brand/profiles/${encodeURIComponent(id)}`);
+      return handleResponse(response);
+    },
+
+    async updateProfile(id: string, data: BrandProfileUpdate): Promise<BrandProfile> {
+      const response = await authFetch(`${API_BASE}/admin/brand/profiles/${encodeURIComponent(id)}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      });
+      return handleResponse(response);
+    },
+
+    async deleteProfile(id: string): Promise<void> {
+      const response = await authFetch(`${API_BASE}/admin/brand/profiles/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new APIError(
+          response.status,
+          errorData.error?.code || "UNKNOWN_ERROR",
+          errorData.detail || errorData.error?.message || `HTTP error ${response.status}`
+        );
+      }
+    },
+
+    async activateProfile(id: string): Promise<BrandProfile> {
+      const response = await authFetch(`${API_BASE}/admin/brand/profiles/${encodeURIComponent(id)}/activate`, {
+        method: "POST",
+      });
+      return handleResponse(response);
+    },
+
+    async uploadProfileLogo(profileId: string, file: File): Promise<{ src: string; width: number; height: number }> {
+      const formData = new FormData();
+      formData.append("file", file);
+      const response = await authFetch(`${API_BASE}/admin/brand/profiles/${encodeURIComponent(profileId)}/upload-logo`, {
+        method: "POST",
+        body: formData,
+      });
+      return handleResponse(response);
+    },
+
+    async uploadProfileFavicon(profileId: string, file: File): Promise<{ src: string }> {
+      const formData = new FormData();
+      formData.append("file", file);
+      const response = await authFetch(`${API_BASE}/admin/brand/profiles/${encodeURIComponent(profileId)}/upload-favicon`, {
+        method: "POST",
+        body: formData,
+      });
+      return handleResponse(response);
     },
   },
 

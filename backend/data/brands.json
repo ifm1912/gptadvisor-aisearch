@@ -1,0 +1,33 @@
+{
+  "activeProfileId": "gptadvisor",
+  "profiles": {
+    "default": {
+      "id": "default",
+      "name": "Santander",
+      "primaryColor": "#EC0000",
+      "secondaryColor": "#374151",
+      "logo": {
+        "src": "/img/santander-logo.png",
+        "width": 144,
+        "height": 32
+      },
+      "favicon": "/img/santander-icon.png",
+      "createdAt": "2026-02-10T16:48:35.772066+00:00",
+      "updatedAt": "2026-02-10T16:48:35.772066+00:00"
+    },
+    "gptadvisor": {
+      "id": "gptadvisor",
+      "name": "GPTadvisor",
+      "primaryColor": "#8362DF",
+      "secondaryColor": "#374151",
+      "logo": {
+        "src": "/static/uploads/brand/gptadvisor/logo.png",
+        "width": 1920,
+        "height": 447
+      },
+      "favicon": "/static/uploads/brand/gptadvisor/favicon.png",
+      "createdAt": "2026-02-10T16:49:10.587343+00:00",
+      "updatedAt": "2026-02-10T16:56:18.915612+00:00"
+    }
+  }
+}
