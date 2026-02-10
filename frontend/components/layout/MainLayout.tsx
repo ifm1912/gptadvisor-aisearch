@@ -3,16 +3,12 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 import { Header } from "./Header";
-import { Sidebar } from "./Sidebar";
-import { useSearchStore } from "@/lib/store";
 
 interface MainLayoutProps {
   children: React.ReactNode;
 }
 
 export function MainLayout({ children }: MainLayoutProps) {
-  const { sidebarCollapsed } = useSearchStore();
-
   return (
     <div className="min-h-screen bg-[#f6f6f6] relative overflow-hidden">
       {/* Background gradient blobs - hidden (same as background) */}
@@ -34,18 +30,8 @@ export function MainLayout({ children }: MainLayoutProps) {
       {/* Header */}
       <Header />
 
-      {/* Sidebar */}
-      <Sidebar />
-
       {/* Main Content Area */}
-      <main
-        className={cn(
-          "pt-14 min-h-screen transition-all duration-300 ease-in-out",
-          // Sidebar offset
-          "md:pl-[72px]",
-          !sidebarCollapsed && "lg:pl-60"
-        )}
-      >
+      <main className="pt-14 min-h-screen">
         {/* Content Container - The floating card */}
         <div
           className={cn(

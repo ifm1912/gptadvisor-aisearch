@@ -15,7 +15,7 @@ interface ProductDetailPageProps {
 
 function ProductDetailSkeleton() {
   return (
-    <div className="flex-1 overflow-y-auto">
+    <div>
       <div className="max-w-6xl mx-auto px-6 py-6 flex gap-8">
         <div className="flex-1 min-w-0 space-y-6">
           <div className="space-y-3">
@@ -104,11 +104,11 @@ export function ProductDetailPage({ fundId }: ProductDetailPageProps) {
   };
 
   return (
-    <div className="h-full flex flex-col bg-white animate-in fade-in duration-200">
+    <div className="bg-white animate-in fade-in duration-200">
       {isLoading && <ProductDetailSkeleton />}
       {error && <ProductDetailError error={error} />}
       {data && (
-        <div className="flex-1 overflow-y-auto">
+        <div>
           <div className="max-w-6xl mx-auto px-6 py-6 flex gap-8">
             <div className="flex-1 min-w-0 space-y-8">
               <button

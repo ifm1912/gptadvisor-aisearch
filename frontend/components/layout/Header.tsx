@@ -13,6 +13,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useBrand } from "@/lib/brand";
 
 interface HeaderProps {
   className?: string;
@@ -21,6 +22,7 @@ interface HeaderProps {
 export function Header({ className }: HeaderProps) {
   const pathname = usePathname();
   const isProductPage = pathname.startsWith("/product/");
+  const { config } = useBrand();
 
   return (
     <header
@@ -33,10 +35,16 @@ export function Header({ className }: HeaderProps) {
     >
       {/* Logo Section */}
       <div className="flex items-center justify-center ml-4 shrink-0">
-        <div className="relative h-8 w-36 flex-shrink-0">
+        <div
+          className="relative flex-shrink-0"
+          style={{
+            height: config.assets.logo.height,
+            width: config.assets.logo.width,
+          }}
+        >
           <Image
-            src="/img/santander-logo.png"
-            alt="Santander"
+            src={config.assets.logo.src}
+            alt={config.assets.logo.alt}
             fill
             className="object-contain object-left"
             priority

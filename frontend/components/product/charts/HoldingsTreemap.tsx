@@ -2,24 +2,11 @@
 
 import { Treemap, ResponsiveContainer, Tooltip } from "recharts";
 import type { ExposureItem } from "@/types/product";
+import { useBrand } from "@/lib/brand";
 
 interface HoldingsTreemapProps {
   items: ExposureItem[];
 }
-
-// Santander-inspired color palette with variety
-const COLORS = [
-  "#EC0000", // Primary Santander red
-  "#CC0000", // Darker red
-  "#FF3333", // Lighter red
-  "#B91C1C", // Red-700
-  "#DC2626", // Red-600
-  "#991B1B", // Red-800
-  "#374151", // Gray-700
-  "#4B5563", // Gray-600
-  "#6B7280", // Gray-500
-  "#9CA3AF", // Gray-400
-];
 
 interface CustomContentProps {
   x?: number;
@@ -29,9 +16,10 @@ interface CustomContentProps {
   index?: number;
   name?: string;
   value?: number;
+  colors: string[];
 }
 
-function CustomizedContent({ x = 0, y = 0, width = 0, height = 0, index = 0, name = "", value = 0 }: CustomContentProps) {
+function CustomizedContent({ x = 0, y = 0, width = 0, height = 0, index = 0, name = "", value = 0, colors }: CustomContentProps) {
   const showLabel = width > 60 && height > 40;
   const showValue = width > 40 && height > 25;
 
@@ -43,7 +31,7 @@ function CustomizedContent({ x = 0, y = 0, width = 0, height = 0, index = 0, nam
         width={width}
         height={height}
         style={{
-          fill: COLORS[index % COLORS.length],
+          fill: colors[index % colors.length],
           stroke: "#fff",
           strokeWidth: 2,
           strokeOpacity: 1,
@@ -107,6 +95,9 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
 }
 
 export function HoldingsTreemap({ items }: HoldingsTreemapProps) {
+  const { config } = useBrand();
+  const colors = config.chartColors;
+
   if (!items || items.length === 0) {
     return (
       <div className="h-64 flex items-center justify-center text-text-muted">
@@ -130,8 +121,8 @@ export function HoldingsTreemap({ items }: HoldingsTreemapProps) {
           dataKey="size"
           aspectRatio={4 / 3}
           stroke="#fff"
-          fill="#EC0000"
-          content={<CustomizedContent />}
+          fill={colors[0]}
+          content={<CustomizedContent colors={colors} />}
         >
           <Tooltip content={<CustomTooltip />} />
         </Treemap>

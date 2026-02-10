@@ -34,6 +34,7 @@ npm run dev
 | [`docs/backend/agent.md`](docs/backend/agent.md) | LangGraph agent guide |
 | [`docs/frontend/architecture.md`](docs/frontend/architecture.md) | Frontend structure and state |
 | [`docs/frontend/components.md`](docs/frontend/components.md) | Component reference |
+| [`docs/frontend/branding.md`](docs/frontend/branding.md) | Runtime branding system (CSS vars, seeds, generator) |
 | [`docs/data-model.md`](docs/data-model.md) | Database schema (instruments, exposures) |
 | [`docs/api-contracts.md`](docs/api-contracts.md) | API endpoints and contracts |
 | [`docs/plan.md`](docs/plan.md) | Implementation plan and progress |
@@ -200,11 +201,29 @@ ANTHROPIC_MODEL=claude-3-5-haiku-latest
 - `lib/store.ts` - Zustand state (QuerySpec management)
 - `lib/api.ts` - Backend API client
 - `lib/hooks/useSearchQuery.ts` - TanStack Query hooks
+- `lib/brand/` - **Runtime branding system** (CSS vars, BrandProvider, generator)
+- `lib/brand/brand.config.ts` - Static brand config (safe for server/tailwind imports)
 - `components/search/SearchBar.tsx` - Quick search
 - `components/table/DataTable.tsx` - Results display
 - `components/filters/SimpleFiltersModal.tsx` - **Advanced filters (ACTIVE)**
 - `components/filters/query-builder/` - Complex filters (DEPRECATED, not in use)
 - `components/filters/filter-config.ts` - Filter categories and definitions
+
+---
+
+## Runtime Branding System
+
+Multi-brand theming via CSS variables + React context. See [`docs/frontend/branding.md`](docs/frontend/branding.md) for full details.
+
+- **Input**: `BrandSeed` con solo `primaryColor`, `secondaryColor`, `logo`, `favicon` (~10 líneas por marca)
+- **Generación**: `generateBrand(seed)` deriva escala 50-900, hover, chart colors via HSL
+- **Runtime**: CSS vars en `:root` + `BrandProvider` (React context) + `useBrand()` hook
+- **Tailwind**: primary/accent referencian CSS vars; background, text, state, border siguen hardcodeados
+- **SSR**: inline `<style>` en `layout.tsx` previene FOUC
+- **Importante**: `tailwind.config.ts` importa de `lib/brand/brand.config` (no del barrel, que incluye React)
+- **Nueva marca**: crear seed en `lib/brand/brands/`, añadir a `brands/index.ts`
+- **Dev**: `switchBrand('bankinter')` en consola del browser cambia toda la UI
+- **Pendiente**: falta integrar el cambio de marca en el **panel de admin** (la infraestructura runtime está lista, pero solo se expone via env var `NEXT_PUBLIC_BRAND` y consola)
 
 ---
 
@@ -299,4 +318,5 @@ DEBUG=false
 ### Frontend (.env.local)
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+NEXT_PUBLIC_BRAND=santander  # or "bankinter" — selects default brand at build time
 ```

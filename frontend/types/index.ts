@@ -141,7 +141,6 @@ export interface NavItem {
 
 // UI State Types
 export interface UIState {
-  sidebarCollapsed: boolean;
   advancedFiltersOpen: boolean;
   isLoading: boolean;
   searchQuery: string;

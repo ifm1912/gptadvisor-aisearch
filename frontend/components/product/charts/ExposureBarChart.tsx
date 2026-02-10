@@ -10,25 +10,12 @@ import {
   Cell,
 } from "recharts";
 import type { ExposureItem } from "@/types/product";
+import { useBrand } from "@/lib/brand";
 
 interface ExposureBarChartProps {
   items: ExposureItem[];
   maxItems?: number;
 }
-
-// Santander red tones for chart
-const COLORS = [
-  "#EC0000", // Primary red
-  "#FF3333",
-  "#FF5C5C",
-  "#FF8585",
-  "#FFADAD",
-  "#FFD6D6",
-  "#374151", // Gray fallback for others
-  "#6B7280",
-  "#9CA3AF",
-  "#D1D5DB",
-];
 
 interface CustomTooltipProps {
   active?: boolean;
@@ -56,6 +43,9 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
 }
 
 export function ExposureBarChart({ items, maxItems = 8 }: ExposureBarChartProps) {
+  const { config } = useBrand();
+  const colors = config.chartColors;
+
   if (!items || items.length === 0) {
     return (
       <div className="h-48 flex items-center justify-center text-text-muted">
@@ -102,16 +92,16 @@ export function ExposureBarChart({ items, maxItems = 8 }: ExposureBarChartProps)
           <XAxis
             type="number"
             domain={[0, "auto"]}
-            tick={{ fontSize: 10, fill: "#6b7280" }}
-            axisLine={{ stroke: "#e5e7eb" }}
-            tickLine={{ stroke: "#e5e7eb" }}
+            tick={{ fontSize: 10, fill: config.colors.text.secondary }}
+            axisLine={{ stroke: config.colors.border.light }}
+            tickLine={{ stroke: config.colors.border.light }}
             tickFormatter={(v) => `${(v * 100).toFixed(0)}%`}
           />
           <YAxis
             type="category"
             dataKey="name"
-            tick={{ fontSize: 11, fill: "#374151" }}
-            axisLine={{ stroke: "#e5e7eb" }}
+            tick={{ fontSize: 11, fill: config.colors.accent.DEFAULT }}
+            axisLine={{ stroke: config.colors.border.light }}
             tickLine={false}
             width={120}
           />
@@ -120,7 +110,7 @@ export function ExposureBarChart({ items, maxItems = 8 }: ExposureBarChartProps)
             {chartData.map((_, index) => (
               <Cell
                 key={`cell-${index}`}
-                fill={COLORS[index % COLORS.length]}
+                fill={colors[index % colors.length]}
               />
             ))}
           </Bar>

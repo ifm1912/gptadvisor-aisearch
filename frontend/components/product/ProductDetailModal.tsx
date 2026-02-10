@@ -5,7 +5,6 @@ import { useProductDetail } from "@/lib/hooks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useSearchStore } from "@/lib/store";
 import { ProductTabs } from "./ProductTabs";
 import { ProductHeader } from "./ProductHeader";
 import { ProductSearchBar } from "./ProductSearchBar";
@@ -112,7 +111,6 @@ export function ProductDetailModal({
   onClose,
 }: ProductDetailModalProps) {
   const { data, isLoading, error } = useProductDetail(fundId);
-  const sidebarCollapsed = useSearchStore((state) => state.sidebarCollapsed);
 
   const isOpen = !!fundId;
 
@@ -142,15 +140,12 @@ export function ProductDetailModal({
 
   return (
     <div
-      className="fixed top-14 bottom-0 right-0 z-20 animate-in fade-in duration-200"
+      className="fixed top-14 bottom-0 left-0 right-0 z-20 animate-in fade-in duration-200"
       aria-modal="true"
       role="dialog"
     >
       <div
-        className={cn(
-          "h-full transition-all duration-300",
-          sidebarCollapsed ? "md:pl-[72px]" : "md:pl-[72px] lg:pl-60"
-        )}
+        className="h-full"
       >
         <div className="p-2 h-full">
           <div className="bg-white rounded-3xl shadow-card border overflow-hidden flex flex-col h-full">

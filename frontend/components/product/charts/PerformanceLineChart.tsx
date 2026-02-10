@@ -1,16 +1,16 @@
 "use client";
 
 import {
-  LineChart,
-  Line,
+  AreaChart,
+  Area,
   XAxis,
   YAxis,
-  CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  Legend,
+  ReferenceLine,
 } from "recharts";
 import type { PerformancePoint } from "@/types/product";
+import { useBrand } from "@/lib/brand";
 
 interface PerformanceLineChartProps {
   series: PerformancePoint[];
@@ -21,7 +21,7 @@ interface PerformanceLineChartProps {
 function formatDate(dateStr: string): string {
   try {
     return new Intl.DateTimeFormat("es-ES", {
-      year: "2-digit",
+      year: "numeric",
       month: "short",
     }).format(new Date(dateStr));
   } catch {
@@ -29,8 +29,16 @@ function formatDate(dateStr: string): string {
   }
 }
 
-function formatValue(value: number): string {
-  return value.toFixed(2);
+function formatTooltipDate(dateStr: string): string {
+  try {
+    return new Intl.DateTimeFormat("es-ES", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(new Date(dateStr));
+  } catch {
+    return dateStr;
+  }
 }
 
 interface CustomTooltipProps {
@@ -42,28 +50,54 @@ interface CustomTooltipProps {
     name: string;
   }>;
   label?: string;
+  fundColor: string;
+  benchmarkColor: string;
 }
 
-function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
+function CustomTooltip({
+  active,
+  payload,
+  label,
+  fundColor,
+  benchmarkColor,
+}: CustomTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
 
   return (
-    <div className="bg-white rounded-lg shadow-lg border border-border-light p-3">
-      <div className="text-xs text-text-muted mb-2">
-        {label && formatDate(label)}
+    <div className="bg-white/95 backdrop-blur-sm rounded-lg shadow-lg border border-border-light px-4 py-3">
+      <div className="text-xs font-medium text-text-muted mb-2 uppercase tracking-wide">
+        {label && formatTooltipDate(label)}
       </div>
-      {payload.map((entry) => (
-        <div key={entry.dataKey} className="flex items-center gap-2 text-sm">
+      {payload.map((entry) => {
+        const isPositive = entry.value >= 0;
+        const color =
+          entry.dataKey === "fund" ? fundColor : benchmarkColor;
+        return (
           <div
-            className="w-3 h-3 rounded-full"
-            style={{ backgroundColor: entry.color }}
-          />
-          <span className="text-text-secondary">{entry.name}:</span>
-          <span className="font-medium text-text-primary">
-            {formatValue(entry.value)}
-          </span>
-        </div>
-      ))}
+            key={entry.dataKey}
+            className="flex items-center justify-between gap-4 text-sm py-0.5"
+          >
+            <div className="flex items-center gap-2">
+              <div
+                className="w-2.5 h-2.5 rounded-full"
+                style={{ backgroundColor: color }}
+              />
+              <span className="text-text-secondary text-xs">
+                {entry.name}
+              </span>
+            </div>
+            <span
+              className="font-semibold tabular-nums"
+              style={{
+                color: isPositive ? "#10B981" : "#EF4444",
+              }}
+            >
+              {isPositive ? "+" : ""}
+              {entry.value.toFixed(2)}%
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -73,101 +107,220 @@ export function PerformanceLineChart({
   fundName,
   benchmarkName,
 }: PerformanceLineChartProps) {
+  const { config } = useBrand();
+
   if (!series || series.length === 0) {
     return (
-      <div className="h-64 flex items-center justify-center text-text-muted">
+      <div className="h-80 flex items-center justify-center text-text-muted">
         No hay datos disponibles
       </div>
     );
   }
 
-  // Normalize data to 100 at start
-  const firstFundValue = series[0]?.value || 100;
-  const firstBenchValue = series[0]?.benchmark || 100;
-
-  const normalizedData = series.map((point) => ({
+  // Values from backend are already cumulative % returns
+  const chartData = series.map((point) => ({
     date: point.date,
-    fund: point.value ? (point.value / firstFundValue) * 100 : null,
-    benchmark: point.benchmark
-      ? (point.benchmark / firstBenchValue) * 100
-      : null,
+    fund: point.value ?? null,
+    benchmark: point.benchmark ?? null,
   }));
 
-  const hasBenchmark = series.some((p) => p.benchmark !== null && p.benchmark !== undefined);
+  const hasBenchmark = series.some(
+    (p) => p.benchmark !== null && p.benchmark !== undefined
+  );
 
-  // Calculate min/max for Y axis
-  const allValues = normalizedData.flatMap((d) =>
+  // Calculate Y domain
+  const allValues = chartData.flatMap((d) =>
     [d.fund, d.benchmark].filter((v): v is number => v !== null)
   );
-  const minValue = Math.min(...allValues);
-  const maxValue = Math.max(...allValues);
+  const minValue = Math.min(...allValues, 0);
+  const maxValue = Math.max(...allValues, 0);
+  const padding = Math.max((maxValue - minValue) * 0.1, 2);
   const yDomain = [
-    Math.floor(minValue - 5),
-    Math.ceil(maxValue + 5),
+    Math.floor(minValue - padding),
+    Math.ceil(maxValue + padding),
   ];
 
   // Reduce data points for performance
-  const dataPointsToShow = normalizedData.length > 200
-    ? normalizedData.filter((_, i) => i % Math.ceil(normalizedData.length / 200) === 0)
-    : normalizedData;
+  const dataPoints =
+    chartData.length > 250
+      ? chartData.filter(
+          (_, i) =>
+            i % Math.ceil(chartData.length / 250) === 0 ||
+            i === chartData.length - 1
+        )
+      : chartData;
+
+  // Brand-aware colors
+  const fundColor = config.colors.primary.DEFAULT;
+  const benchmarkColor = config.chartColors[6] || "#6B7280"; // secondary from chartColors
+
+  // Truncate long names for legend
+  const displayFundName =
+    fundName.length > 35 ? `${fundName.substring(0, 35)}...` : fundName;
+  const displayBenchmarkName = benchmarkName
+    ? benchmarkName.length > 35
+      ? `${benchmarkName.substring(0, 35)}...`
+      : benchmarkName
+    : "Benchmark";
 
   return (
-    <div className="h-64">
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart
-          data={dataPointsToShow}
-          margin={{ top: 5, right: 10, left: 0, bottom: 5 }}
-        >
-          <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-          <XAxis
-            dataKey="date"
-            tickFormatter={formatDate}
-            tick={{ fontSize: 11, fill: "#6b7280" }}
-            axisLine={{ stroke: "#e5e7eb" }}
-            tickLine={{ stroke: "#e5e7eb" }}
-            interval="preserveStartEnd"
-            minTickGap={50}
-          />
-          <YAxis
-            domain={yDomain}
-            tick={{ fontSize: 11, fill: "#6b7280" }}
-            axisLine={{ stroke: "#e5e7eb" }}
-            tickLine={{ stroke: "#e5e7eb" }}
-            tickFormatter={(v) => `${v}`}
-            width={40}
-          />
-          <Tooltip content={<CustomTooltip />} />
-          <Legend
-            verticalAlign="top"
-            height={36}
-            iconType="line"
-            formatter={(value) => (
-              <span className="text-sm text-text-secondary">{value}</span>
-            )}
-          />
-          <Line
-            type="monotone"
-            dataKey="fund"
-            name={fundName.length > 30 ? `${fundName.substring(0, 30)}...` : fundName}
-            stroke="#16a34a"
-            strokeWidth={2}
-            dot={false}
-            activeDot={{ r: 4, fill: "#16a34a" }}
-          />
-          {hasBenchmark && (
-            <Line
-              type="monotone"
-              dataKey="benchmark"
-              name={benchmarkName || "Benchmark"}
-              stroke="#3b82f6"
-              strokeWidth={2}
-              strokeDasharray="5 5"
-              dot={false}
-              activeDot={{ r: 4, fill: "#3b82f6" }}
+    <div className="space-y-3">
+      <div className="h-80">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart
+            data={dataPoints}
+            margin={{ top: 8, right: 12, left: -8, bottom: 4 }}
+          >
+            <defs>
+              {/* Fund gradient */}
+              <linearGradient id="gradFund" x1="0" y1="0" x2="0" y2="1">
+                <stop
+                  offset="0%"
+                  stopColor={fundColor}
+                  stopOpacity={0.15}
+                />
+                <stop
+                  offset="40%"
+                  stopColor={fundColor}
+                  stopOpacity={0.03}
+                />
+                <stop
+                  offset="100%"
+                  stopColor={fundColor}
+                  stopOpacity={0}
+                />
+              </linearGradient>
+              {/* Benchmark gradient */}
+              <linearGradient id="gradBenchmark" x1="0" y1="0" x2="0" y2="1">
+                <stop
+                  offset="0%"
+                  stopColor={benchmarkColor}
+                  stopOpacity={0.15}
+                />
+                <stop
+                  offset="40%"
+                  stopColor={benchmarkColor}
+                  stopOpacity={0.03}
+                />
+                <stop
+                  offset="100%"
+                  stopColor={benchmarkColor}
+                  stopOpacity={0}
+                />
+              </linearGradient>
+            </defs>
+
+            <XAxis
+              dataKey="date"
+              tickFormatter={formatDate}
+              tick={{ fontSize: 11, fill: "#9CA3AF" }}
+              axisLine={{ stroke: "#E5E7EB" }}
+              tickLine={false}
+              interval="preserveStartEnd"
+              minTickGap={60}
+              dy={8}
             />
-          )}
-        </LineChart>
-      </ResponsiveContainer>
+            <YAxis
+              domain={yDomain}
+              tick={{ fontSize: 11, fill: "#9CA3AF" }}
+              axisLine={false}
+              tickLine={false}
+              tickFormatter={(v: number) => `${v}%`}
+              width={48}
+            />
+
+            {/* Zero reference line */}
+            <ReferenceLine
+              y={0}
+              stroke="#374151"
+              strokeWidth={1.5}
+              strokeDasharray="4 3"
+              label={{
+                value: "0%",
+                position: "left",
+                fill: "#374151",
+                fontSize: 11,
+                fontWeight: 600,
+                dx: -4,
+              }}
+            />
+
+            <Tooltip
+              content={
+                <CustomTooltip
+                  fundColor={fundColor}
+                  benchmarkColor={benchmarkColor}
+                />
+              }
+              cursor={{
+                stroke: "#D1D5DB",
+                strokeWidth: 1,
+                strokeDasharray: "4 3",
+              }}
+            />
+
+            {/* Benchmark area (render first so fund is on top) */}
+            {hasBenchmark && (
+              <Area
+                type="monotone"
+                dataKey="benchmark"
+                name={displayBenchmarkName}
+                stroke={benchmarkColor}
+                strokeWidth={2}
+                fill="url(#gradBenchmark)"
+                dot={false}
+                activeDot={{
+                  r: 4,
+                  fill: benchmarkColor,
+                  stroke: "#fff",
+                  strokeWidth: 2,
+                }}
+                connectNulls
+              />
+            )}
+
+            {/* Fund area */}
+            <Area
+              type="monotone"
+              dataKey="fund"
+              name={displayFundName}
+              stroke={fundColor}
+              strokeWidth={2.5}
+              fill="url(#gradFund)"
+              dot={false}
+              activeDot={{
+                r: 5,
+                fill: fundColor,
+                stroke: "#fff",
+                strokeWidth: 2,
+              }}
+              connectNulls
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+
+      {/* Custom legend */}
+      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 px-4">
+        <div className="flex items-center gap-2">
+          <span
+            className="inline-block w-3 h-3 rounded-full"
+            style={{ backgroundColor: fundColor }}
+          />
+          <span className="text-xs text-text-secondary">{displayFundName}</span>
+        </div>
+        {hasBenchmark && (
+          <div className="flex items-center gap-2">
+            <span
+              className="inline-block w-3 h-3 rounded-full"
+              style={{ backgroundColor: benchmarkColor }}
+            />
+            <span className="text-xs text-text-secondary">
+              {displayBenchmarkName}
+            </span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
