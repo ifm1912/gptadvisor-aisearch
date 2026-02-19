@@ -121,7 +121,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
     throw new APIError(
       response.status,
       errorData.error?.code || "UNKNOWN_ERROR",
-      errorData.error?.message || `HTTP error ${response.status}`
+      errorData.error?.message || errorData.detail || `HTTP error ${response.status}`
     );
   }
   return response.json();
@@ -352,14 +352,7 @@ export const api = {
       const response = await authFetch(`${API_BASE}/admin/brand/profiles/${encodeURIComponent(id)}`, {
         method: "DELETE",
       });
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new APIError(
-          response.status,
-          errorData.error?.code || "UNKNOWN_ERROR",
-          errorData.detail || errorData.error?.message || `HTTP error ${response.status}`
-        );
-      }
+      await handleResponse(response);
     },
 
     async activateProfile(id: string): Promise<BrandProfile> {

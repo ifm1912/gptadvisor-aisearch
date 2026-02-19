@@ -31,6 +31,13 @@ FAVICON_MAX_SIZE = 256  # max 256x256
 router = APIRouter()
 
 
+def _get_file_ext(filename: str | None) -> str:
+    """Extract lowercase extension from filename, defaulting to 'png'."""
+    if filename and "." in filename:
+        return filename.rsplit(".", 1)[-1].lower()
+    return "png"
+
+
 def _validate_logo(content: bytes) -> tuple[Image.Image, int, int]:
     """Validate and return (img, width, height). Raises HTTPException on error."""
     if len(content) > LOGO_MAX_SIZE_BYTES:
@@ -76,13 +83,7 @@ def _validate_favicon(content: bytes) -> None:
 )
 async def get_brand(admin: AdminUser) -> BrandSeedResponse:
     """Return the current brand seed (active profile)."""
-    data = brand_service.get_brand()
-    return BrandSeedResponse(
-        primary_color=data.get("primaryColor", "#EC0000"),
-        secondary_color=data.get("secondaryColor", "#374151"),
-        logo=data.get("logo"),
-        favicon=data.get("favicon"),
-    )
+    return _brand_seed_response(brand_service.get_brand())
 
 
 @router.post(
@@ -125,8 +126,7 @@ async def upload_logo(
     """Upload a logo image (saved to active profile)."""
     content = await file.read()
     _, width, height = _validate_logo(content)
-    ext = file.filename.rsplit(".", 1)[-1].lower() if file.filename and "." in file.filename else "png"
-    src = brand_service.save_upload(content, f"logo.{ext}")
+    src = brand_service.save_upload(content, f"logo.{_get_file_ext(file.filename)}")
     return LogoUploadResponse(src=src, width=width, height=height)
 
 
@@ -142,14 +142,23 @@ async def upload_favicon(
     """Upload a favicon image (saved to active profile)."""
     content = await file.read()
     _validate_favicon(content)
-    ext = file.filename.rsplit(".", 1)[-1].lower() if file.filename and "." in file.filename else "png"
-    src = brand_service.save_upload(content, f"favicon.{ext}")
+    src = brand_service.save_upload(content, f"favicon.{_get_file_ext(file.filename)}")
     return UploadResponse(src=src)
 
 
 # ==========================================================================
 # Multi-profile endpoints
 # ==========================================================================
+
+
+def _brand_seed_response(data: dict) -> BrandSeedResponse:
+    """Build a BrandSeedResponse from a raw brand dict."""
+    return BrandSeedResponse(
+        primary_color=data.get("primaryColor", "#EC0000"),
+        secondary_color=data.get("secondaryColor", "#374151"),
+        logo=data.get("logo"),
+        favicon=data.get("favicon"),
+    )
 
 
 def _profile_to_schema(p: dict) -> BrandProfileSchema:
@@ -277,8 +286,7 @@ async def upload_profile_logo(
         raise HTTPException(status_code=404, detail="Profile not found")
     content = await file.read()
     _, width, height = _validate_logo(content)
-    ext = file.filename.rsplit(".", 1)[-1].lower() if file.filename and "." in file.filename else "png"
-    src = brand_service.save_upload(content, f"logo.{ext}", profile_id=profile_id)
+    src = brand_service.save_upload(content, f"logo.{_get_file_ext(file.filename)}", profile_id=profile_id)
     return LogoUploadResponse(src=src, width=width, height=height)
 
 
@@ -296,8 +304,7 @@ async def upload_profile_favicon(
         raise HTTPException(status_code=404, detail="Profile not found")
     content = await file.read()
     _validate_favicon(content)
-    ext = file.filename.rsplit(".", 1)[-1].lower() if file.filename and "." in file.filename else "png"
-    src = brand_service.save_upload(content, f"favicon.{ext}", profile_id=profile_id)
+    src = brand_service.save_upload(content, f"favicon.{_get_file_ext(file.filename)}", profile_id=profile_id)
     return UploadResponse(src=src)
 
 
@@ -315,10 +322,4 @@ public_router = APIRouter()
 )
 async def get_active_brand() -> BrandSeedResponse:
     """Return the active brand seed. No auth required — brand theming is public."""
-    data = brand_service.get_brand()
-    return BrandSeedResponse(
-        primary_color=data.get("primaryColor", "#EC0000"),
-        secondary_color=data.get("secondaryColor", "#374151"),
-        logo=data.get("logo"),
-        favicon=data.get("favicon"),
-    )
+    return _brand_seed_response(brand_service.get_brand())

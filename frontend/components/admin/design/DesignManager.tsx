@@ -100,13 +100,6 @@ export function DesignManager() {
   const handleSave = async () => {
     if (!selectedProfileId) return;
 
-    const data: Record<string, unknown> = {
-      primaryColor,
-      secondaryColor,
-    };
-    if (logo) data.logo = logo;
-    if (favicon) data.favicon = favicon;
-
     await updateProfile.mutateAsync({
       id: selectedProfileId,
       data: {

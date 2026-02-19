@@ -7,6 +7,14 @@ const nextConfig = {
     domains: [],
     unoptimized: true,
   },
+  async rewrites() {
+    return [
+      {
+        source: "/api/:path*",
+        destination: "http://localhost:8000/api/:path*",
+      },
+    ];
+  },
   async headers() {
     return [
       {
@@ -29,9 +37,9 @@ const nextConfig = {
               "default-src 'self'",
               `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "img-src 'self' data: blob: http://localhost:*",
+              "img-src 'self' data: blob: http://localhost:* https://*.ngrok-free.app",
               "font-src 'self' data: https://fonts.gstatic.com",
-              "connect-src 'self' http://localhost:* https://*.gptadvisor.com",
+              "connect-src 'self' http://localhost:* https://*.gptadvisor.com https://*.ngrok-free.app",
               "frame-ancestors 'none'",
             ].join("; "),
           },

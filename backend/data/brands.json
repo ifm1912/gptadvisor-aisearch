@@ -1,5 +1,5 @@
 {
-  "activeProfileId": "gptadvisor",
+  "activeProfileId": "default",
   "profiles": {
     "default": {
       "id": "default",
@@ -13,7 +13,7 @@
       },
       "favicon": "/img/santander-icon.png",
       "createdAt": "2026-02-10T16:48:35.772066+00:00",
-      "updatedAt": "2026-02-10T16:48:35.772066+00:00"
+      "updatedAt": "2026-02-12T19:13:34.960745+00:00"
     },
     "gptadvisor": {
       "id": "gptadvisor",

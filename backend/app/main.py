@@ -69,9 +69,9 @@ def create_application() -> FastAPI:
         title=settings.project_name,
         description="Natural language search for investment funds",
         version="0.1.0",
-        openapi_url=f"{settings.api_v1_prefix}/openapi.json",
-        docs_url=f"{settings.api_v1_prefix}/docs",
-        redoc_url=f"{settings.api_v1_prefix}/redoc",
+        openapi_url=f"{settings.api_v1_prefix}/openapi.json" if settings.debug else None,
+        docs_url=f"{settings.api_v1_prefix}/docs" if settings.debug else None,
+        redoc_url=f"{settings.api_v1_prefix}/redoc" if settings.debug else None,
         lifespan=lifespan,
     )
 
