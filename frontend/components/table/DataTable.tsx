@@ -255,7 +255,7 @@ export function DataTable({ className }: DataTableProps) {
             {error instanceof Error ? error.message : "Error desconocido"}
           </p>
           <p className="text-xs text-red-500 mt-2">
-            Verifica que el backend esté corriendo en http://localhost:8000
+            Verifica que el backend esté corriendo en http://localhost:8001
           </p>
         </div>
       </div>

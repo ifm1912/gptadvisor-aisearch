@@ -94,7 +94,8 @@ class AuthService:
             )
         except jwt.ExpiredSignatureError:
             raise AuthenticationError(f"{label} expired")
-        except jwt.InvalidTokenError:
+        except jwt.InvalidTokenError as exc:
+            logger.warning("JWT decode failed (%s): %s — token[:40]=%s", type(exc).__name__, exc, token[:40])
             raise AuthenticationError(f"Invalid {expected_type} token")
 
         if payload.get("type") != expected_type:

@@ -7,7 +7,7 @@ import { generateBrand } from "./generator";
 import { brandToCSSVars, applyCSSVars } from "./css-vars";
 
 const STORAGE_KEY = "gptadvisor-brand-seed";
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1";
 
 // Backend origin for serving uploaded static files (strip /api/v1 suffix)
 const BACKEND_ORIGIN = API_BASE.replace(/\/api\/v1\/?$/, "");

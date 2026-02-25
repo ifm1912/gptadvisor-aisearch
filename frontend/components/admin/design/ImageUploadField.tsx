@@ -62,7 +62,7 @@ export function ImageUploadField({
 
   const resolvedSrc = currentSrc
     ? currentSrc.startsWith("/static/")
-      ? `${process.env.NEXT_PUBLIC_API_URL?.replace("/api/v1", "") || "http://localhost:8000"}${currentSrc}`
+      ? `${process.env.NEXT_PUBLIC_API_URL?.replace("/api/v1", "") || "http://localhost:8001"}${currentSrc}`
       : currentSrc
     : null;
 
