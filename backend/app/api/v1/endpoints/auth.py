@@ -61,9 +61,11 @@ def _set_auth_cookies(response: Response, access_token: str, refresh_token: str)
 
 
 def _clear_auth_cookies(response: Response) -> None:
-    """Clear auth cookies."""
-    response.delete_cookie(key="access_token", path="/api")
-    response.delete_cookie(key="refresh_token", path="/api/v1/auth/refresh")
+    """Clear auth cookies at current and legacy paths."""
+    for path in ("/", "/api"):
+        response.delete_cookie(key="access_token", path=path)
+    for path in ("/", "/api", "/api/v1/auth/refresh"):
+        response.delete_cookie(key="refresh_token", path=path)
 
 
 @router.post(
@@ -94,6 +96,8 @@ async def login(
     response = JSONResponse(
         content=LoginResponse(user=_user_to_response(user)).model_dump(by_alias=True),
     )
+    # Clear any legacy cookies at other paths before setting new ones
+    _clear_auth_cookies(response)
     _set_auth_cookies(response, access_token, refresh_token)
     return response
 

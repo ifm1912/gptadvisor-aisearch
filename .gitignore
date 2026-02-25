@@ -90,6 +90,9 @@ Thumbs.db
 .cache/
 .temp/
 *.venv/
+# Docker
+.env.docker
+
 # Claude artifacts
 .claude/
 **/.claude/
