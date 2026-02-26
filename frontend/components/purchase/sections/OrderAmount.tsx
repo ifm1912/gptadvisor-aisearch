@@ -26,6 +26,7 @@ export function OrderAmount({
   const commission = estimateCommission(instrument.productType, amount);
   const estimatedDate = getEstimatedDate(instrument.productType);
   const sharesLabel = isETF ? "participaciones" : "acciones";
+  const nav = instrument.nav ?? 0;
 
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat("es-ES", {
@@ -35,12 +36,16 @@ export function OrderAmount({
       maximumFractionDigits: 2,
     }).format(value);
 
-  // Simulated live price for ETF/EQ
-  const currentPrice = instrument.nav ?? 0;
+  const formatPrice = (value: number) =>
+    new Intl.NumberFormat("es-ES", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 4,
+    }).format(value);
 
   return (
     <div className="space-y-6">
-      {/* Amount Mode Selection */}
       <div className="border rounded-xl p-5 space-y-4">
         <Label className="text-sm font-semibold text-text-primary uppercase tracking-wide block">
           ¿Cómo deseas comprar?
@@ -65,7 +70,6 @@ export function OrderAmount({
         </RadioGroup>
       </div>
 
-      {/* Amount Input */}
       <div className="border rounded-xl p-5">
         <Label className="text-sm font-semibold text-text-primary uppercase tracking-wide mb-4 block">
           {formState.amountMode === "amount"
@@ -95,7 +99,6 @@ export function OrderAmount({
         )}
       </div>
 
-      {/* Order Type */}
       <div className="border rounded-xl p-5 space-y-4">
         <Label className="text-sm font-semibold text-text-primary uppercase tracking-wide block">
           Tipo de orden
@@ -130,8 +133,7 @@ export function OrderAmount({
           </div>
         </RadioGroup>
 
-        {/* Limit Price Input (conditional) */}
-        {(formState.orderType === "limit" || formState.orderType === "stop") && (
+        {formState.orderType !== "market" && (
           <div className="pt-2">
             <Label className="text-sm text-text-secondary mb-2 block">
               Precio {formState.orderType === "limit" ? "límite" : "de activación"} ({currency})
@@ -151,19 +153,11 @@ export function OrderAmount({
         )}
       </div>
 
-      {/* Info */}
       <div className="border rounded-xl p-5 space-y-3">
         <div className="flex justify-between text-sm">
           <span className="text-text-secondary">Precio actual (simulado)</span>
           <span className="text-text-primary font-medium">
-            {currentPrice > 0
-              ? new Intl.NumberFormat("es-ES", {
-                  style: "currency",
-                  currency,
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 4,
-                }).format(currentPrice)
-              : "N/A"}
+            {nav > 0 ? formatPrice(nav) : "N/A"}
           </span>
         </div>
         <div className="flex justify-between text-sm">

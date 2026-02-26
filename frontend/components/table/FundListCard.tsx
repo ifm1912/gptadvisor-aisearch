@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { ShoppingCart } from "lucide-react";
 import { cn, formatPercent, formatTER, formatProductType, formatAssetType } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -81,11 +80,7 @@ export function FundListCard({ instrument, onClick, onBuyClick, animationDelay =
             <span
               className={cn(
                 "font-medium tabular-nums",
-                ytd != null
-                  ? ytd >= 0
-                    ? "text-positive"
-                    : "text-negative"
-                  : "text-text-muted"
+                ytd == null ? "text-text-muted" : ytd >= 0 ? "text-positive" : "text-negative"
               )}
             >
               {ytd != null ? formatPercent(ytd) : "-"}

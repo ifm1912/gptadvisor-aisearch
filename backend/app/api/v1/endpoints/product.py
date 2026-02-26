@@ -58,7 +58,7 @@ def transform_instrument(data: dict[str, Any]) -> InstrumentInfo:
     benchmarks = data.get("benchmarks", [])
     benchmark_id = None
     benchmark_name = None
-    if benchmarks and isinstance(benchmarks, list) and len(benchmarks) > 0:
+    if isinstance(benchmarks, list) and benchmarks:
         benchmark_id = benchmarks[0].get("id")
         benchmark_name = benchmarks[0].get("name")
     else:
@@ -492,24 +492,26 @@ async def get_product_detail(
         # Get benchmark ID for proper performance transformation
         benchmark_id = instrument.benchmark_id
 
+        raw_performance = raw_data.get("performance")
         performance = transform_performance(
-            raw_data.get("performance", {}),
+            raw_performance,
             instrument_id=instrument_id,
             benchmark_id=benchmark_id,
-        ) if raw_data.get("performance") else None
+        ) if raw_performance else None
 
         # Populate KPIs from performance accumulated data if not available in instrument
         if performance and performance.fund_accumulated:
             acc = performance.fund_accumulated
-            updates = {}
-            if instrument.ytd_rate_of_return is None and acc.ytd is not None:
-                updates["ytd_rate_of_return"] = acc.ytd
-            if instrument.rate_1y is None and acc.y1 is not None:
-                updates["rate_1y"] = acc.y1
-            if instrument.rate_3ya is None and acc.y3a is not None:
-                updates["rate_3ya"] = acc.y3a
-            if instrument.rate_5ya is None and acc.y5a is not None:
-                updates["rate_5ya"] = acc.y5a
+            kpi_mapping = {
+                "ytd_rate_of_return": acc.ytd,
+                "rate_1y": acc.y1,
+                "rate_3ya": acc.y3a,
+                "rate_5ya": acc.y5a,
+            }
+            updates = {
+                k: v for k, v in kpi_mapping.items()
+                if v is not None and getattr(instrument, k) is None
+            }
             if updates:
                 instrument = instrument.model_copy(update=updates)
 
@@ -521,8 +523,10 @@ async def get_product_detail(
             if translated != instrument.description:
                 instrument = instrument.model_copy(update={"description": translated})
 
-        risks = transform_risks(raw_data.get("risks", {})) if raw_data.get("risks") else None
-        exposures = transform_exposure(raw_data.get("exposure", {})) if raw_data.get("exposure") else None
+        raw_risks = raw_data.get("risks")
+        raw_exposure = raw_data.get("exposure")
+        risks = transform_risks(raw_risks) if raw_risks else None
+        exposures = transform_exposure(raw_exposure) if raw_exposure else None
         documents = transform_documents(raw_data.get("documents", {}))
 
         return ProductDetailResponse(
@@ -583,7 +587,7 @@ async def get_product_performance(
 
         # Get benchmark ID - check benchmarks[] array first
         benchmarks = instrument_data.get("benchmarks", [])
-        if benchmarks and isinstance(benchmarks, list) and len(benchmarks) > 0:
+        if isinstance(benchmarks, list) and benchmarks:
             benchmark_id = benchmarks[0].get("id")
         else:
             benchmark_id = instrument_data.get("benchmarkId") or instrument_data.get("benchmark_id")

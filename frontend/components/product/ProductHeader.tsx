@@ -18,9 +18,9 @@ interface ProductHeaderProps {
   onBuyClick?: () => void;
 }
 
-// =============================================================================
-// Helper Functions
-// =============================================================================
+function toNumber(value: number | string): number {
+  return typeof value === "string" ? parseFloat(value) : value;
+}
 
 function formatValue(
   value: number | string | null | undefined,
@@ -31,46 +31,35 @@ function formatValue(
 
   const { currency = "EUR", decimals = 2 } = options;
 
+  if (type === "string") return String(value);
+
+  const num = toNumber(value);
+  if (isNaN(num)) return "N/A";
+
   switch (type) {
     case "percent":
-      const num = typeof value === "string" ? parseFloat(value) : value as number;
-      if (isNaN(num)) return "N/A";
       return `${num.toFixed(decimals)}%`;
-    
+
     case "currency":
-      const ccyNum = typeof value === "string" ? parseFloat(value) : value as number;
-       if (isNaN(ccyNum)) return "N/A";
-       return new Intl.NumberFormat("es-ES", {
-         style: "currency",
-         currency: currency || "EUR",
-         minimumFractionDigits: 2,
-         maximumFractionDigits: 4,
-       }).format(ccyNum);
-    
+      return new Intl.NumberFormat("es-ES", {
+        style: "currency",
+        currency: currency || "EUR",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 4,
+      }).format(num);
+
     case "number":
-       const n = typeof value === "string" ? parseFloat(value) : value as number;
-       if (isNaN(n)) return "N/A";
-       return new Intl.NumberFormat("es-ES", {
+      return new Intl.NumberFormat("es-ES", {
         minimumFractionDigits: 0,
         maximumFractionDigits: 0,
-      }).format(n);
-
-    case "string":
-    default:
-      return String(value);
+      }).format(num);
   }
 }
 
-const formatMillion = (value: number | null | undefined) => {
-  if (value === null || value === undefined) return "N/A";
-  const millions = value / 1_000_000;
-  return `${formatValue(millions, "number", {decimals:0})}M`;
-};
-
-
-// =============================================================================
-// MetricGrid Component
-// =============================================================================
+function formatMillion(value: number | null | undefined): string {
+  if (value == null) return "N/A";
+  return `${formatValue(value / 1_000_000, "number")}M`;
+}
 
 interface MetricItemProps {
   label: string;
@@ -161,11 +150,6 @@ function MetricGrid({ instrument }: { instrument: InstrumentInfo }) {
     </div>
   );
 }
-
-
-// =============================================================================
-// ProductHeader Component
-// =============================================================================
 
 export function ProductHeader({ instrument, onBuyClick }: ProductHeaderProps) {
   const metaItems = [

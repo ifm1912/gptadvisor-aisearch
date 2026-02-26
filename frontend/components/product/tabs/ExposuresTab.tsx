@@ -173,24 +173,21 @@ export function ExposuresTab({ exposures }: ExposuresTabProps) {
     setPositionsViewMode((prev) => (prev === "treemap" ? "list" : "treemap"));
   };
 
-  if (!exposures) {
-    return (
-      <div className="text-center py-12 text-text-muted">
-        No hay datos de exposición disponibles
-      </div>
-    );
-  }
+  const exposureSections: { title: string; key: keyof ExposureData }[] = [
+    { title: "Distribución geográfica", key: "country" },
+    { title: "Distribución por divisa", key: "currency" },
+    { title: "Sectores de renta variable", key: "equitySector" },
+    { title: "Sectores de renta fija", key: "bondSector" },
+    { title: "Capitalización de mercado", key: "marketCap" },
+    { title: "Clase de activo", key: "assetClass" },
+    { title: "Vencimiento (Renta Fija)", key: "maturity" },
+    { title: "Calidad crediticia", key: "creditQuality" },
+  ];
 
-  const hasAnyData =
-    exposures.country?.length > 0 ||
-    exposures.equitySector?.length > 0 ||
-    exposures.bondSector?.length > 0 ||
-    exposures.maturity?.length > 0 ||
-    exposures.creditQuality?.length > 0 ||
-    exposures.marketCap?.length > 0 ||
-    exposures.assetClass?.length > 0 ||
-    exposures.currency?.length > 0 ||
-    exposures.top10Positions?.length > 0;
+  const hasAnyData = exposures && (
+    exposureSections.some(({ key }) => exposures[key]?.length > 0) ||
+    exposures.top10Positions?.length > 0
+  );
 
   if (!hasAnyData) {
     return (
@@ -203,62 +200,16 @@ export function ExposuresTab({ exposures }: ExposuresTabProps) {
   return (
     <div className="space-y-6">
       <div className="grid md:grid-cols-2 gap-6">
-        <ExposureSection
-          title="Distribución geográfica"
-          items={exposures.country}
-          sectionKey="country"
-          viewModes={viewModes}
-          onToggleView={toggleView}
-        />
-        <ExposureSection
-          title="Distribución por divisa"
-          items={exposures.currency}
-          sectionKey="currency"
-          viewModes={viewModes}
-          onToggleView={toggleView}
-        />
-        <ExposureSection
-          title="Sectores de renta variable"
-          items={exposures.equitySector}
-          sectionKey="equitySector"
-          viewModes={viewModes}
-          onToggleView={toggleView}
-        />
-        <ExposureSection
-          title="Sectores de renta fija"
-          items={exposures.bondSector}
-          sectionKey="bondSector"
-          viewModes={viewModes}
-          onToggleView={toggleView}
-        />
-        <ExposureSection
-          title="Capitalización de mercado"
-          items={exposures.marketCap}
-          sectionKey="marketCap"
-          viewModes={viewModes}
-          onToggleView={toggleView}
-        />
-        <ExposureSection
-          title="Clase de activo"
-          items={exposures.assetClass}
-          sectionKey="assetClass"
-          viewModes={viewModes}
-          onToggleView={toggleView}
-        />
-        <ExposureSection
-          title="Vencimiento (Renta Fija)"
-          items={exposures.maturity}
-          sectionKey="maturity"
-          viewModes={viewModes}
-          onToggleView={toggleView}
-        />
-        <ExposureSection
-          title="Calidad crediticia"
-          items={exposures.creditQuality}
-          sectionKey="creditQuality"
-          viewModes={viewModes}
-          onToggleView={toggleView}
-        />
+        {exposureSections.map(({ title, key }) => (
+          <ExposureSection
+            key={key}
+            title={title}
+            items={exposures[key] as ExposureItem[]}
+            sectionKey={key}
+            viewModes={viewModes}
+            onToggleView={toggleView}
+          />
+        ))}
       </div>
 
       {exposures.top10Positions?.length > 0 && (

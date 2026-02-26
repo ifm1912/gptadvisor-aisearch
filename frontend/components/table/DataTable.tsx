@@ -13,12 +13,36 @@ import { FundListCardSkeletonList } from "./FundListCardSkeleton";
 import { MobileSortDrawer } from "./MobileSortDrawer";
 import type { Instrument } from "@/types/api";
 
+const SORT_LABELS: Record<string, string> = {
+  name: "Nombre",
+  product_type: "Tipo",
+  asset_type: "Categoría",
+  market: "Mercado",
+  total_expense_ratio: "TER",
+  ytd_rate_of_return: "YTD",
+  rate_1y: "1 Año",
+  rate_3ya: "3 Años",
+};
+
 interface Column {
   key: keyof Instrument | "actions";
   label: string;
   sortable?: boolean;
   width: string;
   render?: (value: any, instrument: Instrument) => React.ReactNode;
+}
+
+function returnColorClass(value: number | null | undefined): string {
+  if (value == null) return "text-text-muted";
+  return value >= 0 ? "text-positive" : "text-negative";
+}
+
+function renderReturn(value: number | null | undefined): React.ReactNode {
+  return (
+    <span className={cn("text-sm font-medium tabular-nums", returnColorClass(value))}>
+      {value != null ? formatPercent(value) : "-"}
+    </span>
+  );
 }
 
 function getColumns(onBuyClick: (instrument: Instrument) => void): Column[] {
@@ -80,60 +104,21 @@ function getColumns(onBuyClick: (instrument: Instrument) => void): Column[] {
       label: "YTD",
       sortable: true,
       width: "w-[90px]",
-      render: (value) => (
-        <span
-          className={cn(
-            "text-sm font-medium tabular-nums",
-            value != null
-              ? value >= 0
-                ? "text-positive"
-                : "text-negative"
-              : "text-text-muted"
-          )}
-        >
-          {value != null ? formatPercent(value) : "-"}
-        </span>
-      ),
+      render: (value) => renderReturn(value),
     },
     {
       key: "rate_1y",
       label: "1 Año",
       sortable: true,
       width: "w-[90px]",
-      render: (value) => (
-        <span
-          className={cn(
-            "text-sm font-medium tabular-nums",
-            value != null
-              ? value >= 0
-                ? "text-positive"
-                : "text-negative"
-              : "text-text-muted"
-          )}
-        >
-          {value != null ? formatPercent(value) : "-"}
-        </span>
-      ),
+      render: (value) => renderReturn(value),
     },
     {
       key: "rate_3ya",
       label: "3 Años",
       sortable: true,
       width: "w-[90px]",
-      render: (value) => (
-        <span
-          className={cn(
-            "text-sm font-medium tabular-nums",
-            value != null
-              ? value >= 0
-                ? "text-positive"
-                : "text-negative"
-              : "text-text-muted"
-          )}
-        >
-          {value != null ? formatPercent(value) : "-"}
-        </span>
-      ),
+      render: (value) => renderReturn(value),
     },
     {
       key: "actions",
@@ -177,33 +162,21 @@ export function DataTable({ className }: DataTableProps) {
 
   const currentSort = querySpec.sort[0] || null;
   const quickSearchTerm = useSearchStore((state) => state.quickSearchTerm);
-  // Relevance mode: active search with no explicit sort (backend sorts by relevance)
   const isRelevanceMode = quickSearchTerm.trim().length >= 2 && !currentSort;
 
-  // Handler for row clicks - tracks recently viewed and navigates to product page
   const handleRowClick = (instrument: Instrument) => {
     addFund(String(instrument.id));
     router.push(`/product/${instrument.id}`);
   };
 
   const getSortIcon = (columnKey: string) => {
-    // In relevance mode, no column is highlighted
-    if (isRelevanceMode) {
-      return <ArrowUpDown className="h-4 w-4 text-text-muted" />;
+    if (!isRelevanceMode && currentSort?.column === columnKey) {
+      const Icon = currentSort.direction === "ASC" ? ArrowUp : ArrowDown;
+      return <Icon className="h-4 w-4 text-primary" />;
     }
-
-    const sortCriteria = querySpec.sort[0];
-    if (!sortCriteria || sortCriteria.column !== columnKey) {
-      return <ArrowUpDown className="h-4 w-4 text-text-muted" />;
-    }
-    return sortCriteria.direction === "ASC" ? (
-      <ArrowUp className="h-4 w-4 text-primary" />
-    ) : (
-      <ArrowDown className="h-4 w-4 text-primary" />
-    );
+    return <ArrowUpDown className="h-4 w-4 text-text-muted" />;
   };
 
-  // Loading state
   if (isPending || isAILoading) {
     if (isMobile) {
       return (
@@ -251,7 +224,6 @@ export function DataTable({ className }: DataTableProps) {
     );
   }
 
-  // Error state
   if (isError) {
     return (
       <div className={cn("w-full", className)}>
@@ -279,24 +251,9 @@ export function DataTable({ className }: DataTableProps) {
     totalPages: 0,
   };
 
-  // Get current sort label for mobile header
-  const getSortLabel = () => {
-    // Show "Relevancia" when there's an active search without explicit sort
-    if (isRelevanceMode) return "Relevancia";
-
-    if (!currentSort) return "Nombre";
-    const sortLabels: Record<string, string> = {
-      name: "Nombre",
-      product_type: "Tipo",
-      asset_type: "Categoría",
-      market: "Mercado",
-      total_expense_ratio: "TER",
-      ytd_rate_of_return: "YTD",
-      rate_1y: "1 Año",
-      rate_3ya: "3 Años",
-    };
-    return sortLabels[currentSort.column] || "Nombre";
-  };
+  const sortLabel = isRelevanceMode
+    ? "Relevancia"
+    : SORT_LABELS[currentSort?.column ?? ""] ?? "Nombre";
 
   return (
     <div className={cn("w-full", className)}>
@@ -317,7 +274,7 @@ export function DataTable({ className }: DataTableProps) {
               onClick={() => setSortDrawerOpen(true)}
             >
               <ArrowDownUp className="h-4 w-4" />
-              <span>{getSortLabel()}</span>
+              <span>{sortLabel}</span>
               {!isRelevanceMode && currentSort && (
                 <span className="text-primary">
                   {currentSort.direction === "ASC" ? "↑" : "↓"}
@@ -481,7 +438,6 @@ export function DataTable({ className }: DataTableProps) {
   );
 }
 
-// Pagination Component
 interface PaginationProps {
   currentPage: number;
   totalPages: number;

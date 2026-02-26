@@ -1,7 +1,7 @@
 "use client";
 
 import type { DocumentInfo } from "@/types/product";
-import { FileText, Download, ExternalLink } from "lucide-react";
+import { FileText, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 

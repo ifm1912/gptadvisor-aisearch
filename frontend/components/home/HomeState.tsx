@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { FundCardsRow } from "./FundCardsRow";
@@ -12,45 +11,23 @@ import {
 import type { FundCardData } from "@/types/api";
 
 interface HomeStateProps {
-  /** Additional CSS classes */
   className?: string;
 }
 
-/**
- * Home state container - displays when no search/filters are active.
- *
- * Shows two sections:
- * 1. Recently viewed funds (from localStorage)
- * 2. Featured/popular funds (from backend config)
- */
 export function HomeState({ className }: HomeStateProps) {
   const router = useRouter();
-  // Recently viewed state from localStorage
   const { fundIds: recentFundIds, isLoaded, addFund } = useRecentlyViewed();
+  const { data: recentData, isLoading: isLoadingRecent } = useRecentlyViewedFunds(recentFundIds, isLoaded);
+  const { data: featuredData, isLoading: isLoadingFeatured } = useFeaturedFunds();
 
-  // Fetch recently viewed funds from API
-  const {
-    data: recentData,
-    isLoading: isLoadingRecent,
-  } = useRecentlyViewedFunds(recentFundIds, isLoaded);
-
-  // Fetch featured funds from API
-  const {
-    data: featuredData,
-    isLoading: isLoadingFeatured,
-  } = useFeaturedFunds();
-
-  // Handler for when a fund card is clicked
   const handleFundClick = (fund: FundCardData) => {
-    // Track in recently viewed
     addFund(fund.id);
     router.push(`/product/${fund.id}`);
   };
 
   return (
     <div className={cn("space-y-10 md:space-y-12", className)}>
-      {/* Recently Viewed Section */}
-      {(isLoaded && recentFundIds.length > 0) && (
+      {isLoaded && recentFundIds.length > 0 && (
         <FundCardsRow
           title="Vistos recientemente"
           funds={recentData?.funds || []}
@@ -59,7 +36,6 @@ export function HomeState({ className }: HomeStateProps) {
         />
       )}
 
-      {/* Featured Funds Section */}
       <FundCardsRow
         title="Inversores como tú buscan"
         funds={featuredData?.funds || []}

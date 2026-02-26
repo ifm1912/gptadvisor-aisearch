@@ -39,9 +39,16 @@ export function SubscriptionAmount({
       maximumFractionDigits: 2,
     }).format(value);
 
+  const formatPrice = (value: number) =>
+    new Intl.NumberFormat("es-ES", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 4,
+    }).format(value);
+
   return (
     <div className="space-y-6">
-      {/* Amount Input */}
       <div className="border rounded-xl p-5">
         <Label className="text-sm font-semibold text-text-primary uppercase tracking-wide mb-4 block">
           Importe a suscribir
@@ -67,7 +74,6 @@ export function SubscriptionAmount({
         </p>
       </div>
 
-      {/* Commission & Info */}
       <div className="border rounded-xl p-5 space-y-3">
         <div className="flex justify-between text-sm">
           <span className="text-text-secondary">Comisión de suscripción (est.)</span>
@@ -78,14 +84,7 @@ export function SubscriptionAmount({
         <div className="flex justify-between text-sm">
           <span className="text-text-secondary">NAV actual</span>
           <span className="text-text-primary font-medium">
-            {instrument.nav != null
-              ? new Intl.NumberFormat("es-ES", {
-                  style: "currency",
-                  currency,
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 4,
-                }).format(instrument.nav)
-              : "N/A"}
+            {instrument.nav != null ? formatPrice(instrument.nav) : "N/A"}
           </span>
         </div>
         {instrument.maxEntryCharge != null && (
@@ -102,7 +101,6 @@ export function SubscriptionAmount({
         </div>
       </div>
 
-      {/* Periodic Subscription */}
       <div className="border rounded-xl p-5 space-y-4">
         <Label className="text-sm font-semibold text-text-primary uppercase tracking-wide block">
           Suscripción periódica

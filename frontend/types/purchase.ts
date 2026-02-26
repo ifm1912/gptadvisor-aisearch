@@ -1,11 +1,3 @@
-/**
- * Purchase/Subscription Types - DTOs for fund purchase flow
- */
-
-// =============================================================================
-// Enums and Literal Types
-// =============================================================================
-
 export type OperationType = "subscription" | "market_order" | "share_purchase";
 
 export type OrderType = "market" | "limit" | "stop";
@@ -16,10 +8,6 @@ export type PurchaseFrequency = "monthly" | "quarterly" | "semiannual" | "annual
 
 export type PurchaseFlowStep = "form" | "confirming" | "processing" | "success";
 
-// =============================================================================
-// Account Info (Mock)
-// =============================================================================
-
 export interface AccountInfo {
   accountName: string;
   accountNumber: string;
@@ -27,10 +15,6 @@ export interface AccountInfo {
   currency: string;
   holders: string[];
 }
-
-// =============================================================================
-// Form State
-// =============================================================================
 
 export interface PurchaseFormState {
   amount: string;
@@ -40,10 +24,6 @@ export interface PurchaseFormState {
   periodicSubscription: boolean;
   frequency: PurchaseFrequency;
 }
-
-// =============================================================================
-// Purchase Summary (for confirmation dialog)
-// =============================================================================
 
 export interface PurchaseSummary {
   productName: string;
@@ -61,10 +41,6 @@ export interface PurchaseSummary {
   accountNumber: string;
   holder: string;
 }
-
-// =============================================================================
-// Product Purchase Configuration
-// =============================================================================
 
 export interface ProductPurchaseConfig {
   operationType: OperationType;

@@ -91,13 +91,12 @@ class TranslationService:
             response = await model.ainvoke(prompt)
             translated = response.content.strip()
 
-            if translated:
-                self._cache[cache_key] = translated
-                logger.info(f"Translated description for {cache_key} ({len(text)} -> {len(translated)} chars)")
-                return translated
+            if not translated:
+                return text
 
-            # Empty response fallback
-            return text
+            self._cache[cache_key] = translated
+            logger.info(f"Translated description for {cache_key} ({len(text)} -> {len(translated)} chars)")
+            return translated
 
         except Exception as e:
             logger.warning(f"Translation failed for {cache_key}: {e}")

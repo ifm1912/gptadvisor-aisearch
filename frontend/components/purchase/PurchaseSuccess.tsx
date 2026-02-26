@@ -15,7 +15,6 @@ export function PurchaseSuccess({ fundId, operationRef, productName }: PurchaseS
 
   return (
     <div className="flex flex-col items-center justify-center py-16 px-6 text-center animate-in fade-in zoom-in-95 duration-500">
-      {/* Animated success icon */}
       <div className="relative mb-6">
         <div className="absolute inset-0 bg-green-100 rounded-full animate-ping opacity-25" />
         <CheckCircle2 className="h-20 w-20 text-green-500 relative" />

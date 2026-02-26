@@ -30,7 +30,6 @@ const textOutlineStyle: React.CSSProperties = {
 function CustomizedContent({ x = 0, y = 0, width = 0, height = 0, index = 0, name = "", value = 0, colors }: CustomContentProps) {
   const bgColor = colors[index % colors.length];
 
-  // Adaptive sizing based on cell dimensions
   const minDim = Math.min(width, height);
   const nameFontSize = minDim > 80 ? 12 : minDim > 50 ? 10 : 9;
   const valueFontSize = minDim > 80 ? 13 : 11;

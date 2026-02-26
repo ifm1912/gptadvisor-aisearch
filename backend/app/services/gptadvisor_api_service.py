@@ -1,5 +1,6 @@
 """GPTAdvisor Data API service - HTTP client for external data API."""
 
+import asyncio
 import logging
 from datetime import datetime, timedelta
 from typing import Any
@@ -23,6 +24,11 @@ class GPTAdvisorAPIService:
     - Exposure/holdings data
     - Documents
     """
+
+    _HEADERS = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    }
 
     def __init__(self):
         self.base_url = settings.gptadvisor_base_url.rstrip("/")
@@ -48,15 +54,7 @@ class GPTAdvisorAPIService:
             self.client = None
             logger.info("GPTAdvisor API service stopped")
 
-    def _get_headers(self) -> dict[str, str]:
-        """Get common headers for API requests."""
-        return {
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        }
-
     def _get_auth_params(self) -> dict[str, str]:
-        """Get authentication query parameters."""
         return {
             "token": self.token,
             "entity": self.entity,
@@ -100,7 +98,7 @@ class GPTAdvisorAPIService:
                 response = await self.client.request(
                     method=method,
                     url=url,
-                    headers=self._get_headers(),
+                    headers=self._HEADERS,
                     params=all_params,
                     json=json_data,
                 )
@@ -109,7 +107,7 @@ class GPTAdvisorAPIService:
                     response = await client.request(
                         method=method,
                         url=url,
-                        headers=self._get_headers(),
+                        headers=self._HEADERS,
                         params=all_params,
                         json=json_data,
                     )
@@ -272,8 +270,6 @@ class GPTAdvisorAPIService:
         Returns:
             Combined dict with all product data
         """
-        import asyncio
-
         logger.info(f"Fetching full product detail: {instrument_id}")
 
         # Start independent tasks immediately
@@ -283,13 +279,7 @@ class GPTAdvisorAPIService:
         exposure_task = asyncio.create_task(self.get_exposure(instrument_id))
         documents_task = asyncio.create_task(self.get_documents(instrument_id))
 
-        # We need instrument data to proceed with performance (need benchmark ID)
-        try:
-            instrument_data = await instrument_task
-        except Exception as e:
-            # If instrument fails, we can't proceed. 
-            # Let the error propagate. Other tasks will eventually complete or fail in background.
-            raise e
+        instrument_data = await instrument_task
 
         if not instrument_data:
             raise ExternalAPIError(
@@ -297,9 +287,8 @@ class GPTAdvisorAPIService:
                 details={"instrument_id": instrument_id},
             )
 
-        # Get benchmark ID if available - check benchmarks[] array first
         benchmarks = instrument_data.get("benchmarks", [])
-        if benchmarks and isinstance(benchmarks, list) and len(benchmarks) > 0:
+        if isinstance(benchmarks, list) and benchmarks:
             benchmark_id = benchmarks[0].get("id")
         else:
             benchmark_id = instrument_data.get("benchmark_id") or instrument_data.get("benchmarkId")
@@ -311,8 +300,6 @@ class GPTAdvisorAPIService:
         # Fetch performance now that we have IDs
         performance_task = asyncio.create_task(self.get_performance(performance_ids))
 
-        # Wait for remaining tasks
-        # Note: instrument_task is already done.
         risks_data, exposure_data, documents_data, performance_data = await asyncio.gather(
             risks_task,
             exposure_task,

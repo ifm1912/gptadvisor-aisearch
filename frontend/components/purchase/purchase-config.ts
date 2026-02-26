@@ -1,9 +1,5 @@
 import type { AccountInfo, ProductPurchaseConfig } from "@/types/purchase";
 
-/**
- * Purchase configuration per product type.
- * IF = Investment Fund (subscription), ETF = Exchange Traded Fund, EQ = Equity/Stock
- */
 const PURCHASE_CONFIGS: Record<string, ProductPurchaseConfig> = {
   IF: {
     operationType: "subscription",
@@ -41,16 +37,9 @@ const PURCHASE_CONFIGS: Record<string, ProductPurchaseConfig> = {
 };
 
 export function getPurchaseConfig(productType: string | null | undefined): ProductPurchaseConfig {
-  if (productType && productType in PURCHASE_CONFIGS) {
-    return PURCHASE_CONFIGS[productType];
-  }
-  // Default to fund subscription
-  return PURCHASE_CONFIGS.IF;
+  return (productType && PURCHASE_CONFIGS[productType]) || PURCHASE_CONFIGS.IF;
 }
 
-/**
- * Generate mock account data for demo purposes.
- */
 export function getMockAccount(userName: string): AccountInfo {
   return {
     accountName: "Cuenta Corriente",
@@ -61,19 +50,12 @@ export function getMockAccount(userName: string): AccountInfo {
   };
 }
 
-/**
- * Generate a mock operation reference number.
- */
 export function generateOperationRef(): string {
-  const now = new Date();
-  const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
+  const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   const random = Math.floor(Math.random() * 900000 + 100000);
   return `OP-${dateStr}-${random}`;
 }
 
-/**
- * Estimate commission based on product type and amount.
- */
 export function estimateCommission(
   productType: string | null | undefined,
   amount: number
@@ -81,24 +63,20 @@ export function estimateCommission(
   if (!amount || amount <= 0) return 0;
   switch (productType) {
     case "IF":
-      return amount * 0.005; // 0.5% subscription fee
+      return amount * 0.005;
     case "ETF":
-      return Math.max(amount * 0.001, 4.95); // 0.1% min 4.95€
+      return Math.max(amount * 0.001, 4.95);
     case "EQ":
-      return Math.max(amount * 0.0015, 5.95); // 0.15% min 5.95€
+      return Math.max(amount * 0.0015, 5.95);
     default:
       return amount * 0.005;
   }
 }
 
-/**
- * Get estimated execution date (T+1 for funds, T+2 for ETF/EQ).
- */
 export function getEstimatedDate(productType: string | null | undefined): string {
-  const now = new Date();
   const daysToAdd = productType === "IF" ? 1 : 2;
+  const result = new Date();
   let added = 0;
-  const result = new Date(now);
   while (added < daysToAdd) {
     result.setDate(result.getDate() + 1);
     const day = result.getDay();

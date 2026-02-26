@@ -49,7 +49,6 @@ export function OperationDetails({ instrument, account, config }: OperationDetai
 
   return (
     <div className="space-y-6">
-      {/* Product Info */}
       <div className="border rounded-xl p-4">
         <SectionTitle>Datos del producto</SectionTitle>
         <div className="divide-y divide-border-light">
@@ -75,7 +74,6 @@ export function OperationDetails({ instrument, account, config }: OperationDetai
         </div>
       </div>
 
-      {/* Account Info */}
       <div className="border rounded-xl p-4">
         <SectionTitle>Cuenta asociada</SectionTitle>
         <div className="divide-y divide-border-light">
@@ -92,7 +90,6 @@ export function OperationDetails({ instrument, account, config }: OperationDetai
         </div>
       </div>
 
-      {/* Holders */}
       <div className="border rounded-xl p-4">
         <SectionTitle>Titulares</SectionTitle>
         <div className="divide-y divide-border-light">

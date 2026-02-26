@@ -25,7 +25,6 @@ export function PurchaseForm({
 
   return (
     <div className="flex flex-col lg:flex-row gap-8">
-      {/* Left column: Operation Details */}
       <div className="w-full lg:w-[380px] lg:shrink-0">
         <OperationDetails
           instrument={instrument}
@@ -34,7 +33,6 @@ export function PurchaseForm({
         />
       </div>
 
-      {/* Right column: Amount section (varies by product type) */}
       <div className="flex-1 min-w-0">
         {isIF ? (
           <SubscriptionAmount

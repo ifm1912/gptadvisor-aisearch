@@ -1,7 +1,5 @@
 """Product detail schemas for fund/instrument data."""
 
-from typing import Any
-
 from pydantic import BaseModel, Field
 
 

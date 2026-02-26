@@ -104,11 +104,8 @@ export function PurchasePage({ fundId }: PurchasePageProps) {
     setFormState((prev) => ({ ...prev, ...updates }));
   }, []);
 
-  const handleBack = () => {
-    router.push(`/product/${fundId}`);
-  };
-
   const parsedAmount = parseFloat(formState.amount.replace(",", ".")) || 0;
+  const currency = instrument?.currency ?? "EUR";
 
   const buildSummary = (): PurchaseSummary | null => {
     if (!instrument || parsedAmount <= 0) return null;
@@ -118,7 +115,7 @@ export function PurchasePage({ fundId }: PurchasePageProps) {
       operationType: config.operationType,
       amount: parsedAmount,
       amountMode: formState.amountMode,
-      currency: instrument.currency ?? "EUR",
+      currency,
       orderType: config.supportsOrderType ? formState.orderType : undefined,
       limitPrice:
         config.supportsOrderType && formState.orderType !== "market"
@@ -140,7 +137,6 @@ export function PurchasePage({ fundId }: PurchasePageProps) {
 
   const handleConfirm = () => {
     setIsProcessing(true);
-    // Simulate processing delay
     setTimeout(() => {
       setIsProcessing(false);
       setOperationRef(generateOperationRef());
@@ -166,13 +162,17 @@ export function PurchasePage({ fundId }: PurchasePageProps) {
     );
   }
 
+  const formattedTotal =
+    formState.amountMode === "shares"
+      ? `${formState.amount} uds.`
+      : new Intl.NumberFormat("es-ES", { style: "currency", currency }).format(parsedAmount);
+
   return (
     <div className="bg-white animate-in fade-in duration-200 min-h-full flex flex-col">
       <div className="flex-1">
         <div className="max-w-5xl mx-auto px-6 py-6 space-y-6">
-          {/* Back Button */}
           <button
-            onClick={handleBack}
+            onClick={() => router.push(`/product/${fundId}`)}
             className={cn(
               "inline-flex items-center gap-1.5 text-sm text-text-muted",
               "hover:text-text-secondary transition-colors"
@@ -183,7 +183,6 @@ export function PurchasePage({ fundId }: PurchasePageProps) {
             Volver al producto
           </button>
 
-          {/* Title with accent bar */}
           <div className="flex items-center gap-3">
             <div className="w-1 h-8 bg-primary rounded-full" />
             <h1 className="text-2xl font-bold text-text-primary">
@@ -191,7 +190,6 @@ export function PurchasePage({ fundId }: PurchasePageProps) {
             </h1>
           </div>
 
-          {/* Form */}
           <PurchaseForm
             instrument={instrument}
             account={account}
@@ -202,7 +200,6 @@ export function PurchasePage({ fundId }: PurchasePageProps) {
         </div>
       </div>
 
-      {/* Sticky bottom bar */}
       <div className="sticky bottom-0 bg-white border-t border-border-light px-6 py-4">
         <div className="max-w-5xl mx-auto flex items-center justify-between">
           <div className="text-sm text-text-secondary">
@@ -210,12 +207,7 @@ export function PurchasePage({ fundId }: PurchasePageProps) {
               <>
                 Total:{" "}
                 <span className="font-bold text-text-primary text-base">
-                  {formState.amountMode === "shares"
-                    ? `${formState.amount} uds.`
-                    : new Intl.NumberFormat("es-ES", {
-                        style: "currency",
-                        currency: instrument.currency ?? "EUR",
-                      }).format(parsedAmount)}
+                  {formattedTotal}
                 </span>
               </>
             )}
@@ -231,7 +223,6 @@ export function PurchasePage({ fundId }: PurchasePageProps) {
         </div>
       </div>
 
-      {/* Confirmation Dialog */}
       <PurchaseConfirmDialog
         open={step === "confirming"}
         onOpenChange={(open) => {
