@@ -15,10 +15,15 @@ RUN pip install --no-cache-dir .
 COPY app/ ./app/
 COPY static/ ./static/
 
-# Ensure data directory exists for SQLite auth DB
-RUN mkdir -p /app/data
+# Create non-root user and ensure writable directories
+RUN groupadd --system --gid 1001 appgroup && \
+    useradd --system --uid 1001 --gid appgroup appuser && \
+    mkdir -p /app/data && \
+    chown -R appuser:appgroup /app/data /app/static
 
 EXPOSE 8000
+
+USER appuser
 
 HEALTHCHECK --interval=30s --timeout=10s --retries=3 --start-period=15s \
     CMD curl -f http://localhost:8000/health || exit 1

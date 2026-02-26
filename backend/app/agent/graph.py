@@ -16,6 +16,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.input_sanitizer import sanitize_user_query
 from app.query_builder import compile_query
 from app.schemas.query import QuerySpec
 from app.schemas.search import SearchContext
@@ -249,6 +250,8 @@ def _build_user_content(query: str, context: SearchContext | None = None) -> str
     Returns:
         Formatted user content string for the agent.
     """
+    sanitized = sanitize_user_query(query)
+
     if context and context.conversation_history:
         conversation_text = _build_conversation_context(context)
         last_turn = context.conversation_history[-1]
@@ -263,7 +266,7 @@ def _build_user_content(query: str, context: SearchContext | None = None) -> str
 
 {conversation_text}
 --- Current request ---
-User: {query}
+User: {sanitized}
 
 {current_state_text}
 
@@ -273,7 +276,7 @@ IMPORTANT: This is a REFINEMENT of the conversation above.
 - Use AND logic to combine filters"""
         logger.info(f"Processing refinement request with {len(context.conversation_history)} turns")
     else:
-        user_content = query
+        user_content = sanitized
 
     return user_content
 
@@ -434,7 +437,7 @@ async def stream_search_agent(
 
     except Exception as e:
         logger.error(f"Stream search agent error: {e}")
-        yield {"event": "error", "data": f"Error procesando la consulta: {str(e)}"}
+        yield {"event": "error", "data": "Error procesando la consulta. Inténtalo de nuevo."}
 
 
 async def _finalize_response(
