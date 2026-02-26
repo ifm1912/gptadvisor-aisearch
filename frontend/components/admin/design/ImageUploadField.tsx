@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useCallback } from "react";
-import { Upload, AlertCircle } from "lucide-react";
+import { Upload, AlertCircle, X } from "lucide-react";
 
 interface ImageUploadFieldProps {
   label: string;
@@ -9,6 +9,7 @@ interface ImageUploadFieldProps {
   accept?: string;
   isUploading?: boolean;
   onUpload: (file: File) => void;
+  onRemove?: () => void;
   /** Hint text shown below the dropzone (e.g. "Recomendado: 200×40px") */
   hint?: string;
   /** Max file size in KB */
@@ -21,6 +22,7 @@ export function ImageUploadField({
   accept = "image/png,image/svg+xml,image/jpeg,image/webp",
   isUploading,
   onUpload,
+  onRemove,
   hint,
   maxSizeKB,
 }: ImageUploadFieldProps) {
@@ -62,7 +64,7 @@ export function ImageUploadField({
 
   const resolvedSrc = currentSrc
     ? currentSrc.startsWith("/static/")
-      ? `${process.env.NEXT_PUBLIC_API_URL?.replace("/api/v1", "") || "http://localhost:8001"}${currentSrc}`
+      ? `${process.env.NEXT_PUBLIC_API_URL?.replace("/api/v1", "") ?? ""}${currentSrc}`
       : currentSrc
     : null;
 
@@ -71,13 +73,23 @@ export function ImageUploadField({
       <label className="text-sm font-medium text-gray-700">{label}</label>
 
       {resolvedSrc && (
-        <div className="mb-2 flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 p-2">
+        <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-gray-200 bg-gray-50 p-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={resolvedSrc}
             alt={label}
             className="h-10 max-w-[160px] object-contain"
           />
+          {onRemove && (
+            <button
+              type="button"
+              onClick={onRemove}
+              className="rounded-md p-1 text-gray-400 transition-colors hover:bg-gray-200 hover:text-red-500"
+              title="Eliminar imagen"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
       )}
 

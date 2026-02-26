@@ -28,7 +28,7 @@ export function BrandPreviewCard({ primaryColor, secondaryColor, logoSrc }: Bran
 
   const resolvedLogo = logoSrc
     ? logoSrc.startsWith("/static/")
-      ? `${process.env.NEXT_PUBLIC_API_URL?.replace("/api/v1", "") || "http://localhost:8001"}${logoSrc}`
+      ? `${process.env.NEXT_PUBLIC_API_URL?.replace("/api/v1", "") ?? ""}${logoSrc}`
       : logoSrc
     : null;
 

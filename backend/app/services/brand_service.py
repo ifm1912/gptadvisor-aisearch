@@ -157,8 +157,12 @@ class BrandService:
         if not profile:
             return None
 
-        for key in ("name", "primaryColor", "secondaryColor", "logo", "favicon"):
+        for key in ("name", "primaryColor", "secondaryColor"):
             if key in data and data[key] is not None:
+                profile[key] = data[key]
+        # logo and favicon can be explicitly set to None (to remove them)
+        for key in ("logo", "favicon"):
+            if key in data:
                 profile[key] = data[key]
 
         profile["updatedAt"] = _now_iso()

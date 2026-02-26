@@ -124,6 +124,8 @@ async function handleResponse<T>(response: Response): Promise<T> {
       errorData.error?.message || errorData.detail || `HTTP error ${response.status}`
     );
   }
+  // 204 No Content — nothing to parse
+  if (response.status === 204) return undefined as T;
   return response.json();
 }
 

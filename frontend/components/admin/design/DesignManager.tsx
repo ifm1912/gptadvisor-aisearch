@@ -221,8 +221,9 @@ export function DesignManager() {
                 currentSrc={logo?.src}
                 isUploading={uploadLogo.isPending}
                 onUpload={handleUploadLogo}
-                hint="Máx. 800×200px, 2 MB. Recomendado: PNG transparente, ~200×40px"
-                maxSizeKB={2048}
+                onRemove={() => setLogo(null)}
+                hint="Máx. 5 MB. Ratio horizontal (1.5:1 a 10:1). Se redimensiona automáticamente a ≤800×200px"
+                maxSizeKB={5120}
               />
               <ImageUploadField
                 label="Favicon"
@@ -230,8 +231,9 @@ export function DesignManager() {
                 accept="image/png,image/svg+xml,image/x-icon,image/webp"
                 isUploading={uploadFavicon.isPending}
                 onUpload={handleUploadFavicon}
-                hint="Máx. 256×256px, 512 KB. Recomendado: PNG cuadrado, 64×64px"
-                maxSizeKB={512}
+                onRemove={() => setFavicon(null)}
+                hint="Máx. 2 MB, aprox. cuadrado. Se redimensiona automáticamente a ≤256×256px"
+                maxSizeKB={2048}
               />
             </div>
           </div>

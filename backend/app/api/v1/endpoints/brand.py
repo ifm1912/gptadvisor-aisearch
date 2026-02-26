@@ -22,11 +22,14 @@ from app.services.brand_service import brand_service
 logger = logging.getLogger(__name__)
 
 # Upload limits
-LOGO_MAX_SIZE_BYTES = 2 * 1024 * 1024  # 2 MB
-LOGO_MAX_WIDTH = 800
-LOGO_MAX_HEIGHT = 200
-FAVICON_MAX_SIZE_BYTES = 512 * 1024  # 512 KB
-FAVICON_MAX_SIZE = 256  # max 256x256
+LOGO_MAX_SIZE_BYTES = 5 * 1024 * 1024  # 5 MB (pre-resize)
+LOGO_TARGET_MAX_WIDTH = 800
+LOGO_TARGET_MAX_HEIGHT = 200
+LOGO_MIN_ASPECT_RATIO = 1.5   # minimum width/height (e.g. 3:2)
+LOGO_MAX_ASPECT_RATIO = 10.0  # maximum width/height (e.g. 10:1)
+FAVICON_MAX_SIZE_BYTES = 2 * 1024 * 1024  # 2 MB (pre-resize)
+FAVICON_TARGET_SIZE = 256  # resize target max 256x256
+FAVICON_MAX_ASPECT_RATIO = 2.0  # must be roughly square
 
 router = APIRouter()
 
@@ -38,37 +41,80 @@ def _get_file_ext(filename: str | None) -> str:
     return "png"
 
 
-def _validate_logo(content: bytes) -> tuple[Image.Image, int, int]:
-    """Validate and return (img, width, height). Raises HTTPException on error."""
+def _validate_and_resize_logo(content: bytes) -> tuple[bytes, int, int]:
+    """Validate aspect ratio, resize if needed, return (bytes, width, height)."""
     if len(content) > LOGO_MAX_SIZE_BYTES:
         raise HTTPException(
             status_code=400,
             detail=f"El logo no puede superar {LOGO_MAX_SIZE_BYTES // (1024 * 1024)} MB",
         )
     img = Image.open(BytesIO(content))
+    original_format = img.format or "PNG"
     width, height = img.size
-    if width > LOGO_MAX_WIDTH or height > LOGO_MAX_HEIGHT:
+
+    if height == 0:
+        raise HTTPException(status_code=400, detail="Imagen inválida")
+
+    aspect = width / height
+    if aspect < LOGO_MIN_ASPECT_RATIO or aspect > LOGO_MAX_ASPECT_RATIO:
         raise HTTPException(
             status_code=400,
-            detail=f"Dimensiones máximas del logo: {LOGO_MAX_WIDTH}×{LOGO_MAX_HEIGHT}px (recibido: {width}×{height}px)",
+            detail=(
+                f"El ratio del logo debe estar entre {LOGO_MIN_ASPECT_RATIO}:1 y "
+                f"{LOGO_MAX_ASPECT_RATIO}:1 (recibido: {aspect:.1f}:1, {width}×{height}px). "
+                f"Use una imagen horizontal."
+            ),
         )
-    return img, width, height
+
+    # Resize if exceeds target dimensions, preserving aspect ratio
+    if width > LOGO_TARGET_MAX_WIDTH or height > LOGO_TARGET_MAX_HEIGHT:
+        scale = min(LOGO_TARGET_MAX_WIDTH / width, LOGO_TARGET_MAX_HEIGHT / height)
+        new_w = int(width * scale)
+        new_h = int(height * scale)
+        img = img.resize((new_w, new_h), Image.LANCZOS)
+        width, height = new_w, new_h
+        logger.info("Logo resized to %dx%d (scale %.2f)", width, height, scale)
+
+    buf = BytesIO()
+    img.save(buf, format=original_format)
+    return buf.getvalue(), width, height
 
 
-def _validate_favicon(content: bytes) -> None:
-    """Validate favicon. Raises HTTPException on error."""
+def _validate_and_resize_favicon(content: bytes) -> bytes:
+    """Validate aspect ratio, resize if needed, return bytes."""
     if len(content) > FAVICON_MAX_SIZE_BYTES:
         raise HTTPException(
             status_code=400,
-            detail=f"El favicon no puede superar {FAVICON_MAX_SIZE_BYTES // 1024} KB",
+            detail=f"El favicon no puede superar {FAVICON_MAX_SIZE_BYTES // (1024 * 1024)} MB",
         )
     img = Image.open(BytesIO(content))
+    original_format = img.format or "PNG"
     w, h = img.size
-    if w > FAVICON_MAX_SIZE or h > FAVICON_MAX_SIZE:
+
+    if h == 0:
+        raise HTTPException(status_code=400, detail="Imagen inválida")
+
+    aspect = max(w, h) / min(w, h)
+    if aspect > FAVICON_MAX_ASPECT_RATIO:
         raise HTTPException(
             status_code=400,
-            detail=f"Dimensiones máximas del favicon: {FAVICON_MAX_SIZE}×{FAVICON_MAX_SIZE}px (recibido: {w}×{h}px)",
+            detail=(
+                f"El favicon debe ser aproximadamente cuadrado (ratio máximo "
+                f"{FAVICON_MAX_ASPECT_RATIO}:1, recibido: {aspect:.1f}:1, {w}×{h}px)"
+            ),
         )
+
+    # Resize if exceeds target, preserving aspect ratio
+    if w > FAVICON_TARGET_SIZE or h > FAVICON_TARGET_SIZE:
+        scale = min(FAVICON_TARGET_SIZE / w, FAVICON_TARGET_SIZE / h)
+        new_w = int(w * scale)
+        new_h = int(h * scale)
+        img = img.resize((new_w, new_h), Image.LANCZOS)
+        logger.info("Favicon resized to %dx%d (scale %.2f)", new_w, new_h, scale)
+
+    buf = BytesIO()
+    img.save(buf, format=original_format)
+    return buf.getvalue()
 
 
 # ==========================================================================
@@ -123,9 +169,9 @@ async def upload_logo(
     admin: AdminUser,
     file: UploadFile = File(...),
 ) -> LogoUploadResponse:
-    """Upload a logo image (saved to active profile)."""
+    """Upload a logo image (saved to active profile). Auto-resizes if too large."""
     content = await file.read()
-    _, width, height = _validate_logo(content)
+    content, width, height = _validate_and_resize_logo(content)
     src = brand_service.save_upload(content, f"logo.{_get_file_ext(file.filename)}")
     return LogoUploadResponse(src=src, width=width, height=height)
 
@@ -139,9 +185,9 @@ async def upload_favicon(
     admin: AdminUser,
     file: UploadFile = File(...),
 ) -> UploadResponse:
-    """Upload a favicon image (saved to active profile)."""
+    """Upload a favicon image (saved to active profile). Auto-resizes if too large."""
     content = await file.read()
-    _validate_favicon(content)
+    content = _validate_and_resize_favicon(content)
     src = brand_service.save_upload(content, f"favicon.{_get_file_ext(file.filename)}")
     return UploadResponse(src=src)
 
@@ -235,9 +281,10 @@ async def update_profile(
         data["primaryColor"] = body.primary_color
     if body.secondary_color is not None:
         data["secondaryColor"] = body.secondary_color
-    if body.logo is not None:
-        data["logo"] = body.logo.model_dump()
-    if body.favicon is not None:
+    # logo/favicon: distinguish "not sent" from "sent as null" (to clear)
+    if "logo" in body.model_fields_set:
+        data["logo"] = body.logo.model_dump() if body.logo else None
+    if "favicon" in body.model_fields_set:
         data["favicon"] = body.favicon
 
     profile = brand_service.update_profile(profile_id, data)
@@ -285,7 +332,7 @@ async def upload_profile_logo(
     if not brand_service.get_profile(profile_id):
         raise HTTPException(status_code=404, detail="Profile not found")
     content = await file.read()
-    _, width, height = _validate_logo(content)
+    content, width, height = _validate_and_resize_logo(content)
     src = brand_service.save_upload(content, f"logo.{_get_file_ext(file.filename)}", profile_id=profile_id)
     return LogoUploadResponse(src=src, width=width, height=height)
 
@@ -303,7 +350,7 @@ async def upload_profile_favicon(
     if not brand_service.get_profile(profile_id):
         raise HTTPException(status_code=404, detail="Profile not found")
     content = await file.read()
-    _validate_favicon(content)
+    content = _validate_and_resize_favicon(content)
     src = brand_service.save_upload(content, f"favicon.{_get_file_ext(file.filename)}", profile_id=profile_id)
     return UploadResponse(src=src)
 
