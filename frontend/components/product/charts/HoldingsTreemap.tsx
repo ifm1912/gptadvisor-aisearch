@@ -19,9 +19,25 @@ interface CustomContentProps {
   colors: string[];
 }
 
+/** SVG text style: white fill with dark outline via paint-order for maximum readability on any background */
+const textOutlineStyle: React.CSSProperties = {
+  paintOrder: "stroke",
+  stroke: "rgba(0,0,0,0.55)",
+  strokeWidth: 3,
+  strokeLinejoin: "round",
+};
+
 function CustomizedContent({ x = 0, y = 0, width = 0, height = 0, index = 0, name = "", value = 0, colors }: CustomContentProps) {
-  const showLabel = width > 60 && height > 40;
-  const showValue = width > 40 && height > 25;
+  const bgColor = colors[index % colors.length];
+
+  // Adaptive sizing based on cell dimensions
+  const minDim = Math.min(width, height);
+  const nameFontSize = minDim > 80 ? 12 : minDim > 50 ? 10 : 9;
+  const valueFontSize = minDim > 80 ? 13 : 11;
+  const maxChars = Math.max(3, Math.floor(width / (nameFontSize * 0.6)));
+
+  const showLabel = width > 45 && height > 30;
+  const showValue = width > 35 && height > 22;
 
   return (
     <g>
@@ -31,7 +47,7 @@ function CustomizedContent({ x = 0, y = 0, width = 0, height = 0, index = 0, nam
         width={width}
         height={height}
         style={{
-          fill: colors[index % colors.length],
+          fill: bgColor,
           stroke: "#fff",
           strokeWidth: 2,
           strokeOpacity: 1,
@@ -44,12 +60,13 @@ function CustomizedContent({ x = 0, y = 0, width = 0, height = 0, index = 0, nam
           x={x + width / 2}
           y={y + height / 2 - (showValue ? 8 : 0)}
           textAnchor="middle"
+          dominantBaseline="central"
           fill="#fff"
-          fontSize={11}
-          fontWeight={500}
-          style={{ textShadow: "0 1px 2px rgba(0,0,0,0.5)" }}
+          fontSize={nameFontSize}
+          fontWeight={600}
+          style={textOutlineStyle}
         >
-          {name.length > 15 ? `${name.substring(0, 15)}...` : name}
+          {name.length > maxChars ? `${name.substring(0, maxChars)}…` : name}
         </text>
       )}
       {showValue && showLabel && (
@@ -57,10 +74,11 @@ function CustomizedContent({ x = 0, y = 0, width = 0, height = 0, index = 0, nam
           x={x + width / 2}
           y={y + height / 2 + 10}
           textAnchor="middle"
+          dominantBaseline="central"
           fill="#fff"
-          fontSize={12}
-          fontWeight={600}
-          style={{ textShadow: "0 1px 2px rgba(0,0,0,0.5)" }}
+          fontSize={valueFontSize}
+          fontWeight={700}
+          style={textOutlineStyle}
         >
           {value.toFixed(1)}%
         </text>
@@ -74,7 +92,7 @@ interface CustomTooltipProps {
   payload?: Array<{
     payload: {
       name: string;
-      value: number;
+      size: number;
     };
   }>;
 }
@@ -88,7 +106,7 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
     <div className="bg-white rounded-lg shadow-lg border border-border-light p-3">
       <div className="text-sm font-medium text-text-primary mb-1">{data.name}</div>
       <div className="text-sm text-text-secondary">
-        Peso: <span className="font-semibold text-text-primary">{data.value.toFixed(2)}%</span>
+        Peso: <span className="font-semibold text-text-primary">{data.size.toFixed(2)}%</span>
       </div>
     </div>
   );
@@ -106,11 +124,10 @@ export function HoldingsTreemap({ items }: HoldingsTreemapProps) {
     );
   }
 
-  // Transform data for treemap
+  // Transform data: weight (0-1) → size (0-100) as percentage
   const data = items.map((item) => ({
     name: item.name,
-    value: item.weight,
-    size: item.weight * 100, // Use percentage as size for better visualization
+    size: item.weight * 100,
   }));
 
   return (

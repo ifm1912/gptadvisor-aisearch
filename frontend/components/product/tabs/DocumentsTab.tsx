@@ -26,7 +26,12 @@ function getDocumentTypeLabel(type: string | null | undefined): string {
   if (!type) return "Documento";
 
   const typeLabels: Record<string, string> = {
+    kid: "KID",
     kiid: "KID",
+    mr: "Informe mensual",
+    mc: "Informe comercial",
+    bro: "Folleto",
+    sp: "Informe semestral",
     factsheet: "Ficha mensual",
     prospectus: "Folleto",
     annual_report: "Informe anual",
@@ -114,97 +119,31 @@ export function DocumentsTab({ documents }: DocumentsTabProps) {
     return acc;
   }, {} as Record<string, DocumentInfo[]>);
 
+  // Display order: KID first, then the rest alphabetically by label
+  const typeOrder = ["kid", "kiid", "mr", "mc", "bro", "sp"];
+  const sortedTypes = Object.keys(groupedDocs).sort((a, b) => {
+    const idxA = typeOrder.indexOf(a);
+    const idxB = typeOrder.indexOf(b);
+    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+    if (idxA !== -1) return -1;
+    if (idxB !== -1) return 1;
+    return getDocumentTypeLabel(a).localeCompare(getDocumentTypeLabel(b));
+  });
+
   return (
     <div className="space-y-6">
-      {/* KID/KIID (most important) */}
-      {groupedDocs["kiid"] && groupedDocs["kiid"].length > 0 && (
-        <div>
+      {sortedTypes.map((type) => (
+        <div key={type}>
           <h3 className="text-sm font-medium text-text-primary mb-3">
-            Documento de Datos Fundamentales (KID)
+            {getDocumentTypeLabel(type)}
           </h3>
           <div className="space-y-2">
-            {groupedDocs["kiid"].map((doc) => (
+            {groupedDocs[type].map((doc) => (
               <DocumentCard key={doc.id} document={doc} />
             ))}
           </div>
         </div>
-      )}
-
-      {/* Factsheet */}
-      {groupedDocs["factsheet"] && groupedDocs["factsheet"].length > 0 && (
-        <div>
-          <h3 className="text-sm font-medium text-text-primary mb-3">
-            Ficha del fondo
-          </h3>
-          <div className="space-y-2">
-            {groupedDocs["factsheet"].map((doc) => (
-              <DocumentCard key={doc.id} document={doc} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Prospectus */}
-      {groupedDocs["prospectus"] && groupedDocs["prospectus"].length > 0 && (
-        <div>
-          <h3 className="text-sm font-medium text-text-primary mb-3">
-            Folleto informativo
-          </h3>
-          <div className="space-y-2">
-            {groupedDocs["prospectus"].map((doc) => (
-              <DocumentCard key={doc.id} document={doc} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Reports */}
-      {(groupedDocs["annual_report"] ||
-        groupedDocs["semi_annual_report"] ||
-        groupedDocs["quarterly_report"]) && (
-        <div>
-          <h3 className="text-sm font-medium text-text-primary mb-3">
-            Informes periódicos
-          </h3>
-          <div className="space-y-2">
-            {groupedDocs["annual_report"]?.map((doc) => (
-              <DocumentCard key={doc.id} document={doc} />
-            ))}
-            {groupedDocs["semi_annual_report"]?.map((doc) => (
-              <DocumentCard key={doc.id} document={doc} />
-            ))}
-            {groupedDocs["quarterly_report"]?.map((doc) => (
-              <DocumentCard key={doc.id} document={doc} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Other documents */}
-      {Object.entries(groupedDocs)
-        .filter(
-          ([type]) =>
-            ![
-              "kiid",
-              "factsheet",
-              "prospectus",
-              "annual_report",
-              "semi_annual_report",
-              "quarterly_report",
-            ].includes(type)
-        )
-        .map(([type, docs]) => (
-          <div key={type}>
-            <h3 className="text-sm font-medium text-text-primary mb-3">
-              {getDocumentTypeLabel(type)}
-            </h3>
-            <div className="space-y-2">
-              {docs.map((doc) => (
-                <DocumentCard key={doc.id} document={doc} />
-              ))}
-            </div>
-          </div>
-        ))}
+      ))}
     </div>
   );
 }

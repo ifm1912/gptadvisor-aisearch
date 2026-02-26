@@ -52,7 +52,7 @@ export function HomeState({ className }: HomeStateProps) {
       {/* Recently Viewed Section */}
       {(isLoaded && recentFundIds.length > 0) && (
         <FundCardsRow
-          title="Instrumentos vistos recientemente"
+          title="Vistos recientemente"
           funds={recentData?.funds || []}
           isLoading={isLoadingRecent}
           onFundClick={handleFundClick}
@@ -61,7 +61,7 @@ export function HomeState({ className }: HomeStateProps) {
 
       {/* Featured Funds Section */}
       <FundCardsRow
-        title="Instrumentos destacados"
+        title="Inversores como tú buscan"
         funds={featuredData?.funds || []}
         isLoading={isLoadingFeatured}
         onFundClick={handleFundClick}

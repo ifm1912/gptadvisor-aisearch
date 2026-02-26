@@ -164,6 +164,7 @@ User mentions...
 │
 ├─► A NUMERIC METRIC (TER < 1%, return > 10%, sharpe > 1...)
 │   └─► Use COLUMN filter: column="<metric_column>", operator="gt/lt/gte/lte"
+│       NOTE: "ratio" or "buen ratio" without qualifier = sharpe_ratio (most common retail metric). Default: 3y.
 │
 └─► SOMETHING ELSE
     └─► Check the schema below to find the appropriate column or exposure type

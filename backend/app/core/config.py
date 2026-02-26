@@ -126,6 +126,12 @@ class Settings(BaseSettings):
         description="Name of the exposures table",
     )
 
+    # FundInfo document URLs
+    fund_info_base_url: str = Field(
+        default="https://api.fundinfo.com",
+        description="Base URL for FundInfo document downloads (direct, no auth)",
+    )
+
     # GPTAdvisor Data API
     gptadvisor_base_url: str = Field(
         default="https://dataapi-pre.gptadvisor.com",

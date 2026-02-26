@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useProductDetail } from "@/lib/hooks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, X } from "lucide-react";
@@ -110,6 +111,7 @@ export function ProductDetailModal({
   fundId,
   onClose,
 }: ProductDetailModalProps) {
+  const router = useRouter();
   const { data, isLoading, error } = useProductDetail(fundId);
 
   const isOpen = !!fundId;
@@ -190,7 +192,13 @@ export function ProductDetailModal({
                   <div className="max-w-6xl mx-auto px-6 py-6 flex gap-8">
                     {/* Main column */}
                     <div className="flex-1 min-w-0 space-y-8">
-                      <ProductHeader instrument={data.instrument} />
+                      <ProductHeader
+                        instrument={data.instrument}
+                        onBuyClick={() => {
+                          onClose();
+                          router.push(`/product/${fundId}/purchase`);
+                        }}
+                      />
                       <ProductTabs data={data} />
                     </div>
 

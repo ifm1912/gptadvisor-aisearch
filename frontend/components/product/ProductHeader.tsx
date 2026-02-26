@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 
 interface ProductHeaderProps {
   instrument: InstrumentInfo;
+  onBuyClick?: () => void;
 }
 
 // =============================================================================
@@ -136,17 +137,21 @@ function MetricGrid({ instrument }: { instrument: InstrumentInfo }) {
       value: formatValue(instrument.rate5Ya, "percent"),
       isReturn: true,
     },
-    {
-      label: "TER",
-      value: formatValue(instrument.totalExpenseRatio, "percent"),
-    },
+    instrument.totalExpenseRatio != null
+      ? {
+          label: "TER",
+          value: formatValue(instrument.totalExpenseRatio * 100, "percent"),
+        }
+      : null,
     { label: "Divisa", value: instrument.currency || "N/A" },
-    { label: "Riesgo SRI", value: `${instrument.sriRisk || 'N/A'}/7` },
+    instrument.sriRisk != null
+      ? { label: "Riesgo SRI", value: `${instrument.sriRisk}/7` }
+      : null,
     {
       label: "Patrimonio",
       value: `${formatMillion(instrument.fundSize)} ${instrument.currency || ''}`,
     },
-  ];
+  ].filter((m): m is NonNullable<typeof m> => m !== null);
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-3 border-t border-b py-4">
@@ -162,7 +167,7 @@ function MetricGrid({ instrument }: { instrument: InstrumentInfo }) {
 // ProductHeader Component
 // =============================================================================
 
-export function ProductHeader({ instrument }: ProductHeaderProps) {
+export function ProductHeader({ instrument, onBuyClick }: ProductHeaderProps) {
   const metaItems = [
     instrument.isin,
     instrument.assetType,
@@ -192,7 +197,14 @@ export function ProductHeader({ instrument }: ProductHeaderProps) {
            <Button variant="outline" size="icon" aria-label="Favorito">
             <Star className="h-4 w-4" />
           </Button>
-          <Button size="default" className="bg-primary hover:bg-primary/90">
+          <Button
+            size="default"
+            className="bg-primary hover:bg-primary/90"
+            onClick={(e) => {
+              e.stopPropagation();
+              onBuyClick?.();
+            }}
+          >
             <ShoppingCart className="h-4 w-4 mr-2" />
             Comprar
           </Button>

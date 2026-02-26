@@ -123,7 +123,10 @@ export function ProductDetailPage({ fundId }: ProductDetailPageProps) {
                 Volver a búsqueda
               </button>
 
-              <ProductHeader instrument={data.instrument} />
+              <ProductHeader
+                instrument={data.instrument}
+                onBuyClick={() => router.push(`/product/${fundId}/purchase`)}
+              />
               <ProductTabs data={data} />
             </div>
 

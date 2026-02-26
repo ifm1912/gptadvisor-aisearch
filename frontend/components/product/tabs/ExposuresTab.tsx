@@ -148,7 +148,7 @@ function PositionsList({
                 </span>
               </div>
               <span className="text-sm font-medium text-text-primary">
-                {item.weight.toFixed(2)}%
+                {(item.weight * 100).toFixed(2)}%
               </span>
             </div>
           ))}

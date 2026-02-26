@@ -66,7 +66,7 @@ class GPTAdvisorAPIService:
         self,
         method: str,
         endpoint: str,
-        params: dict[str, Any] | None = None,
+        params: dict[str, Any] | list[tuple[str, str]] | None = None,
         json_data: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """
@@ -75,7 +75,8 @@ class GPTAdvisorAPIService:
         Args:
             method: HTTP method (GET, POST, etc.)
             endpoint: API endpoint path
-            params: Query parameters (auth params are added automatically)
+            params: Query parameters (auth params are added automatically).
+                Can be a dict or list of tuples (for repeated keys like documentType[]).
             json_data: JSON body for POST requests
 
         Returns:
@@ -87,7 +88,11 @@ class GPTAdvisorAPIService:
         url = f"{self.base_url}{endpoint}"
 
         # Merge auth params with any additional params
-        all_params = {**self._get_auth_params(), **(params or {})}
+        auth_params = self._get_auth_params()
+        if isinstance(params, list):
+            all_params = list(auth_params.items()) + params
+        else:
+            all_params = {**auth_params, **(params or {})}
 
         try:
             # Use shared client if available, otherwise create one (fallback)
@@ -188,6 +193,7 @@ class GPTAdvisorAPIService:
         self,
         instrument_id: str,
         document_types: list[str] | None = None,
+        language: str = "ES",
     ) -> dict[str, Any]:
         """
         Get documents for an instrument.
@@ -195,18 +201,24 @@ class GPTAdvisorAPIService:
         Args:
             instrument_id: UUID of the instrument
             document_types: Optional list of document types to filter
+                (KID, MC, BRO, SP, MR)
+            language: Language for document names (default: "ES")
 
         Returns:
-            Documents list
+            Documents response dict with 'data' array
         """
         endpoint = f"/documents/{instrument_id}/fund-info"
-        params: dict[str, Any] = {}
 
-        if document_types:
-            params["types"] = ",".join(document_types)
+        if document_types is None:
+            document_types = ["KID", "MC", "BRO", "SP", "MR"]
+
+        # Use list of tuples for repeated documentType[] params (robust serialization)
+        params: list[tuple[str, str]] = [("language", language)]
+        for dt in document_types:
+            params.append(("documentType[]", dt))
 
         logger.debug(f"Fetching documents: {instrument_id}")
-        return await self._make_request("GET", endpoint, params=params if params else None)
+        return await self._make_request("GET", endpoint, params=params)
 
     async def get_performance(
         self,

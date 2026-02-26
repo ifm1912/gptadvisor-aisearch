@@ -44,6 +44,7 @@ export interface InstrumentInfo {
   sfdrClassification: string | null;
   fundSize: number | null;
   fundSizeDate: string | null;
+  productType: string | null;
 }
 
 // =============================================================================

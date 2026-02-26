@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.api.dependencies import CurrentUser
 
+from app.core.config import settings
 from app.core.exceptions import ExternalAPIError
 from app.schemas.product import (
     AccumulatedMetrics,
@@ -23,6 +24,7 @@ from app.schemas.product import (
     YearlyReturn,
 )
 from app.services.gptadvisor_api_service import gptadvisor_api_service
+from app.services.translation_service import translation_service
 
 logger = logging.getLogger(__name__)
 
@@ -134,6 +136,7 @@ def transform_instrument(data: dict[str, Any]) -> InstrumentInfo:
         sfdr_classification=data.get("sfdrClassification") or data.get("sfdr_classification"),
         fund_size=data.get("fundSize") or data.get("fund_size"),
         fund_size_date=data.get("fundSizeDate") or data.get("fund_size_date"),
+        product_type=data.get("productType") or data.get("product_type"),
     )
 
 
@@ -367,8 +370,75 @@ def transform_exposure(data: dict[str, Any]) -> ExposureData:
     )
 
 
+def _build_document_download_url(relative_url: str) -> str:
+    """Build a full download URL using the FundInfo direct URL."""
+    base = settings.fund_info_base_url.rstrip("/")
+    path = relative_url if relative_url.startswith("/") else f"/{relative_url}"
+    return f"{base}{path}"
+
+
+# Mapping from API doc type IDs to human-readable Spanish names
+_DOC_TYPE_NAMES: dict[str, str] = {
+    "KID": "Documento de Datos Fundamentales (KID)",
+    "MR": "Informe mensual",
+    "MC": "Informe comercial",
+    "BRO": "Folleto",
+    "SP": "Informe semestral",
+}
+
+
 def transform_documents(data: dict[str, Any]) -> list[DocumentInfo]:
-    """Transform raw documents API response to schema."""
+    """
+    Transform raw documents API response to schema.
+
+    The API returns:
+    {
+      "status": 1, "message": "Success",
+      "data": [{
+        "document": {"name": "...", "type": {"id": "KID", "name": "..."}, "date": "..."},
+        "url": "/document/...",
+        "lang": "EN",
+        "filesize": "...",
+        "country": "..."
+      }]
+    }
+    """
+    # New format: data[] array with nested document objects
+    docs_raw = data.get("data", [])
+
+    if docs_raw and isinstance(docs_raw, list):
+        result = []
+        for item in docs_raw:
+            doc = item.get("document", {})
+            doc_type_obj = doc.get("type", {})
+
+            # Type can be {"id": "KID", "name": "..."} or a string
+            if isinstance(doc_type_obj, dict):
+                doc_type_id = doc_type_obj.get("id", "")
+                doc_type_name = doc_type_obj.get("name", "")
+            else:
+                doc_type_id = str(doc_type_obj)
+                doc_type_name = ""
+
+            # Use our mapping for a consistent Spanish display name
+            doc_type_name = _DOC_TYPE_NAMES.get(doc_type_id, doc_type_name or doc_type_id)
+
+            # Build full download URL from relative path
+            raw_url = item.get("url", "")
+            url = _build_document_download_url(raw_url) if raw_url else None
+
+            result.append(DocumentInfo(
+                id=doc.get("name", ""),
+                name=doc_type_name or doc_type_id,
+                type=doc_type_id.lower(),
+                document_type=doc_type_id.lower(),
+                language=item.get("lang"),
+                date=doc.get("date"),
+                url=url,
+            ))
+        return result
+
+    # Fallback: old flat format
     docs = data.get("documents", [])
     if not docs and isinstance(data, list):
         docs = data
@@ -442,6 +512,14 @@ async def get_product_detail(
                 updates["rate_5ya"] = acc.y5a
             if updates:
                 instrument = instrument.model_copy(update=updates)
+
+        # Translate description to Spanish if it's in English
+        if instrument.description:
+            translated = await translation_service.translate_to_spanish(
+                instrument.description, cache_key=instrument_id
+            )
+            if translated != instrument.description:
+                instrument = instrument.model_copy(update={"description": translated})
 
         risks = transform_risks(raw_data.get("risks", {})) if raw_data.get("risks") else None
         exposures = transform_exposure(raw_data.get("exposure", {})) if raw_data.get("exposure") else None

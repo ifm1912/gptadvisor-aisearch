@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle, ShoppingCart, ArrowDownUp } from "lucide-react";
 import { cn, formatPercent, formatTER, formatProductType, formatAssetType } from "@/lib/utils";
@@ -21,137 +21,140 @@ interface Column {
   render?: (value: any, instrument: Instrument) => React.ReactNode;
 }
 
-const columns: Column[] = [
-  {
-    key: "name",
-    label: "Nombre",
-    sortable: true,
-    width: "w-[280px]",
-    render: (value, instrument) => (
-      <div>
-        <div className="font-medium text-text-primary">{value}</div>
-        <div className="text-xs text-text-muted">
-          {instrument.isin} {instrument.management_company_name && `· ${instrument.management_company_name}`}
+function getColumns(onBuyClick: (instrument: Instrument) => void): Column[] {
+  return [
+    {
+      key: "name",
+      label: "Nombre",
+      sortable: true,
+      width: "w-[280px]",
+      render: (value, instrument) => (
+        <div>
+          <div className="font-medium text-text-primary">{value}</div>
+          <div className="text-xs text-text-muted">
+            {instrument.isin} {instrument.management_company_name && `· ${instrument.management_company_name}`}
+          </div>
         </div>
-      </div>
-    ),
-  },
-  {
-    key: "product_type",
-    label: "Tipo de Producto",
-    sortable: true,
-    width: "w-[130px]",
-    render: (value) => (
-      <span className="text-sm text-text-secondary">{formatProductType(value)}</span>
-    ),
-  },
-  {
-    key: "asset_type",
-    label: "Categoría",
-    sortable: true,
-    width: "w-[130px]",
-    render: (value) => (
-      <span className="text-sm text-text-secondary">{formatAssetType(value)}</span>
-    ),
-  },
-  {
-    key: "market",
-    label: "Mercado",
-    sortable: true,
-    width: "w-[100px]",
-    render: (value) => (
-      <span className="text-sm text-text-secondary">{value || "-"}</span>
-    ),
-  },
-  {
-    key: "total_expense_ratio",
-    label: "TER",
-    sortable: true,
-    width: "w-[80px]",
-    render: (value) => (
-      <span className="text-sm text-text-secondary tabular-nums">
-        {value != null ? formatTER(value) : "-"}
-      </span>
-    ),
-  },
-  {
-    key: "ytd_rate_of_return",
-    label: "YTD",
-    sortable: true,
-    width: "w-[90px]",
-    render: (value) => (
-      <span
-        className={cn(
-          "text-sm font-medium tabular-nums",
-          value != null
-            ? value >= 0
-              ? "text-positive"
-              : "text-negative"
-            : "text-text-muted"
-        )}
-      >
-        {value != null ? formatPercent(value) : "-"}
-      </span>
-    ),
-  },
-  {
-    key: "rate_1y",
-    label: "1 Año",
-    sortable: true,
-    width: "w-[90px]",
-    render: (value) => (
-      <span
-        className={cn(
-          "text-sm font-medium tabular-nums",
-          value != null
-            ? value >= 0
-              ? "text-positive"
-              : "text-negative"
-            : "text-text-muted"
-        )}
-      >
-        {value != null ? formatPercent(value) : "-"}
-      </span>
-    ),
-  },
-  {
-    key: "rate_3ya",
-    label: "3 Años",
-    sortable: true,
-    width: "w-[90px]",
-    render: (value) => (
-      <span
-        className={cn(
-          "text-sm font-medium tabular-nums",
-          value != null
-            ? value >= 0
-              ? "text-positive"
-              : "text-negative"
-            : "text-text-muted"
-        )}
-      >
-        {value != null ? formatPercent(value) : "-"}
-      </span>
-    ),
-  },
-  {
-    key: "actions",
-    label: "",
-    sortable: false,
-    width: "w-[110px]",
-    render: (_value, _instrument) => (
-      <Button
-        size="sm"
-        onClick={(e) => {
-          e.stopPropagation();
-        }}
-      >
-        <ShoppingCart className="h-3.5 w-3.5 mr-1.5" />
-        Comprar
-      </Button>
-    ),
-  },
-];
+      ),
+    },
+    {
+      key: "product_type",
+      label: "Tipo de Producto",
+      sortable: true,
+      width: "w-[130px]",
+      render: (value) => (
+        <span className="text-sm text-text-secondary">{formatProductType(value)}</span>
+      ),
+    },
+    {
+      key: "asset_type",
+      label: "Categoría",
+      sortable: true,
+      width: "w-[130px]",
+      render: (value) => (
+        <span className="text-sm text-text-secondary">{formatAssetType(value)}</span>
+      ),
+    },
+    {
+      key: "market",
+      label: "Mercado",
+      sortable: true,
+      width: "w-[100px]",
+      render: (value) => (
+        <span className="text-sm text-text-secondary">{value || "-"}</span>
+      ),
+    },
+    {
+      key: "total_expense_ratio",
+      label: "TER",
+      sortable: true,
+      width: "w-[80px]",
+      render: (value) => (
+        <span className="text-sm text-text-secondary tabular-nums">
+          {value != null ? formatTER(value) : "-"}
+        </span>
+      ),
+    },
+    {
+      key: "ytd_rate_of_return",
+      label: "YTD",
+      sortable: true,
+      width: "w-[90px]",
+      render: (value) => (
+        <span
+          className={cn(
+            "text-sm font-medium tabular-nums",
+            value != null
+              ? value >= 0
+                ? "text-positive"
+                : "text-negative"
+              : "text-text-muted"
+          )}
+        >
+          {value != null ? formatPercent(value) : "-"}
+        </span>
+      ),
+    },
+    {
+      key: "rate_1y",
+      label: "1 Año",
+      sortable: true,
+      width: "w-[90px]",
+      render: (value) => (
+        <span
+          className={cn(
+            "text-sm font-medium tabular-nums",
+            value != null
+              ? value >= 0
+                ? "text-positive"
+                : "text-negative"
+              : "text-text-muted"
+          )}
+        >
+          {value != null ? formatPercent(value) : "-"}
+        </span>
+      ),
+    },
+    {
+      key: "rate_3ya",
+      label: "3 Años",
+      sortable: true,
+      width: "w-[90px]",
+      render: (value) => (
+        <span
+          className={cn(
+            "text-sm font-medium tabular-nums",
+            value != null
+              ? value >= 0
+                ? "text-positive"
+                : "text-negative"
+              : "text-text-muted"
+          )}
+        >
+          {value != null ? formatPercent(value) : "-"}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      label: "",
+      sortable: false,
+      width: "w-[110px]",
+      render: (_value, instrument) => (
+        <Button
+          size="sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            onBuyClick(instrument);
+          }}
+        >
+          <ShoppingCart className="h-3.5 w-3.5 mr-1.5" />
+          Comprar
+        </Button>
+      ),
+    },
+  ];
+}
 
 interface DataTableProps {
   className?: string;
@@ -165,6 +168,12 @@ export function DataTable({ className }: DataTableProps) {
   const { addFund } = useRecentlyViewed();
   const isMobile = useIsMobile();
   const [sortDrawerOpen, setSortDrawerOpen] = useState(false);
+
+  const handleBuyClick = useCallback((instrument: Instrument) => {
+    router.push(`/product/${instrument.id}/purchase`);
+  }, [router]);
+
+  const columns = useMemo(() => getColumns(handleBuyClick), [handleBuyClick]);
 
   const currentSort = querySpec.sort[0] || null;
   const quickSearchTerm = useSearchStore((state) => state.quickSearchTerm);
@@ -336,6 +345,7 @@ export function DataTable({ className }: DataTableProps) {
                   key={instrument.id}
                   instrument={instrument}
                   onClick={() => handleRowClick(instrument)}
+                  onBuyClick={(id) => router.push(`/product/${id}/purchase`)}
                   animationDelay={Math.min(index * 30, 300)}
                 />
               ))}

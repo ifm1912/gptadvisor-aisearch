@@ -50,64 +50,89 @@ export function FeesTab({ instrument }: FeesTabProps) {
     );
   }
 
+  const hasMainFees =
+    instrument.totalExpenseRatio != null || instrument.ongoingCharges != null;
+  const hasTransactionFees =
+    instrument.maxEntryCharge != null || instrument.maxExitCharge != null;
+  const hasManagementFees =
+    instrument.maxAnnualCharge != null || instrument.performanceFee != null;
+
   return (
     <div className="space-y-6">
       {/* Main fees */}
-      <div className="bg-background-sidebar/30 rounded-lg p-4">
-        <h3 className="text-sm font-medium text-text-primary mb-4">
-          Costes principales
-        </h3>
-        <div>
-          <FeeRow
-            label="TER (Total Expense Ratio)"
-            value={formatPercent(instrument.totalExpenseRatio)}
-            description="Ratio total de gastos anuales"
-          />
-          <FeeRow
-            label="Gastos corrientes"
-            value={formatPercent(instrument.ongoingCharges)}
-            description="Costes recurrentes anuales"
-          />
+      {hasMainFees && (
+        <div className="bg-background-sidebar/30 rounded-lg p-4">
+          <h3 className="text-sm font-medium text-text-primary mb-4">
+            Costes principales
+          </h3>
+          <div>
+            {instrument.totalExpenseRatio != null && (
+              <FeeRow
+                label="TER (Total Expense Ratio)"
+                value={formatPercent(instrument.totalExpenseRatio)}
+                description="Ratio total de gastos anuales"
+              />
+            )}
+            {instrument.ongoingCharges != null && (
+              <FeeRow
+                label="Gastos corrientes"
+                value={formatPercent(instrument.ongoingCharges)}
+                description="Costes recurrentes anuales"
+              />
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Transaction fees */}
-      <div className="bg-background-sidebar/30 rounded-lg p-4">
-        <h3 className="text-sm font-medium text-text-primary mb-4">
-          Comisiones de transacción
-        </h3>
-        <div>
-          <FeeRow
-            label="Comisión máxima de suscripción"
-            value={formatPercent(instrument.maxEntryCharge)}
-            description="Coste máximo al comprar participaciones"
-          />
-          <FeeRow
-            label="Comisión máxima de reembolso"
-            value={formatPercent(instrument.maxExitCharge)}
-            description="Coste máximo al vender participaciones"
-          />
+      {hasTransactionFees && (
+        <div className="bg-background-sidebar/30 rounded-lg p-4">
+          <h3 className="text-sm font-medium text-text-primary mb-4">
+            Comisiones de transacción
+          </h3>
+          <div>
+            {instrument.maxEntryCharge != null && (
+              <FeeRow
+                label="Comisión máxima de suscripción"
+                value={formatPercent(instrument.maxEntryCharge)}
+                description="Coste máximo al comprar participaciones"
+              />
+            )}
+            {instrument.maxExitCharge != null && (
+              <FeeRow
+                label="Comisión máxima de reembolso"
+                value={formatPercent(instrument.maxExitCharge)}
+                description="Coste máximo al vender participaciones"
+              />
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Management fees */}
-      <div className="bg-background-sidebar/30 rounded-lg p-4">
-        <h3 className="text-sm font-medium text-text-primary mb-4">
-          Comisiones de gestión
-        </h3>
-        <div>
-          <FeeRow
-            label="Comisión máxima de gestión"
-            value={formatPercent(instrument.maxAnnualCharge)}
-            description="Comisión anual de la gestora"
-          />
-          <FeeRow
-            label="Comisión de éxito"
-            value={formatPercent(instrument.performanceFee)}
-            description="Comisión sobre rentabilidad"
-          />
+      {hasManagementFees && (
+        <div className="bg-background-sidebar/30 rounded-lg p-4">
+          <h3 className="text-sm font-medium text-text-primary mb-4">
+            Comisiones de gestión
+          </h3>
+          <div>
+            {instrument.maxAnnualCharge != null && (
+              <FeeRow
+                label="Comisión máxima de gestión"
+                value={formatPercent(instrument.maxAnnualCharge)}
+                description="Comisión anual de la gestora"
+              />
+            )}
+            {instrument.performanceFee != null && (
+              <FeeRow
+                label="Comisión de éxito"
+                value={formatPercent(instrument.performanceFee)}
+                description="Comisión sobre rentabilidad"
+              />
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Fee explanation */}
       <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">

@@ -10,10 +10,11 @@ import type { Instrument } from "@/types/api";
 interface FundListCardProps {
   instrument: Instrument;
   onClick: () => void;
+  onBuyClick?: (id: number) => void;
   animationDelay?: number;
 }
 
-export function FundListCard({ instrument, onClick, animationDelay = 0 }: FundListCardProps) {
+export function FundListCard({ instrument, onClick, onBuyClick, animationDelay = 0 }: FundListCardProps) {
   const ytd = instrument.ytd_rate_of_return;
   const ter = instrument.total_expense_ratio;
 
@@ -42,6 +43,7 @@ export function FundListCard({ instrument, onClick, animationDelay = 0 }: FundLi
           className="h-9 px-3"
           onClick={(e) => {
             e.stopPropagation();
+            onBuyClick?.(instrument.id);
           }}
         >
           <ShoppingCart className="h-3.5 w-3.5 mr-1.5" />

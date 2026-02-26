@@ -50,6 +50,7 @@ class InstrumentInfo(BaseModel):
     sfdr_classification: str | None = Field(None, alias="sfdrClassification")
     fund_size: float | None = Field(None, alias="fundSize")
     fund_size_date: str | None = Field(None, alias="fundSizeDate")
+    product_type: str | None = Field(None, alias="productType")
 
     model_config = {"populate_by_name": True}
 
