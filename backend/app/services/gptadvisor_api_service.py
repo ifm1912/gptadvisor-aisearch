@@ -36,6 +36,7 @@ class GPTAdvisorAPIService:
         if self.client is None:
             self.client = httpx.AsyncClient(
                 timeout=self.timeout,
+                verify=settings.gptadvisor_verify_ssl,
                 limits=httpx.Limits(max_keepalive_connections=20, max_connections=100),
             )
             logger.info("GPTAdvisor API service started")

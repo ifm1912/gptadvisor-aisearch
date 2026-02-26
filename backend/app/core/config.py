@@ -143,6 +143,10 @@ class Settings(BaseSettings):
         default=30,
         description="GPTAdvisor API request timeout in seconds",
     )
+    gptadvisor_verify_ssl: bool = Field(
+        default=True,
+        description="Verify SSL certificates for GPTAdvisor API (disable for internal IP access)",
+    )
 
 
 @lru_cache
