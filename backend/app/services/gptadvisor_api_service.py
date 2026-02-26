@@ -25,7 +25,7 @@ class GPTAdvisorAPIService:
     """
 
     def __init__(self):
-        self.base_url = f"https://{settings.gptadvisor_domain}"
+        self.base_url = settings.gptadvisor_base_url.rstrip("/")
         self.entity = settings.gptadvisor_entity
         self.token = settings.gptadvisor_token
         self.timeout = settings.gptadvisor_timeout

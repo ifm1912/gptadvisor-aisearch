@@ -127,9 +127,9 @@ class Settings(BaseSettings):
     )
 
     # GPTAdvisor Data API
-    gptadvisor_domain: str = Field(
-        default="dataapi-pre.gptadvisor.com",
-        description="GPTAdvisor Data API domain",
+    gptadvisor_base_url: str = Field(
+        default="https://dataapi-pre.gptadvisor.com",
+        description="GPTAdvisor Data API base URL (e.g. 'https://domain.com' or 'http://192.168.1.10:8080')",
     )
     gptadvisor_entity: str = Field(
         default="",
