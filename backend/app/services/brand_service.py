@@ -158,11 +158,11 @@ class BrandService:
         if not profile:
             return None
 
-        for key in ("name", "primaryColor", "secondaryColor", "entity"):
+        for key in ("name", "primaryColor", "secondaryColor"):
             if key in data and data[key] is not None:
                 profile[key] = data[key]
-        # logo and favicon can be explicitly set to None (to remove them)
-        for key in ("logo", "favicon"):
+        # entity, logo, and favicon can be explicitly set to None (to clear them)
+        for key in ("entity", "logo", "favicon"):
             if key in data:
                 profile[key] = data[key]
 

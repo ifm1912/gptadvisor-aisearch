@@ -71,7 +71,7 @@ class BrandProfileCreateSchema(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
     primary_color: str = Field(..., pattern=r"^#[0-9A-Fa-f]{6}$", alias="primaryColor")
     secondary_color: str = Field(..., pattern=r"^#[0-9A-Fa-f]{6}$", alias="secondaryColor")
-    entity: str | None = Field(None, max_length=100)
+    entity: str | None = Field(None, min_length=1, max_length=100, pattern=r"^[\w\s\-\.áéíóúüñÁÉÍÓÚÜÑçÇ]+$")
 
     model_config = {"populate_by_name": True}
 
@@ -84,7 +84,7 @@ class BrandProfileUpdateSchema(BaseModel):
     secondary_color: str | None = Field(None, pattern=r"^#[0-9A-Fa-f]{6}$", alias="secondaryColor")
     logo: LogoSchema | None = None
     favicon: str | None = None
-    entity: str | None = Field(None, max_length=100)
+    entity: str | None = Field(None, min_length=1, max_length=100, pattern=r"^[\w\s\-\.áéíóúüñÁÉÍÓÚÜÑçÇ]+$")
 
     model_config = {"populate_by_name": True}
 
