@@ -3,7 +3,7 @@ import type { AccountInfo, ProductPurchaseConfig } from "@/types/purchase";
 const PURCHASE_CONFIGS: Record<string, ProductPurchaseConfig> = {
   IF: {
     operationType: "subscription",
-    title: "Suscripción de fondo",
+    title: "Compra",
     amountLabel: "Importe a suscribir",
     supportsPeriodicSubscription: true,
     supportsOrderType: false,
@@ -14,7 +14,7 @@ const PURCHASE_CONFIGS: Record<string, ProductPurchaseConfig> = {
   },
   ETF: {
     operationType: "market_order",
-    title: "Compra de ETF",
+    title: "Compra",
     amountLabel: "Importe o participaciones",
     supportsPeriodicSubscription: false,
     supportsOrderType: true,
@@ -25,7 +25,7 @@ const PURCHASE_CONFIGS: Record<string, ProductPurchaseConfig> = {
   },
   EQ: {
     operationType: "share_purchase",
-    title: "Compra de acciones",
+    title: "Suscripción",
     amountLabel: "Importe o acciones",
     supportsPeriodicSubscription: false,
     supportsOrderType: true,
