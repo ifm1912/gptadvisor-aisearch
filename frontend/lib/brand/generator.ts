@@ -151,7 +151,7 @@ export function generateBrand(seed: BrandSeed): BrandConfig {
     },
 
     metadata: {
-      title: `${seed.name} - AI Search`,
+      title: "AI Search",
       description: "Buscador inteligente de fondos de inversión con IA",
       locale: "es",
     },

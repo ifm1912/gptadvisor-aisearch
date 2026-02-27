@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agent import run_search_agent, serialize_follow_ups, stream_search_agent
 from app.core.config import settings
 from app.core.exceptions import AgentError, DatabaseError
+from app.services.brand_service import brand_service
 from app.query_builder import build_matched_exposures_query, compile_query, extract_exposure_filters
 from app.schemas import (
     AnalyzeResponse,
@@ -268,8 +269,11 @@ class SearchService:
                     logger.info(f"NL cache hit for query: {query}")
                     return SearchNLResponse.model_validate(cached_payload)
 
+            # Get entity from active brand profile for prompt injection
+            entity = brand_service.get_active_profile().get("entity") or "Santander"
+
             # Run the agent to generate QuerySpec (agent can test queries using db)
-            agent_response = await run_search_agent(query, db, context)
+            agent_response = await run_search_agent(query, db, context, entity=entity)
 
             logger.info(f"Agent generated QuerySpec: {agent_response.query_spec}")
 
@@ -340,9 +344,10 @@ class SearchService:
                 return
 
         # Stream from agent
+        entity = brand_service.get_active_profile().get("entity") or "Santander"
         accumulated = {}
         try:
-            async for event in stream_search_agent(query, db, context):
+            async for event in stream_search_agent(query, db, context, entity=entity):
                 yield event
 
                 # Accumulate for caching
@@ -563,8 +568,11 @@ Analyze these results and provide follow-up suggestions. Remember:
 3. Generate follow_ups with NEW querySpecs (building on the applied one)
 4. Generate search_description summarizing the current search"""
 
+            # Get entity from active brand profile
+            entity = brand_service.get_active_profile().get("entity") or "Santander"
+
             # Run the agent with the analyze prompt
-            agent_response = await run_search_agent(analyze_prompt, db, context)
+            agent_response = await run_search_agent(analyze_prompt, db, context, entity=entity)
 
             logger.info(f"Agent analysis complete: {agent_response.ai_message}")
 

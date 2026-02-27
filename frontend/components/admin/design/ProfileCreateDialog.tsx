@@ -13,7 +13,7 @@ import {
 interface ProfileCreateDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: { name: string; primaryColor: string; secondaryColor: string }) => Promise<void>;
+  onSubmit: (data: { name: string; primaryColor: string; secondaryColor: string; entity?: string }) => Promise<void>;
   isPending: boolean;
 }
 
@@ -26,14 +26,16 @@ export function ProfileCreateDialog({
   const [name, setName] = useState("");
   const [primaryColor, setPrimaryColor] = useState("#EC0000");
   const [secondaryColor, setSecondaryColor] = useState("#374151");
+  const [entity, setEntity] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    await onSubmit({ name: name.trim(), primaryColor, secondaryColor });
+    await onSubmit({ name: name.trim(), primaryColor, secondaryColor, entity: entity.trim() || undefined });
     setName("");
     setPrimaryColor("#EC0000");
     setSecondaryColor("#374151");
+    setEntity("");
   };
 
   return (
@@ -57,6 +59,23 @@ export function ProfileCreateDialog({
               autoFocus
               required
             />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-gray-700">
+              Entidad
+            </label>
+            <input
+              type="text"
+              value={entity}
+              onChange={(e) => setEntity(e.target.value)}
+              placeholder="Ej: Santander, Bankinter..."
+              maxLength={100}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+            <p className="mt-1 text-xs text-gray-400">
+              Se usa en el prompt del agente IA
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">

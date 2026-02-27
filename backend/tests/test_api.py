@@ -194,7 +194,7 @@ class TestSearchEndpoints:
         # Mock the agent to avoid real OpenAI calls
         from app.agent.graph import FollowUpSuggestion
 
-        async def mock_run_search_agent(query: str, db, context=None) -> AgentResponse:
+        async def mock_run_search_agent(query: str, db, context=None, entity="Santander") -> AgentResponse:
             return AgentResponse(
                 query_spec=QuerySpec(),
                 ai_message=f"Buscando: {query}",
@@ -244,7 +244,7 @@ class TestSearchEndpoints:
 
         call_count = 0
 
-        async def mock_run_search_agent(query: str, db, context=None) -> AgentResponse:
+        async def mock_run_search_agent(query: str, db, context=None, entity="Santander") -> AgentResponse:
             nonlocal call_count
             call_count += 1
             return AgentResponse(

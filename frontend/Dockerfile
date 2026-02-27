@@ -10,10 +10,8 @@ COPY . .
 
 # Build-time env vars (can be overridden with --build-arg)
 ARG NEXT_PUBLIC_API_URL=/api/v1
-ARG NEXT_PUBLIC_BRAND=santander
 ARG BACKEND_URL=http://localhost:8000
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
-ENV NEXT_PUBLIC_BRAND=$NEXT_PUBLIC_BRAND
 ENV BACKEND_URL=$BACKEND_URL
 
 RUN npm run build

@@ -143,7 +143,7 @@ class AgentResponse(BaseModel):
     )
 
 
-def create_search_agent(db: AsyncSession):
+def create_search_agent(db: AsyncSession, entity: str = "Santander"):
     """
     Create the search agent with LangChain's create_agent.
 
@@ -155,6 +155,7 @@ def create_search_agent(db: AsyncSession):
 
     Args:
         db: AsyncSession for database operations (used by execute_query tool)
+        entity: Entity name to inject into the system prompt.
 
     Returns:
         A compiled agent graph ready to invoke.
@@ -166,7 +167,7 @@ def create_search_agent(db: AsyncSession):
     model = _get_model()
 
     # Load system prompt from markdown file (includes full schema)
-    system_prompt_text = load_system_prompt()
+    system_prompt_text = load_system_prompt(entity)
 
     # Apply caching based on provider (Anthropic uses cache_control)
     system_prompt = _create_system_prompt_with_caching(system_prompt_text)
@@ -285,6 +286,7 @@ async def run_search_agent(
     query: str,
     db: AsyncSession,
     context: SearchContext | None = None,
+    entity: str = "Santander",
 ) -> AgentResponse:
     """
     Run the search agent with a natural language query.
@@ -293,6 +295,7 @@ async def run_search_agent(
         query: The user's natural language search query.
         db: AsyncSession for database operations (used by execute_query tool).
         context: Optional conversation context for follow-up refinements.
+        entity: Entity name to inject into the system prompt.
 
     Returns:
         AgentResponse with query_spec, ai_message, and follow_ups.
@@ -308,7 +311,7 @@ async def run_search_agent(
 
     logger.info(f"[PERF] {request_type} request started")
 
-    agent = create_search_agent(db)
+    agent = create_search_agent(db, entity)
 
     user_content = _build_user_content(query, context)
 
@@ -354,6 +357,7 @@ async def stream_search_agent(
     query: str,
     db: AsyncSession,
     context: SearchContext | None = None,
+    entity: str = "Santander",
 ) -> AsyncGenerator[dict, None]:
     """
     Stream search agent results via SSE events.
@@ -372,6 +376,7 @@ async def stream_search_agent(
         query: The user's natural language search query.
         db: AsyncSession for database operations.
         context: Optional conversation context for follow-up refinements.
+        entity: Entity name to inject into the system prompt.
 
     Yields:
         SSE event dicts.
@@ -382,7 +387,7 @@ async def stream_search_agent(
     try:
         yield {"event": "status", "data": "Analizando tu consulta..."}
 
-        agent = create_search_agent(db)
+        agent = create_search_agent(db, entity)
         user_content = _build_user_content(query, context)
 
         query_spec_emitted = False

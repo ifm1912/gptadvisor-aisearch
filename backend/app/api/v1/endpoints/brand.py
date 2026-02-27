@@ -204,6 +204,7 @@ def _brand_seed_response(data: dict) -> BrandSeedResponse:
         secondary_color=data.get("secondaryColor", "#374151"),
         logo=data.get("logo"),
         favicon=data.get("favicon"),
+        entity=data.get("entity"),
     )
 
 
@@ -216,6 +217,7 @@ def _profile_to_schema(p: dict) -> BrandProfileSchema:
         secondary_color=p["secondaryColor"],
         logo=p.get("logo"),
         favicon=p.get("favicon"),
+        entity=p.get("entity"),
         created_at=p["createdAt"],
         updated_at=p["updatedAt"],
     )
@@ -248,6 +250,7 @@ async def create_profile(
         "name": body.name,
         "primaryColor": body.primary_color,
         "secondaryColor": body.secondary_color,
+        "entity": body.entity,
     })
     return _profile_to_schema(profile)
 
@@ -281,6 +284,8 @@ async def update_profile(
         data["primaryColor"] = body.primary_color
     if body.secondary_color is not None:
         data["secondaryColor"] = body.secondary_color
+    if "entity" in body.model_fields_set:
+        data["entity"] = body.entity
     # logo/favicon: distinguish "not sent" from "sent as null" (to clear)
     if "logo" in body.model_fields_set:
         data["logo"] = body.logo.model_dump() if body.logo else None

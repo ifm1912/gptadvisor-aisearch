@@ -3,12 +3,16 @@
 from pathlib import Path
 
 
-def load_system_prompt() -> str:
+def load_system_prompt(entity: str = "Santander") -> str:
     """
     Load the system prompt from the markdown file.
 
+    Args:
+        entity: Entity name to inject into the prompt template.
+
     Returns:
-        The system prompt as a string.
+        The system prompt as a string with {{ENTITY}} replaced.
     """
     prompt_path = Path(__file__).parent / "system.md"
-    return prompt_path.read_text(encoding="utf-8")
+    text = prompt_path.read_text(encoding="utf-8")
+    return text.replace("{{ENTITY}}", entity)

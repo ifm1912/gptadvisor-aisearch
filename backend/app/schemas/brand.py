@@ -29,6 +29,7 @@ class BrandSeedResponse(BaseModel):
     secondary_color: str = Field(serialization_alias="secondaryColor")
     logo: LogoSchema | None = None
     favicon: str | None = None
+    entity: str | None = None
 
     model_config = {"populate_by_name": True}
 
@@ -57,6 +58,7 @@ class BrandProfileSchema(BaseModel):
     secondary_color: str = Field(serialization_alias="secondaryColor")
     logo: LogoSchema | None = None
     favicon: str | None = None
+    entity: str | None = None
     created_at: datetime = Field(serialization_alias="createdAt")
     updated_at: datetime = Field(serialization_alias="updatedAt")
 
@@ -69,6 +71,7 @@ class BrandProfileCreateSchema(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
     primary_color: str = Field(..., pattern=r"^#[0-9A-Fa-f]{6}$", alias="primaryColor")
     secondary_color: str = Field(..., pattern=r"^#[0-9A-Fa-f]{6}$", alias="secondaryColor")
+    entity: str | None = Field(None, max_length=100)
 
     model_config = {"populate_by_name": True}
 
@@ -81,6 +84,7 @@ class BrandProfileUpdateSchema(BaseModel):
     secondary_color: str | None = Field(None, pattern=r"^#[0-9A-Fa-f]{6}$", alias="secondaryColor")
     logo: LogoSchema | None = None
     favicon: str | None = None
+    entity: str | None = Field(None, max_length=100)
 
     model_config = {"populate_by_name": True}
 

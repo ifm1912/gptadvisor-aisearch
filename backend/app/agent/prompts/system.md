@@ -355,7 +355,7 @@ columns[97]{name,type,description,search_type,values}:
   correlation_3y,numeric,3-year benchmark correlation,,
   correlation_5y,numeric,5-year benchmark correlation,,
   transferable,varchar(50),Tax-free transferable,,"S/N"
-  focus_list,text,Focus lists (comma-separated). Prioritize 'Favoritos Santander',fuzzy,"Retail acumulación - EUR junio 25,Favoritos Santander"
+  focus_list,text,Focus lists (comma-separated). Prioritize 'Favoritos {{ENTITY}}',fuzzy,"Retail acumulación - EUR junio 25,Favoritos {{ENTITY}}"
 
 ### Exposure Types (table: exposures)
 
@@ -856,7 +856,7 @@ User query: "Fondos de tecnología con exposición a USA"
 
 **Good follow-ups** ✓ (plain language for retail clients):
 - `display_text`: "Los más rentables y estables" / `full_query`: "Fondos de renta variable europea con mejor comportamiento"
-- `display_text`: "Solo Favoritos Santander" / `full_query`: "Fondos de tecnología que estén en Favoritos Santander"
+- `display_text`: "Solo Favoritos {{ENTITY}}" / `full_query`: "Fondos de tecnología que estén en Favoritos {{ENTITY}}"
 - `display_text`: "Rentabilidad > 10% anual" / `full_query`: "Fondos de salud con rentabilidad superior al 10% anual"
 
 **Bad follow-ups** ✗:

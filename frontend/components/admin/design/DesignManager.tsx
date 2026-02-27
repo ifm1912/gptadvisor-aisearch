@@ -43,6 +43,7 @@ export function DesignManager() {
   const [secondaryColor, setSecondaryColor] = useState("#374151");
   const [logo, setLogo] = useState<{ src: string; width: number; height: number } | null>(null);
   const [favicon, setFavicon] = useState<string | null>(null);
+  const [entity, setEntity] = useState("");
 
   // Select first profile on load
   useEffect(() => {
@@ -62,6 +63,7 @@ export function DesignManager() {
       setSecondaryColor(selectedProfile.secondaryColor);
       setLogo(selectedProfile.logo ?? null);
       setFavicon(selectedProfile.favicon ?? null);
+      setEntity(selectedProfile.entity ?? "");
     }
   }, [selectedProfile]);
 
@@ -73,6 +75,7 @@ export function DesignManager() {
     name: string;
     primaryColor: string;
     secondaryColor: string;
+    entity?: string;
   }) => {
     const created = await createProfile.mutateAsync(data);
     setSelectedProfileId(created.id);
@@ -107,6 +110,7 @@ export function DesignManager() {
         secondaryColor,
         logo,
         favicon,
+        entity: entity || null,
       },
     });
 
@@ -181,6 +185,29 @@ export function DesignManager() {
             <span className="font-semibold text-gray-900">
               &ldquo;{selectedProfile.name}&rdquo;
             </span>
+          </div>
+
+          {/* Entity */}
+          <div className="rounded-xl border border-gray-200 bg-white p-6">
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500">
+              Entidad
+            </h3>
+            <div className="max-w-sm">
+              <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                Nombre de la entidad
+              </label>
+              <input
+                type="text"
+                value={entity}
+                onChange={(e) => setEntity(e.target.value)}
+                placeholder="Ej: Santander, Bankinter..."
+                maxLength={100}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+              <p className="mt-1 text-xs text-gray-400">
+                Se usa en el prompt del agente IA (ej: &ldquo;Favoritos Santander&rdquo;)
+              </p>
+            </div>
           </div>
 
           {/* Colors */}

@@ -142,6 +142,7 @@ class BrandService:
             "secondaryColor": data["secondaryColor"],
             "logo": data.get("logo"),
             "favicon": data.get("favicon"),
+            "entity": data.get("entity"),
             "createdAt": now,
             "updatedAt": now,
         }
@@ -157,7 +158,7 @@ class BrandService:
         if not profile:
             return None
 
-        for key in ("name", "primaryColor", "secondaryColor"):
+        for key in ("name", "primaryColor", "secondaryColor", "entity"):
             if key in data and data[key] is not None:
                 profile[key] = data[key]
         # logo and favicon can be explicitly set to None (to remove them)
