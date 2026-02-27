@@ -37,7 +37,7 @@ export function HomeState({ className }: HomeStateProps) {
       )}
 
       <FundCardsRow
-        title="Inversores como tú buscan"
+        title="Inversores como tú están viendo"
         funds={featuredData?.funds || []}
         isLoading={isLoadingFeatured}
         onFundClick={handleFundClick}
