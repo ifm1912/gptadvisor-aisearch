@@ -84,6 +84,9 @@ Thumbs.db
 *.sqlite
 *.sqlite3
 
+# Images
+*.png
+
 # Temporary files
 *.tmp
 *.temp
