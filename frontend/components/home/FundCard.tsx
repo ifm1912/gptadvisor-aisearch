@@ -86,6 +86,7 @@ export function FundCard({
       <div className="flex items-start gap-2 pr-16 mb-1">
         <InstrumentLogo
           ticker={fund.ticker}
+          managementCompany={fund.management_company_name}
           name={fund.name}
           size="sm"
           className="mt-0.5"

@@ -10,32 +10,66 @@ const SIZES = {
 } as const;
 
 interface InstrumentLogoProps {
-  ticker: string | null | undefined;
+  ticker?: string | null;
+  managementCompany?: string | null;
   name: string;
   size?: keyof typeof SIZES;
   className?: string;
 }
 
-function getLogoUrl(ticker: string): string {
-  const baseTicker = ticker.split(" ")[0];
-  return `https://financialmodelingprep.com/image-stock/${baseTicker}.png`;
+/** Derive a plausible domain from a management company name. */
+function guessDomain(company: string): string | null {
+  // Strip common suffixes: S.A., AG, Ltd, LLC, Inc, S.L., etc.
+  const cleaned = company
+    .replace(/\b(S\.?A\.?U?\.?|A\.?G\.?|Ltd\.?|LLC|Inc\.?|S\.?L\.?|GmbH|plc|N\.?V\.?|S\.?p\.?A\.?|SGIIC|SGR|KAG|SICAV)\b/gi, "")
+    .replace(/[^a-zA-Z0-9 ]/g, "")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2) // Take first two words max
+    .join("")
+    .toLowerCase();
+  return cleaned ? `${cleaned}.com` : null;
+}
+
+function buildLogoUrls(
+  ticker?: string | null,
+  managementCompany?: string | null,
+): string[] {
+  const urls: string[] = [];
+  // 1. FMP by ticker
+  if (ticker) {
+    const baseTicker = ticker.split(" ")[0];
+    urls.push(`https://financialmodelingprep.com/image-stock/${baseTicker}.png`);
+  }
+  // 2. Google Favicons by management company domain
+  if (managementCompany) {
+    const domain = guessDomain(managementCompany);
+    if (domain) {
+      urls.push(`https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://${domain}&size=128`);
+    }
+  }
+  return urls;
 }
 
 export function InstrumentLogo({
   ticker,
+  managementCompany,
   name,
   size = "md",
   className,
 }: InstrumentLogoProps) {
-  const [imgError, setImgError] = useState(false);
+  const [urlIndex, setUrlIndex] = useState(0);
 
-  if (ticker && !imgError) {
+  const urls = buildLogoUrls(ticker, managementCompany);
+  const currentUrl = urls[urlIndex];
+
+  if (currentUrl) {
     return (
       <img
-        src={getLogoUrl(ticker)}
+        src={currentUrl}
         alt={name}
         className={cn(SIZES[size], "rounded object-contain shrink-0 bg-muted", className)}
-        onError={() => setImgError(true)}
+        onError={() => setUrlIndex((i) => i + 1)}
       />
     );
   }

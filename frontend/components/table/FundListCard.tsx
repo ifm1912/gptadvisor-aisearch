@@ -55,6 +55,7 @@ export function FundListCard({ instrument, onClick, onBuyClick, animationDelay =
       <div className="flex items-start gap-2.5 mb-1">
         <InstrumentLogo
           ticker={instrument.ticker}
+          managementCompany={instrument.management_company_name}
           name={instrument.name}
           size="md"
           className="mt-0.5"

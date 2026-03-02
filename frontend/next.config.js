@@ -43,7 +43,7 @@ const nextConfig = {
               "default-src 'self'",
               `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "img-src 'self' data: blob: http://localhost:* https://*.ngrok-free.app https://financialmodelingprep.com",
+              "img-src 'self' data: blob: http://localhost:* https://*.ngrok-free.app https://financialmodelingprep.com https://*.gstatic.com",
               "font-src 'self' data: https://fonts.gstatic.com",
               "connect-src 'self' http://localhost:* https://*.gptadvisor.com https://*.ngrok-free.app",
               "frame-ancestors 'none'",
