@@ -35,6 +35,7 @@ npm run dev
 | [`docs/frontend/architecture.md`](docs/frontend/architecture.md) | Frontend structure and state |
 | [`docs/frontend/components.md`](docs/frontend/components.md) | Component reference |
 | [`docs/frontend/branding.md`](docs/frontend/branding.md) | Runtime branding system (CSS vars, seeds, generator) |
+| [`docs/frontend/i18n.md`](docs/frontend/i18n.md) | Internationalization (dictionaries, useTranslation, patterns) |
 | [`docs/data-model.md`](docs/data-model.md) | Database schema (instruments, exposures) |
 | [`docs/api-contracts.md`](docs/api-contracts.md) | API endpoints and contracts |
 | [`docs/plan.md`](docs/plan.md) | Implementation plan and progress |
@@ -208,6 +209,7 @@ ANTHROPIC_MODEL=claude-3-5-haiku-latest
 - `components/filters/SimpleFiltersModal.tsx` - **Advanced filters (ACTIVE)**
 - `components/filters/query-builder/` - Complex filters (DEPRECATED, not in use)
 - `components/filters/filter-config.ts` - Filter categories and definitions
+- `lib/i18n/` - **Internationalization** (dictionaries, hook, translation utility)
 
 ---
 
@@ -224,6 +226,21 @@ Multi-brand theming via CSS variables + React context. See [`docs/frontend/brand
 - **Nueva marca**: crear seed en `lib/brand/brands/`, añadir a `brands/index.ts`
 - **Dev**: `switchBrand('bankinter')` en consola del browser cambia toda la UI
 - **Pendiente**: falta integrar el cambio de marca en el **panel de admin** (la infraestructura runtime está lista, pero solo se expone via env var `NEXT_PUBLIC_BRAND` y consola)
+
+---
+
+## Internationalization (i18n)
+
+Runtime multi-language via dictionaries + React hook. See [`docs/frontend/i18n.md`](docs/frontend/i18n.md) for full details.
+
+- **Diccionarios**: `lib/i18n/es.ts` (source of truth) + `lib/i18n/en.ts` (typed contra `es.ts`)
+- **Hook**: `const { t, lang } = useTranslation()` — lee locale del brand profile
+- **Patrón componente**: `import { useTranslation } from "@/lib/i18n"`, luego `t("clave")`
+- **Locale Intl**: nunca hardcodear `"es-ES"` → usar `lang === "en" ? "en-US" : "es-ES"`
+- **Interpolación**: `t("product.askAbout").replace("{name}", fundName)`
+- **Fuera de React**: `getTranslation("en")` para config files / utils
+- **Nueva clave**: añadir en `es.ts` + `en.ts` (TypeScript fuerza que ambos tengan las mismas claves)
+- **Cobertura**: Homepage, tabla, filtros, panel AI, ficha producto (18 componentes), charts, compra, admin
 
 ---
 
