@@ -198,6 +198,7 @@ export interface FundCardData {
   id: string;  // UUID string
   name: string;
   isin: string | null;
+  ticker: string | null;
   management_company_name: string | null;
   product_type: string | null;
   rate_3m: number | null;

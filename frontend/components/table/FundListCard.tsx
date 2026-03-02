@@ -4,6 +4,7 @@ import { ShoppingCart } from "lucide-react";
 import { cn, formatPercent, formatTER, formatProductType, formatAssetType } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { InstrumentLogo } from "@/components/ui/instrument-logo";
 import type { Instrument } from "@/types/api";
 
 interface FundListCardProps {
@@ -51,9 +52,17 @@ export function FundListCard({ instrument, onClick, onBuyClick, animationDelay =
       </div>
 
       {/* Fund name (max 2 lines) */}
-      <h3 className="font-medium text-text-primary text-base leading-snug line-clamp-2 mb-1">
-        {instrument.name}
-      </h3>
+      <div className="flex items-start gap-2.5 mb-1">
+        <InstrumentLogo
+          ticker={instrument.ticker}
+          name={instrument.name}
+          size="md"
+          className="mt-0.5"
+        />
+        <h3 className="font-medium text-text-primary text-base leading-snug line-clamp-2 min-w-0">
+          {instrument.name}
+        </h3>
+      </div>
 
       {/* ISIN and management company */}
       <p className="text-xs text-text-muted mb-3">

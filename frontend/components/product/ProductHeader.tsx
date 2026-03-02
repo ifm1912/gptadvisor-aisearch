@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
+import { InstrumentLogo } from "@/components/ui/instrument-logo";
 import type { InstrumentInfo } from "@/types/product";
 import {
   ShoppingCart,
@@ -163,12 +164,19 @@ export function ProductHeader({ instrument, onBuyClick }: ProductHeaderProps) {
     <div className="space-y-4">
       {/* Fund Name, Metadata, and Actions */}
       <div className="flex items-start justify-between gap-4">
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0 flex items-center gap-3">
+          <InstrumentLogo
+            ticker={instrument.ticker}
+            name={instrument.name}
+            size="lg"
+          />
+          <div className="min-w-0">
           <h1 className="text-2xl font-bold text-text-primary truncate">
             {instrument.name}
           </h1>
           <div className="text-sm text-text-secondary mt-1">
             {metaItems.join(" · ")}
+          </div>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">

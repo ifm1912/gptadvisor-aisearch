@@ -108,6 +108,7 @@ def transform_instrument(data: dict[str, Any]) -> InstrumentInfo:
         id=str(data.get("id", "")),
         name=data.get("name", ""),
         isin=data.get("isin"),
+        ticker=data.get("ticker"),
         currency=currency,
         asset_type=asset_type,
         management_company_name=management_company,

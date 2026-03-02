@@ -233,6 +233,7 @@ interface SearchState {
 const DEFAULT_COLUMNS = [
   "name",
   "isin",
+  "ticker",
   "management_company_name",
   "product_type",
   "asset_type",

@@ -3,6 +3,7 @@
 import React from "react";
 import { cn, formatPercent, formatProductType } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { InstrumentLogo } from "@/components/ui/instrument-logo";
 import { Sparkline } from "./Sparkline";
 import type { FundCardData } from "@/types/api";
 
@@ -82,9 +83,17 @@ export function FundCard({
       )}
 
       {/* Fund Name */}
-      <h3 className="font-medium text-text-primary text-sm leading-tight pr-16 line-clamp-2 mb-1">
-        {fund.name}
-      </h3>
+      <div className="flex items-start gap-2 pr-16 mb-1">
+        <InstrumentLogo
+          ticker={fund.ticker}
+          name={fund.name}
+          size="sm"
+          className="mt-0.5"
+        />
+        <h3 className="font-medium text-text-primary text-sm leading-tight line-clamp-2 min-w-0">
+          {fund.name}
+        </h3>
+      </div>
 
       {/* Secondary Info: ISIN | Management Company */}
       {secondaryText && (

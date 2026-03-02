@@ -8,6 +8,7 @@ import { useSearchStore } from "@/lib/store";
 import { useSearchQuery, useRecentlyViewed, useIsMobile } from "@/lib/hooks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { InstrumentLogo } from "@/components/ui/instrument-logo";
 import { FundListCard } from "./FundListCard";
 import { FundListCardSkeletonList } from "./FundListCardSkeleton";
 import { MobileSortDrawer } from "./MobileSortDrawer";
@@ -53,10 +54,17 @@ function getColumns(onBuyClick: (instrument: Instrument) => void): Column[] {
       sortable: true,
       width: "w-[280px]",
       render: (value, instrument) => (
-        <div>
-          <div className="font-medium text-text-primary">{value}</div>
-          <div className="text-xs text-text-muted">
-            {instrument.isin} {instrument.management_company_name && `· ${instrument.management_company_name}`}
+        <div className="flex items-center gap-2.5">
+          <InstrumentLogo
+            ticker={instrument.ticker}
+            name={instrument.name}
+            size="sm"
+          />
+          <div className="min-w-0">
+            <div className="font-medium text-text-primary truncate">{value}</div>
+            <div className="text-xs text-text-muted truncate">
+              {instrument.isin} {instrument.management_company_name && `· ${instrument.management_company_name}`}
+            </div>
           </div>
         </div>
       ),

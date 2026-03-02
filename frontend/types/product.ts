@@ -10,6 +10,7 @@ export interface InstrumentInfo {
   id: string;
   name: string;
   isin: string | null;
+  ticker: string | null;
   currency: string | null;
   assetType: string | null;
   managementCompanyName: string | null;

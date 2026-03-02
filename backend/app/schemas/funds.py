@@ -9,6 +9,7 @@ class FundCardData(BaseModel):
     id: str  # UUID string
     name: str
     isin: str | None = None
+    ticker: str | None = None
     management_company_name: str | None = None
     product_type: str | None = None
     rate_3m: float | None = None

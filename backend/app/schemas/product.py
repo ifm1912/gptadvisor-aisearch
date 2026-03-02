@@ -14,6 +14,7 @@ class InstrumentInfo(BaseModel):
     id: str
     name: str
     isin: str | None = None
+    ticker: str | None = None
     currency: str | None = None
     asset_type: str | None = Field(None, alias="assetType")
     management_company_name: str | None = Field(None, alias="managementCompanyName")

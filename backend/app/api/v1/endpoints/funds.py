@@ -61,7 +61,7 @@ async def get_funds_by_ids(
     quoted_ids = ", ".join([f"'{fid}'" for fid in fund_ids])
 
     raw_query = text(f"""
-        SELECT id, name, isin, management_company_name, product_type, rate_3m
+        SELECT id, name, isin, ticker, management_company_name, product_type, rate_3m
         FROM {settings.table_instruments}
         WHERE id::text IN ({quoted_ids})
     """)
@@ -82,6 +82,7 @@ async def get_funds_by_ids(
                     id=str(row.id),  # Ensure UUID is converted to string
                     name=row.name,
                     isin=row.isin,
+                    ticker=row.ticker,
                     management_company_name=row.management_company_name,
                     product_type=row.product_type,
                     rate_3m=float(row.rate_3m) if row.rate_3m is not None else None,
