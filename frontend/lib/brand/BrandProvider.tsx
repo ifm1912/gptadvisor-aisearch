@@ -153,6 +153,7 @@ export function BrandProvider({ defaultBrandId, children }: BrandProviderProps) 
             ? { src: logoSrc, width: data.logo.width, height: data.logo.height, alt: "Logo" }
             : defaultBrand?.assets.logo ?? { src: "/img/gptadvisor-logo.png", width: 144, height: 32, alt: "Logo" },
           favicon: faviconSrc,
+          lang: data.lang ?? "es",
         };
 
         // Only update if different from what we already have
@@ -162,7 +163,8 @@ export function BrandProvider({ defaultBrandId, children }: BrandProviderProps) 
           current.primaryColor !== serverSeed.primaryColor ||
           current.secondaryColor !== serverSeed.secondaryColor ||
           current.logo?.src !== serverSeed.logo?.src ||
-          current.favicon !== serverSeed.favicon
+          current.favicon !== serverSeed.favicon ||
+          current.lang !== serverSeed.lang
         ) {
           cachedSeed.current = serverSeed;
           cacheSeed(serverSeed);

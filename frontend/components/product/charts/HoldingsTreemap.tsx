@@ -3,6 +3,7 @@
 import { Treemap, ResponsiveContainer, Tooltip } from "recharts";
 import type { ExposureItem } from "@/types/product";
 import { useBrand } from "@/lib/brand";
+import { useTranslation } from "@/lib/i18n";
 
 interface HoldingsTreemapProps {
   items: ExposureItem[];
@@ -97,6 +98,7 @@ interface CustomTooltipProps {
 }
 
 function CustomTooltip({ active, payload }: CustomTooltipProps) {
+  const { t } = useTranslation();
   if (!active || !payload || payload.length === 0) return null;
 
   const data = payload[0].payload;
@@ -105,7 +107,7 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
     <div className="bg-white rounded-lg shadow-lg border border-border-light p-3">
       <div className="text-sm font-medium text-text-primary mb-1">{data.name}</div>
       <div className="text-sm text-text-secondary">
-        Peso: <span className="font-semibold text-text-primary">{data.size.toFixed(2)}%</span>
+        {t("chart.weight")} <span className="font-semibold text-text-primary">{data.size.toFixed(2)}%</span>
       </div>
     </div>
   );
@@ -114,11 +116,12 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
 export function HoldingsTreemap({ items }: HoldingsTreemapProps) {
   const { config } = useBrand();
   const colors = config.chartColors;
+  const { t } = useTranslation();
 
   if (!items || items.length === 0) {
     return (
       <div className="h-64 flex items-center justify-center text-text-muted">
-        No hay datos disponibles
+        {t("chart.noData")}
       </div>
     );
   }

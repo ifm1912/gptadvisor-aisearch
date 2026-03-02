@@ -21,8 +21,10 @@ import { BrandPreviewCard } from "./BrandPreviewCard";
 import { ProfileList } from "./ProfileList";
 import { ProfileCreateDialog } from "./ProfileCreateDialog";
 import { DeleteProfileDialog } from "./DeleteProfileDialog";
+import { useTranslation } from "@/lib/i18n";
 
 export function DesignManager() {
+  const { t } = useTranslation();
   const { data: profilesData, isLoading } = useAdminProfiles();
   const createProfile = useCreateProfile();
   const updateProfile = useUpdateProfile();
@@ -44,6 +46,7 @@ export function DesignManager() {
   const [logo, setLogo] = useState<{ src: string; width: number; height: number } | null>(null);
   const [favicon, setFavicon] = useState<string | null>(null);
   const [entity, setEntity] = useState("");
+  const [lang, setLang] = useState("es");
 
   // Select first profile on load
   useEffect(() => {
@@ -64,6 +67,7 @@ export function DesignManager() {
       setLogo(selectedProfile.logo ?? null);
       setFavicon(selectedProfile.favicon ?? null);
       setEntity(selectedProfile.entity ?? "");
+      setLang(selectedProfile.lang ?? "es");
     }
   }, [selectedProfile]);
 
@@ -76,6 +80,7 @@ export function DesignManager() {
     primaryColor: string;
     secondaryColor: string;
     entity?: string;
+    lang?: string;
   }) => {
     const created = await createProfile.mutateAsync(data);
     setSelectedProfileId(created.id);
@@ -111,6 +116,7 @@ export function DesignManager() {
         logo,
         favicon,
         entity: entity || null,
+        lang,
       },
     });
 
@@ -149,6 +155,7 @@ export function DesignManager() {
         ? { ...logo, alt: currentConfig.name }
         : currentConfig.assets.logo,
       favicon: favicon || currentConfig.assets.icon,
+      lang,
     };
     applyCustomSeed(seed);
   };
@@ -181,7 +188,7 @@ export function DesignManager() {
         <>
           {/* Editing header */}
           <div className="flex items-center gap-2 text-sm text-gray-500">
-            Editando:{" "}
+            {t("admin.editing")}{" "}
             <span className="font-semibold text-gray-900">
               &ldquo;{selectedProfile.name}&rdquo;
             </span>
@@ -190,22 +197,38 @@ export function DesignManager() {
           {/* Entity */}
           <div className="rounded-xl border border-gray-200 bg-white p-6">
             <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500">
-              Entidad
+              {t("admin.entity")}
             </h3>
             <div className="max-w-sm">
               <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                Nombre de la entidad
+                {t("admin.entityName")}
               </label>
               <input
                 type="text"
                 value={entity}
                 onChange={(e) => setEntity(e.target.value)}
-                placeholder="Ej: Santander, Bankinter..."
+                placeholder={t("admin.entityPlaceholder")}
                 maxLength={100}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
               <p className="mt-1 text-xs text-gray-400">
-                Se usa en el prompt del agente IA (ej: &ldquo;Favoritos Santander&rdquo;)
+                {t("admin.entityHint")}
+              </p>
+            </div>
+            <div className="mt-4 max-w-sm">
+              <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                {t("admin.agentLang")}
+              </label>
+              <select
+                value={lang}
+                onChange={(e) => setLang(e.target.value)}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              >
+                <option value="es">{t("admin.langEs")}</option>
+                <option value="en">{t("admin.langEn")}</option>
+              </select>
+              <p className="mt-1 text-xs text-gray-400">
+                {t("admin.langHint")}
               </p>
             </div>
           </div>
@@ -213,16 +236,16 @@ export function DesignManager() {
           {/* Colors */}
           <div className="rounded-xl border border-gray-200 bg-white p-6">
             <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500">
-              Colores
+              {t("admin.colors")}
             </h3>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <ColorPickerField
-                label="Color primario"
+                label={t("admin.primaryColor")}
                 value={primaryColor}
                 onChange={setPrimaryColor}
               />
               <ColorPickerField
-                label="Color secundario"
+                label={t("admin.secondaryColor")}
                 value={secondaryColor}
                 onChange={setSecondaryColor}
               />
@@ -240,26 +263,26 @@ export function DesignManager() {
           {/* Assets */}
           <div className="rounded-xl border border-gray-200 bg-white p-6">
             <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500">
-              Imágenes
+              {t("admin.images")}
             </h3>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <ImageUploadField
-                label="Logo"
+                label={t("admin.logo")}
                 currentSrc={logo?.src}
                 isUploading={uploadLogo.isPending}
                 onUpload={handleUploadLogo}
                 onRemove={() => setLogo(null)}
-                hint="Máx. 5 MB. Ratio horizontal (1.5:1 a 10:1). Se redimensiona automáticamente a ≤800×200px"
+                hint={t("admin.logoHint")}
                 maxSizeKB={5120}
               />
               <ImageUploadField
-                label="Favicon"
+                label={t("admin.favicon")}
                 currentSrc={favicon}
                 accept="image/png,image/svg+xml,image/x-icon,image/webp"
                 isUploading={uploadFavicon.isPending}
                 onUpload={handleUploadFavicon}
                 onRemove={() => setFavicon(null)}
-                hint="Máx. 2 MB, aprox. cuadrado. Se redimensiona automáticamente a ≤256×256px"
+                hint={t("admin.faviconHint")}
                 maxSizeKB={2048}
               />
             </div>
@@ -284,7 +307,7 @@ export function DesignManager() {
                   className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
                 >
                   <Trash2 className="h-4 w-4" />
-                  Eliminar
+                  {t("action.delete")}
                 </button>
                 <button
                   type="button"
@@ -297,7 +320,7 @@ export function DesignManager() {
                   ) : (
                     <Zap className="h-4 w-4" />
                   )}
-                  Activar
+                  {t("action.activate")}
                 </button>
               </>
             )}
@@ -312,7 +335,7 @@ export function DesignManager() {
               ) : (
                 <Save className="h-4 w-4" />
               )}
-              {saved ? "Guardado" : "Guardar"}
+              {saved ? t("action.saved") : t("action.save")}
             </button>
           </div>
         </>

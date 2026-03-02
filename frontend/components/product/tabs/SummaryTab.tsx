@@ -2,6 +2,7 @@
 
 import type { ProductDetailResponse } from "@/types/product";
 import { PerformanceLineChart } from "../charts/PerformanceLineChart";
+import { useTranslation } from "@/lib/i18n";
 
 interface SummaryTabProps {
   data: ProductDetailResponse;
@@ -17,10 +18,10 @@ function InfoRow({ label, value }: { label: string; value: string | null | undef
   );
 }
 
-function formatDate(dateStr: string | null | undefined): string {
+function formatDate(dateStr: string | null | undefined, locale: string = "es-ES"): string {
   if (!dateStr) return "N/A";
   try {
-    return new Intl.DateTimeFormat("es-ES", {
+    return new Intl.DateTimeFormat(locale, {
       year: "numeric",
       month: "long",
       day: "numeric",
@@ -30,9 +31,9 @@ function formatDate(dateStr: string | null | undefined): string {
   }
 }
 
-function formatMoney(value: number | null | undefined): string {
+function formatMoney(value: number | null | undefined, locale: string = "es-ES"): string {
   if (value === null || value === undefined) return "N/A";
-  return new Intl.NumberFormat("es-ES", {
+  return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: "EUR",
     notation: "compact",
@@ -41,6 +42,8 @@ function formatMoney(value: number | null | undefined): string {
 }
 
 export function SummaryTab({ data }: SummaryTabProps) {
+  const { t, lang } = useTranslation();
+  const locale = lang === "en" ? "en-US" : "es-ES";
   const { instrument, performance } = data;
 
   return (
@@ -49,7 +52,7 @@ export function SummaryTab({ data }: SummaryTabProps) {
       {instrument.description && (
         <div className="bg-background-sidebar/30 rounded-lg p-4 border-l-4 border-primary">
           <h3 className="text-sm font-medium text-text-primary mb-2">
-            Objetivo de inversión
+            {t("product.investmentObjective")}
           </h3>
           <p className="text-sm text-text-secondary leading-relaxed">
             {instrument.description}
@@ -61,7 +64,7 @@ export function SummaryTab({ data }: SummaryTabProps) {
       {performance && performance.series.length > 0 && (
         <div className="bg-background-sidebar/30 rounded-lg p-4">
           <h3 className="text-sm font-medium text-text-primary mb-4">
-            Evolución del valor liquidativo
+            {t("product.navEvolution")}
           </h3>
           <PerformanceLineChart
             series={performance.series}
@@ -75,29 +78,29 @@ export function SummaryTab({ data }: SummaryTabProps) {
       <div className="grid md:grid-cols-2 gap-6">
         <div className="bg-background-sidebar/30 rounded-lg p-4">
           <h3 className="text-sm font-medium text-text-primary mb-4">
-            Información del fondo
+            {t("product.fundInfo")}
           </h3>
           <div className="space-y-0">
             <InfoRow label="ISIN" value={instrument.isin} />
-            <InfoRow label="Gestora" value={instrument.managementCompanyName} />
-            <InfoRow label="Tipo de activo" value={instrument.assetType} />
-            <InfoRow label="Divisa" value={instrument.currency} />
-            <InfoRow label="Geografía" value={instrument.geography} />
-            <InfoRow label="Fecha de inicio" value={formatDate(instrument.inceptionDate)} />
+            <InfoRow label={t("product.manager")} value={instrument.managementCompanyName} />
+            <InfoRow label={t("product.assetType")} value={instrument.assetType} />
+            <InfoRow label={t("product.currency")} value={instrument.currency} />
+            <InfoRow label={t("product.geography")} value={instrument.geography} />
+            <InfoRow label={t("product.startDate")} value={formatDate(instrument.inceptionDate, locale)} />
           </div>
         </div>
 
         <div className="bg-background-sidebar/30 rounded-lg p-4">
           <h3 className="text-sm font-medium text-text-primary mb-4">
-            Clasificación y estructura
+            {t("product.classification")}
           </h3>
           <div className="space-y-0">
-            <InfoRow label="Categoría Morningstar" value={instrument.morningstarCategory} />
-            <InfoRow label="Estructura legal" value={instrument.legalStructure} />
-            <InfoRow label="Domicilio" value={instrument.domicile} />
-            <InfoRow label="Clasificación SFDR" value={instrument.sfdrClassification} />
-            <InfoRow label="Riesgo SRI" value={instrument.sriRisk ? `${instrument.sriRisk}/7` : undefined} />
-            <InfoRow label="Patrimonio" value={formatMoney(instrument.fundSize)} />
+            <InfoRow label={t("product.morningstarCategory")} value={instrument.morningstarCategory} />
+            <InfoRow label={t("product.legalStructure")} value={instrument.legalStructure} />
+            <InfoRow label={t("product.domicile")} value={instrument.domicile} />
+            <InfoRow label={t("product.sfdrClassification")} value={instrument.sfdrClassification} />
+            <InfoRow label={t("product.sriRisk")} value={instrument.sriRisk ? `${instrument.sriRisk}/7` : undefined} />
+            <InfoRow label={t("product.patrimony")} value={formatMoney(instrument.fundSize, locale)} />
           </div>
         </div>
       </div>
@@ -106,7 +109,7 @@ export function SummaryTab({ data }: SummaryTabProps) {
       {instrument.benchmarkName && (
         <div className="bg-background-sidebar/30 rounded-lg p-4">
           <h3 className="text-sm font-medium text-text-primary mb-2">
-            Índice de referencia
+            {t("product.benchmark")}
           </h3>
           <p className="text-sm text-text-secondary">{instrument.benchmarkName}</p>
         </div>

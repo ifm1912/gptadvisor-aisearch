@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { FundCard } from "./FundCard";
 import { useIsMobile } from "@/lib/hooks";
 import type { FundCardData } from "@/types/api";
+import { useTranslation } from "@/lib/i18n";
 
 interface FundCardsRowProps {
   /** Section title */
@@ -69,6 +70,7 @@ export function FundCardsRow({
   emptyMessage,
   className,
 }: FundCardsRowProps) {
+  const { t } = useTranslation();
   const trackRef = useRef<HTMLDivElement>(null);
   const [isHovering, setIsHovering] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -255,7 +257,7 @@ export function FundCardsRow({
         onMouseEnter={() => setIsHovering(true)}
         onMouseLeave={() => setIsHovering(false)}
         role="region"
-        aria-label={`Carrusel de ${title}`}
+        aria-label={title}
       >
         {/* Left Arrow - hidden on mobile */}
         {showArrows && (
@@ -273,7 +275,7 @@ export function FundCardsRow({
               isHovering ? "opacity-100 -translate-x-1/2" : "opacity-0 translate-x-2",
               "disabled:opacity-50 disabled:cursor-not-allowed"
             )}
-            aria-label="Ver fondos anteriores"
+            aria-label={t("table.previous")}
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -295,7 +297,7 @@ export function FundCardsRow({
               isHovering ? "opacity-100 translate-x-1/2" : "opacity-0 -translate-x-2",
               "disabled:opacity-50 disabled:cursor-not-allowed"
             )}
-            aria-label="Ver más fondos"
+            aria-label={t("table.next")}
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -338,7 +340,7 @@ export function FundCardsRow({
 
         {/* Pagination dots - only on mobile */}
         {isMobile && funds.length > 1 && (
-          <div className="flex justify-center gap-1.5 mt-4" role="tablist" aria-label="Página del carrusel">
+          <div className="flex justify-center gap-1.5 mt-4" role="tablist">
             {Array.from({ length: Math.min(totalPages, 7) }).map((_, i) => {
               // For many pages, show: first, ..., current-1, current, current+1, ..., last
               let pageIndex = i;
@@ -365,7 +367,7 @@ export function FundCardsRow({
                   )}
                   role="tab"
                   aria-selected={isActive}
-                  aria-label={`Ir a página ${pageIndex + 1} de ${totalPages}`}
+                  aria-label={`${pageIndex + 1} / ${totalPages}`}
                 />
               );
             })}

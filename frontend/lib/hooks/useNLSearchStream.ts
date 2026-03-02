@@ -21,7 +21,7 @@ const MAX_CONVERSATION_TURNS = 5;
  * 1. New search (searchNL): Clears conversation history, starts fresh
  * 2. Follow-up (searchFollowUp): Sends conversation context for refinement
  */
-export function useNLSearchStream() {
+export function useNLSearchStream(lang?: string) {
   const abortControllerRef = useRef<AbortController | null>(null);
   const isStreamingRef = useRef(false);
 
@@ -88,7 +88,8 @@ export function useNLSearchStream() {
         for await (const event of api.searchNLStream(
           query,
           context,
-          abortController.signal
+          abortController.signal,
+          lang
         )) {
           switch (event.event) {
             case "query_spec": {
@@ -174,7 +175,7 @@ export function useNLSearchStream() {
         }
       }
     },
-    [abort]
+    [abort, lang]
   );
 
   const searchNL = useCallback(

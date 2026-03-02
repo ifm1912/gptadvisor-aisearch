@@ -7,6 +7,8 @@ import { cn, debounce } from "@/lib/utils";
 import { api } from "@/lib/api";
 import { useSearchStore, createSearchTextGroup } from "@/lib/store";
 import { useNLSearchStream, useGetFundsByIds, useRecentlyViewed } from "@/lib/hooks";
+import { useBrand } from "@/lib/brand";
+import { useTranslation } from "@/lib/i18n";
 import { Badge } from "@/components/ui/badge";
 import type { Instrument } from "@/types/api";
 
@@ -32,6 +34,7 @@ const formatPercent = (val: number | null | undefined) => {
 };
 
 function RecentFunds() {
+  const { t } = useTranslation();
   const { fundIds: recentlyViewedIds, clearAll: clearRecentlyViewed } = useRecentlyViewed();
   const { funds, isLoading } = useGetFundsByIds(recentlyViewedIds);
 
@@ -43,7 +46,7 @@ function RecentFunds() {
     <div className="p-3">
       <div className="flex items-center justify-between mb-2">
         <h4 className="text-xs font-semibold text-text-secondary px-1">
-          Recientes
+          {t("product.recents")}
         </h4>
         <button
           onClick={(e) => {
@@ -52,7 +55,7 @@ function RecentFunds() {
           }}
           className="text-xs text-text-secondary hover:text-text-primary hover:bg-gray-100 rounded-md px-1 py-0.5"
         >
-          Limpiar
+          {t("product.clean")}
         </button>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -80,6 +83,7 @@ function FundChip({ fund }: { fund: { id: string; name: string; isin?: string | 
 
 
 export function ProductSearchBar({ className }: ProductSearchBarProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
   const [results, setResults] = useState<Instrument[]>([]);
@@ -89,7 +93,8 @@ export function ProductSearchBar({ className }: ProductSearchBarProps) {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const { setUserQuery } = useSearchStore();
-  const { searchNL } = useNLSearchStream();
+  const { config } = useBrand();
+  const { searchNL } = useNLSearchStream(config.metadata.locale);
   const isNLSearching = useSearchStore((state) => state.isLoading || state.isAIThinking);
   const { hasRecentlyViewed } = useRecentlyViewed(); // Get the status from useRecentlyViewed
 
@@ -203,7 +208,7 @@ export function ProductSearchBar({ className }: ProductSearchBarProps) {
           onChange={(e) => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}
           onFocus={() => setIsFocused(true)}
-          placeholder="Buscar fondos por nombre, ISIN..."
+          placeholder={t("product.searchPlaceholder")}
           className="flex-1 h-full bg-transparent text-sm text-text-primary placeholder:text-gray-400 outline-none border-none"
         />
         {isLoading && (
@@ -231,19 +236,19 @@ export function ProductSearchBar({ className }: ProductSearchBarProps) {
             <div className="p-1">
               {results.length > 0 && (
                 <h4 className="text-xs font-semibold text-text-secondary px-3 pt-2 pb-1">
-                  Resultados
+                  {t("product.searchResults")}
                 </h4>
               )}
 
               {isLoading && results.length === 0 && (
                 <div className="px-3 py-4 text-center text-sm text-text-secondary">
-                  Buscando...
+                  {t("product.searching")}
                 </div>
               )}
 
               {!isLoading && results.length === 0 && (
                 <div className="px-3 py-4 text-center text-sm text-text-secondary">
-                  No se encontraron fondos.
+                  {t("product.noFundsFound")}
                 </div>
               )}
 
@@ -289,7 +294,7 @@ export function ProductSearchBar({ className }: ProductSearchBarProps) {
             >
               <Sparkles className="h-5 w-5 text-primary shrink-0" />
               <span className="text-sm text-text-primary font-medium truncate">
-                {isNLSearching ? "Buscando con IA..." : <>Buscar con IA: &ldquo;{searchTerm}&rdquo;</>}
+                {isNLSearching ? t("search.searchingWithAI") : t("product.searchWithAI").replace("{term}", searchTerm)}
               </span>
             </button>
           )}

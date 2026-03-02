@@ -8,6 +8,7 @@ import {
   useFeaturedFunds,
   useRecentlyViewedFunds,
 } from "@/lib/hooks";
+import { useTranslation } from "@/lib/i18n";
 import type { FundCardData } from "@/types/api";
 
 interface HomeStateProps {
@@ -15,6 +16,7 @@ interface HomeStateProps {
 }
 
 export function HomeState({ className }: HomeStateProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const { fundIds: recentFundIds, isLoaded, addFund } = useRecentlyViewed();
   const { data: recentData, isLoading: isLoadingRecent } = useRecentlyViewedFunds(recentFundIds, isLoaded);
@@ -29,7 +31,7 @@ export function HomeState({ className }: HomeStateProps) {
     <div className={cn("space-y-10 md:space-y-12", className)}>
       {isLoaded && recentFundIds.length > 0 && (
         <FundCardsRow
-          title="Vistos recientemente"
+          title={t("home.recentlyViewed")}
           funds={recentData?.funds || []}
           isLoading={isLoadingRecent}
           onFundClick={handleFundClick}
@@ -37,11 +39,11 @@ export function HomeState({ className }: HomeStateProps) {
       )}
 
       <FundCardsRow
-        title="Inversores como tú están viendo"
+        title={t("home.trending")}
         funds={featuredData?.funds || []}
         isLoading={isLoadingFeatured}
         onFundClick={handleFundClick}
-        emptyMessage="No hay instrumentos destacados configurados"
+        emptyMessage={t("home.noFeatured")}
       />
     </div>
   );

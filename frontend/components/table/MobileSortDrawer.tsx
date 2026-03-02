@@ -9,22 +9,23 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import { useTranslation, type TranslationKey } from "@/lib/i18n";
 import type { SortCriteria } from "@/types";
 
 interface SortOption {
   column: string;
-  label: string;
+  labelKey: TranslationKey;
 }
 
 const sortOptions: SortOption[] = [
-  { column: "name", label: "Nombre" },
-  { column: "product_type", label: "Tipo de Producto" },
-  { column: "asset_type", label: "Categoría" },
-  { column: "market", label: "Mercado" },
-  { column: "total_expense_ratio", label: "TER" },
-  { column: "ytd_rate_of_return", label: "YTD" },
-  { column: "rate_1y", label: "1 Año" },
-  { column: "rate_3ya", label: "3 Años" },
+  { column: "name", labelKey: "table.name" },
+  { column: "product_type", labelKey: "table.productType" },
+  { column: "asset_type", labelKey: "table.category" },
+  { column: "market", labelKey: "table.market" },
+  { column: "total_expense_ratio", labelKey: "table.ter" },
+  { column: "ytd_rate_of_return", labelKey: "table.ytd" },
+  { column: "rate_1y", labelKey: "table.1y" },
+  { column: "rate_3ya", labelKey: "table.3y" },
 ];
 
 interface MobileSortDrawerProps {
@@ -42,6 +43,7 @@ export function MobileSortDrawer({
   onOpenChange,
   isRelevanceMode = false,
 }: MobileSortDrawerProps) {
+  const { t } = useTranslation();
   const handleSelect = (column: string) => {
     onSortChange(column);
     onOpenChange(false);
@@ -51,7 +53,7 @@ export function MobileSortDrawer({
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="max-h-[85vh]">
         <DrawerHeader className="text-left border-b border-border-light pb-4">
-          <DrawerTitle>Ordenar por</DrawerTitle>
+          <DrawerTitle>{t("table.sortBy")}</DrawerTitle>
         </DrawerHeader>
 
         <div className="px-4 py-2 overflow-y-auto">
@@ -65,7 +67,7 @@ export function MobileSortDrawer({
                 "bg-primary-light text-primary font-medium"
               )}
             >
-              <span>Relevancia</span>
+              <span>{t("table.relevance")}</span>
               <Check className="h-5 w-5 text-primary" />
             </div>
           )}
@@ -89,7 +91,7 @@ export function MobileSortDrawer({
                 )}
                 onClick={() => handleSelect(option.column)}
               >
-                <span>{option.label}</span>
+                <span>{t(option.labelKey)}</span>
                 <div className="flex items-center gap-2">
                   {isSelected && direction && (
                     <span className="text-sm text-primary">

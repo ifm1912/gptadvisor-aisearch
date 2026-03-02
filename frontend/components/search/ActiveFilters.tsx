@@ -9,6 +9,7 @@ import { useSearchStore } from "@/lib/store";
 import { isFilterGroup } from "@/lib/utils";
 import { getAllFilters } from "@/components/filters/filter-config";
 import { generateFilterDisplayLabel } from "@/components/filters/filter-types";
+import { useTranslation } from "@/lib/i18n";
 import type { FilterCondition, FilterGroup } from "@/types";
 
 interface ActiveFiltersProps {
@@ -29,12 +30,13 @@ const ALL_FILTERS = getAllFilters();
  * Get the display label for a filter condition
  * Always regenerates using the centralized function to ensure consistency
  */
-function getFilterLabel(filter: FilterCondition): string {
+function getFilterLabel(filter: FilterCondition, t?: (key: string) => string): string {
   // Always generate label using centralized function for consistency
-  return generateFilterDisplayLabel(filter, ALL_FILTERS);
+  return generateFilterDisplayLabel(filter, ALL_FILTERS, t);
 }
 
 export function ActiveFilters({ className, filtersOpen, onToggleFilters }: ActiveFiltersProps) {
+  const { t } = useTranslation();
   const { querySpec, removeFilter, clearAllFilters } = useSearchStore();
 
   // Flatten all filter conditions from the filter tree
@@ -81,7 +83,7 @@ export function ActiveFilters({ className, filtersOpen, onToggleFilters }: Activ
                 variant="filter"
                 className="animate-scale-in pr-1"
               >
-                <span>{getFilterLabel(filter)}</span>
+                <span>{getFilterLabel(filter, t as (k: string) => string)}</span>
                 <button
                   onClick={() => removeFilter(filter.id)}
                   className={cn(
@@ -101,7 +103,7 @@ export function ActiveFilters({ className, filtersOpen, onToggleFilters }: Activ
               onClick={clearAllFilters}
               className="text-text-muted hover:text-primary h-auto p-0"
             >
-              Limpiar todos
+              {t("filters.clearAllFilters")}
             </Button>
           </>
         )}
@@ -121,7 +123,7 @@ export function ActiveFilters({ className, filtersOpen, onToggleFilters }: Activ
             )}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">Filtros</span>
+            <span className="hidden md:inline">{t("filters.title")}</span>
             {filtersOpen ? (
               <ChevronUp className="h-3.5 w-3.5" />
             ) : (

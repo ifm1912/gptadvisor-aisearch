@@ -6,20 +6,21 @@ import { PerformanceLineChart } from "../charts/PerformanceLineChart";
 import { Button } from "@/components/ui/button";
 import { useProductPerformance, getDateRangeForPeriod } from "@/lib/hooks";
 import { Loader2 } from "lucide-react";
+import { useTranslation, type TranslationKey } from "@/lib/i18n";
 
 interface PerformanceTabProps {
   data: ProductDetailResponse;
 }
 
-const PERIODS: { value: PerformancePeriod; label: string }[] = [
-  { value: "1M", label: "1M" },
-  { value: "3M", label: "3M" },
-  { value: "6M", label: "6M" },
-  { value: "YTD", label: "YTD" },
-  { value: "1Y", label: "1A" },
-  { value: "3Y", label: "3A" },
-  { value: "5Y", label: "5A" },
-  { value: "MAX", label: "MAX" },
+const PERIODS: { value: PerformancePeriod; key: TranslationKey }[] = [
+  { value: "1M", key: "perf.period1M" },
+  { value: "3M", key: "perf.period3M" },
+  { value: "6M", key: "perf.period6M" },
+  { value: "YTD", key: "perf.periodYTD" },
+  { value: "1Y", key: "perf.period1Y" },
+  { value: "3Y", key: "perf.period3Y" },
+  { value: "5Y", key: "perf.period5Y" },
+  { value: "MAX", key: "perf.periodMAX" },
 ];
 
 function formatPercent(value: number | null | undefined): string {
@@ -42,6 +43,7 @@ function PerformanceCell({ value }: { value: number | null | undefined }) {
 }
 
 export function PerformanceTab({ data }: PerformanceTabProps) {
+  const { t } = useTranslation();
   const [selectedPeriod, setSelectedPeriod] = useState<PerformancePeriod>("1Y");
   const { instrument, performance: initialPerformance } = data;
 
@@ -72,7 +74,7 @@ export function PerformanceTab({ data }: PerformanceTabProps) {
       <div className="bg-background-sidebar/30 rounded-lg p-4">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           <h3 className="text-sm font-medium text-text-primary">
-            Evolución del rendimiento
+            {t("perf.evolution")}
           </h3>
           <div className="flex flex-wrap gap-1">
             {PERIODS.map((period) => (
@@ -83,7 +85,7 @@ export function PerformanceTab({ data }: PerformanceTabProps) {
                 className="h-7 px-2 text-xs"
                 onClick={() => setSelectedPeriod(period.value)}
               >
-                {period.label}
+                {t(period.key)}
               </Button>
             ))}
           </div>
@@ -101,7 +103,7 @@ export function PerformanceTab({ data }: PerformanceTabProps) {
           />
         ) : (
           <div className="h-64 flex items-center justify-center text-text-muted">
-            No hay datos de rendimiento disponibles
+            {t("perf.noData")}
           </div>
         )}
       </div>
@@ -109,7 +111,7 @@ export function PerformanceTab({ data }: PerformanceTabProps) {
       {/* Accumulated returns table */}
       <div className="bg-background-sidebar/30 rounded-lg p-4">
         <h3 className="text-sm font-medium text-text-primary mb-4">
-          Rentabilidad acumulada
+          {t("perf.accumulated")}
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -120,14 +122,14 @@ export function PerformanceTab({ data }: PerformanceTabProps) {
                 <th className="py-2 px-3 text-right font-medium text-text-secondary">3M</th>
                 <th className="py-2 px-3 text-right font-medium text-text-secondary">6M</th>
                 <th className="py-2 px-3 text-right font-medium text-text-secondary">YTD</th>
-                <th className="py-2 px-3 text-right font-medium text-text-secondary">1A</th>
-                <th className="py-2 px-3 text-right font-medium text-text-secondary">3A*</th>
-                <th className="py-2 px-3 text-right font-medium text-text-secondary">5A*</th>
+                <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("perf.period1Y")}</th>
+                <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("perf.col3Ya")}</th>
+                <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("perf.col5Ya")}</th>
               </tr>
             </thead>
             <tbody>
               <tr className="border-b border-border-light">
-                <td className="py-2 font-medium text-text-primary">Fondo</td>
+                <td className="py-2 font-medium text-text-primary">{t("perf.fund")}</td>
                 <td className="py-2 px-3 text-right"><PerformanceCell value={fundAcc?.MTD} /></td>
                 <td className="py-2 px-3 text-right"><PerformanceCell value={fundAcc?.M3} /></td>
                 <td className="py-2 px-3 text-right"><PerformanceCell value={fundAcc?.M6} /></td>
@@ -138,7 +140,7 @@ export function PerformanceTab({ data }: PerformanceTabProps) {
               </tr>
               {instrument.benchmarkName && (
                 <tr className="border-b border-border-light">
-                  <td className="py-2 font-medium text-text-secondary">Benchmark</td>
+                  <td className="py-2 font-medium text-text-secondary">{t("product.benchmark")}</td>
                   <td className="py-2 px-3 text-right"><PerformanceCell value={benchAcc?.MTD} /></td>
                   <td className="py-2 px-3 text-right"><PerformanceCell value={benchAcc?.M3} /></td>
                   <td className="py-2 px-3 text-right"><PerformanceCell value={benchAcc?.M6} /></td>
@@ -150,7 +152,7 @@ export function PerformanceTab({ data }: PerformanceTabProps) {
               )}
             </tbody>
           </table>
-          <p className="text-xs text-text-muted mt-2">* Rentabilidad anualizada</p>
+          <p className="text-xs text-text-muted mt-2">{t("perf.annualized")}</p>
         </div>
       </div>
 
@@ -158,16 +160,16 @@ export function PerformanceTab({ data }: PerformanceTabProps) {
       {yearlyReturns.length > 0 && (
         <div className="bg-background-sidebar/30 rounded-lg p-4">
           <h3 className="text-sm font-medium text-text-primary mb-4">
-            Rentabilidad por año
+            {t("perf.yearly")}
           </h3>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border-light">
-                  <th className="py-2 text-left font-medium text-text-secondary">Año</th>
-                  <th className="py-2 px-3 text-right font-medium text-text-secondary">Fondo</th>
+                  <th className="py-2 text-left font-medium text-text-secondary">{t("perf.year")}</th>
+                  <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("perf.fund")}</th>
                   {instrument.benchmarkName && (
-                    <th className="py-2 px-3 text-right font-medium text-text-secondary">Benchmark</th>
+                    <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("product.benchmark")}</th>
                   )}
                 </tr>
               </thead>

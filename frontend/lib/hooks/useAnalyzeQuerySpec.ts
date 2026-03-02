@@ -19,7 +19,7 @@ const MAX_CONVERSATION_TURNS = 5;
  *
  * The user sees results immediately while the AI works in parallel.
  */
-export function useAnalyzeQuerySpec() {
+export function useAnalyzeQuerySpec(lang?: string) {
   const {
     conversationHistory,
     setAIMessage,
@@ -50,7 +50,7 @@ export function useAnalyzeQuerySpec() {
       // Get the current result count from the store
       const currentResultCount = useSearchStore.getState().lastResultCount || 0;
 
-      return api.analyzeQuerySpec(querySpec, currentResultCount, context);
+      return api.analyzeQuerySpec(querySpec, currentResultCount, context, lang);
     },
     onMutate: () => {
       // NOTE: We do NOT call setLoading(true) here because:

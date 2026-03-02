@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { useProductDetail } from "@/lib/hooks";
+import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { ProductTabs } from "./ProductTabs";
 import { ProductHeader } from "./ProductHeader";
@@ -16,6 +17,7 @@ interface ProductDetailPageProps {
 export function ProductDetailPage({ fundId }: ProductDetailPageProps) {
   const router = useRouter();
   const { data, isLoading, error } = useProductDetail(fundId);
+  const { t } = useTranslation();
 
   const handleBack = () => {
     if (window.history.length > 1) {
@@ -38,10 +40,10 @@ export function ProductDetailPage({ fundId }: ProductDetailPageProps) {
                 "inline-flex items-center gap-1.5 text-sm text-text-muted",
                 "hover:text-text-secondary transition-colors"
               )}
-              aria-label="Volver a la búsqueda"
+              aria-label={t("product.backToSearch")}
             >
               <ArrowLeft className="h-4 w-4" />
-              Volver a búsqueda
+              {t("product.backToSearch")}
             </button>
 
             <ProductHeader

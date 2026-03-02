@@ -5,6 +5,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type { InstrumentInfo } from "@/types/product";
 import type { AccountInfo, AmountMode, OrderType, PurchaseFormState } from "@/types/purchase";
 import { estimateCommission, getEstimatedDate } from "../purchase-config";
+import { useTranslation } from "@/lib/i18n";
 
 interface OrderAmountProps {
   instrument: InstrumentInfo;
@@ -21,11 +22,12 @@ export function OrderAmount({
   onFormChange,
   isETF = false,
 }: OrderAmountProps) {
+  const { t } = useTranslation();
   const currency = instrument.currency ?? "EUR";
   const amount = parseFloat(formState.amount) || 0;
   const commission = estimateCommission(instrument.productType, amount);
   const estimatedDate = getEstimatedDate(instrument.productType);
-  const sharesLabel = isETF ? "participaciones" : "acciones";
+  const sharesLabel = isETF ? t("purchase.shares") : t("purchase.stocks");
   const nav = instrument.nav ?? 0;
 
   const formatCurrency = (value: number) =>
@@ -48,7 +50,7 @@ export function OrderAmount({
     <div className="space-y-6">
       <div className="border rounded-xl p-5 space-y-4">
         <Label className="text-sm font-semibold text-text-primary uppercase tracking-wide block">
-          ¿Cómo deseas comprar?
+          {t("purchase.howToBuy")}
         </Label>
         <RadioGroup
           value={formState.amountMode}
@@ -58,13 +60,13 @@ export function OrderAmount({
           <div className="flex items-center gap-2">
             <RadioGroupItem value="amount" id="mode-amount" />
             <Label htmlFor="mode-amount" className="text-sm cursor-pointer">
-              Por importe ({currency})
+              {t("purchase.byAmount").replace("{currency}", currency)}
             </Label>
           </div>
           <div className="flex items-center gap-2">
             <RadioGroupItem value="shares" id="mode-shares" />
             <Label htmlFor="mode-shares" className="text-sm cursor-pointer">
-              Por {sharesLabel}
+              {t("purchase.byShares").replace("{label}", sharesLabel)}
             </Label>
           </div>
         </RadioGroup>
@@ -73,8 +75,8 @@ export function OrderAmount({
       <div className="border rounded-xl p-5">
         <Label className="text-sm font-semibold text-text-primary uppercase tracking-wide mb-4 block">
           {formState.amountMode === "amount"
-            ? `Importe a invertir`
-            : `Número de ${sharesLabel}`}
+            ? t("purchase.amountToInvest")
+            : t("purchase.numberOfShares").replace("{label}", sharesLabel)}
         </Label>
         <div className="relative">
           <input
@@ -94,14 +96,14 @@ export function OrderAmount({
         </div>
         {formState.amountMode === "amount" && (
           <p className="text-sm text-text-secondary text-right mt-2">
-            Máximo {formatCurrency(account.availableBalance)}
+            {t("purchase.maxBalance").replace("{amount}", formatCurrency(account.availableBalance))}
           </p>
         )}
       </div>
 
       <div className="border rounded-xl p-5 space-y-4">
         <Label className="text-sm font-semibold text-text-primary uppercase tracking-wide block">
-          Tipo de orden
+          {t("purchase.orderType")}
         </Label>
         <RadioGroup
           value={formState.orderType}
@@ -113,22 +115,22 @@ export function OrderAmount({
           <div className="flex items-center gap-2">
             <RadioGroupItem value="market" id="order-market" />
             <Label htmlFor="order-market" className="text-sm cursor-pointer">
-              A mercado
-              <span className="text-text-muted ml-1">(se ejecuta al mejor precio disponible)</span>
+              {t("purchase.marketOrder")}
+              <span className="text-text-muted ml-1">{t("purchase.marketOrderDesc")}</span>
             </Label>
           </div>
           <div className="flex items-center gap-2">
             <RadioGroupItem value="limit" id="order-limit" />
             <Label htmlFor="order-limit" className="text-sm cursor-pointer">
-              Limitada
-              <span className="text-text-muted ml-1">(se ejecuta al precio indicado o mejor)</span>
+              {t("purchase.limitOrder")}
+              <span className="text-text-muted ml-1">{t("purchase.limitOrderDesc")}</span>
             </Label>
           </div>
           <div className="flex items-center gap-2">
             <RadioGroupItem value="stop" id="order-stop" />
             <Label htmlFor="order-stop" className="text-sm cursor-pointer">
-              Stop
-              <span className="text-text-muted ml-1">(se lanza al alcanzar el precio indicado)</span>
+              {t("purchase.stopOrder")}
+              <span className="text-text-muted ml-1">{t("purchase.stopOrderDesc")}</span>
             </Label>
           </div>
         </RadioGroup>
@@ -136,7 +138,9 @@ export function OrderAmount({
         {formState.orderType !== "market" && (
           <div className="pt-2">
             <Label className="text-sm text-text-secondary mb-2 block">
-              Precio {formState.orderType === "limit" ? "límite" : "de activación"} ({currency})
+              {t("purchase.priceLabel")
+                .replace("{type}", formState.orderType === "limit" ? "límite" : "de activación")
+                .replace("{currency}", currency)}
             </Label>
             <input
               type="text"
@@ -155,19 +159,19 @@ export function OrderAmount({
 
       <div className="border rounded-xl p-5 space-y-3">
         <div className="flex justify-between text-sm">
-          <span className="text-text-secondary">Precio actual (simulado)</span>
+          <span className="text-text-secondary">{t("purchase.simulatedPrice")}</span>
           <span className="text-text-primary font-medium">
             {nav > 0 ? formatPrice(nav) : "N/A"}
           </span>
         </div>
         <div className="flex justify-between text-sm">
-          <span className="text-text-secondary">Comisión estimada</span>
+          <span className="text-text-secondary">{t("purchase.estimatedFee")}</span>
           <span className="text-text-primary font-medium">
             {amount > 0 ? formatCurrency(commission) : "-"}
           </span>
         </div>
         <div className="flex justify-between text-sm">
-          <span className="text-text-secondary">Fecha estimada de liquidación</span>
+          <span className="text-text-secondary">{t("purchase.settlementDate")}</span>
           <span className="text-text-primary font-medium">{estimatedDate}</span>
         </div>
       </div>

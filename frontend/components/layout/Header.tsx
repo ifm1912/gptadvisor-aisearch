@@ -14,6 +14,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useBrand } from "@/lib/brand";
+import { useTranslation } from "@/lib/i18n";
 
 interface HeaderProps {
   className?: string;
@@ -23,6 +24,7 @@ export function Header({ className }: HeaderProps) {
   const pathname = usePathname();
   const isProductPage = pathname.startsWith("/product/");
   const { config } = useBrand();
+  const { t } = useTranslation();
 
   return (
     <header
@@ -68,7 +70,7 @@ export function Header({ className }: HeaderProps) {
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              <p>Notificaciones</p>
+              <p>{t("layout.notifications")}</p>
             </TooltipContent>
           </Tooltip>
 
@@ -84,7 +86,7 @@ export function Header({ className }: HeaderProps) {
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              <p>Mi cuenta</p>
+              <p>{t("layout.myAccount")}</p>
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>

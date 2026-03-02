@@ -406,10 +406,10 @@ export const api = {
    * Natural language search (uses AI agent)
    * POST /search/nl
    */
-  async searchNL(query: string, context?: SearchContext): Promise<SearchNLResponse> {
+  async searchNL(query: string, context?: SearchContext, lang?: string): Promise<SearchNLResponse> {
     const response = await authFetch(`${API_BASE}/search/nl`, {
       method: "POST",
-      body: JSON.stringify({ query, context }),
+      body: JSON.stringify({ query, context, lang }),
     });
     return handleResponse<SearchNLResponse>(response);
   },
@@ -421,7 +421,8 @@ export const api = {
   async analyzeQuerySpec(
     querySpec: QuerySpec,
     resultCount: number,
-    context?: SearchContext
+    context?: SearchContext,
+    lang?: string
   ): Promise<AnalyzeResponse> {
     const transformed = transformQuerySpec(querySpec);
     const response = await authFetch(`${API_BASE}/search/nl/analyze`, {
@@ -430,6 +431,7 @@ export const api = {
         appliedQuerySpec: transformed,
         resultCount,
         context,
+        lang,
       }),
     });
     return handleResponse<AnalyzeResponse>(response);
@@ -557,11 +559,12 @@ export const api = {
   async *searchNLStream(
     query: string,
     context?: SearchContext,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    lang?: string
   ): AsyncGenerator<SSEEvent> {
     const response = await authFetch(`${API_BASE}/search/nl/stream`, {
       method: "POST",
-      body: JSON.stringify({ query, context }),
+      body: JSON.stringify({ query, context, lang }),
       signal,
     });
 

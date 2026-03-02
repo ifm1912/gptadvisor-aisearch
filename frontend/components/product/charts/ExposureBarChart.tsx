@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import type { ExposureItem } from "@/types/product";
 import { useBrand } from "@/lib/brand";
+import { useTranslation } from "@/lib/i18n";
 
 interface ExposureBarChartProps {
   items: ExposureItem[];
@@ -45,11 +46,12 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
 export function ExposureBarChart({ items, maxItems = 8 }: ExposureBarChartProps) {
   const { config } = useBrand();
   const colors = config.chartColors;
+  const { t } = useTranslation();
 
   if (!items || items.length === 0) {
     return (
       <div className="h-48 flex items-center justify-center text-text-muted">
-        No hay datos disponibles
+        {t("chart.noData")}
       </div>
     );
   }
@@ -67,7 +69,7 @@ export function ExposureBarChart({ items, maxItems = 8 }: ExposureBarChartProps)
 
     if (otherWeight > 0) {
       sortedItems.push({
-        name: "Otros",
+        name: t("chart.others"),
         weight: otherWeight,
       });
     }

@@ -1,4 +1,5 @@
 import type { Fund } from "@/types";
+import type { TranslationKey } from "@/lib/i18n";
 
 export const mockFunds: Fund[] = [
   {
@@ -363,6 +364,15 @@ export const mockFunds: Fund[] = [
   },
 ];
 
+export const aiSuggestionKeys: TranslationKey[] = [
+  "search.suggestion1",
+  "search.suggestion2",
+  "search.suggestion3",
+  "search.suggestion4",
+  "search.suggestion5",
+];
+
+/** @deprecated Use aiSuggestionKeys with useTranslation() instead */
 export const aiSuggestions = [
   "Quiero tener exposición a oro",
   "Fondos que inviertan en IA",

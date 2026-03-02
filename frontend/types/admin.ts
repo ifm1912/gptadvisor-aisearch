@@ -6,6 +6,7 @@ export interface BrandProfile {
   logo?: { src: string; width: number; height: number } | null;
   favicon?: string | null;
   entity?: string | null;
+  lang?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -20,10 +21,12 @@ export interface BrandProfileCreate {
   primaryColor: string;
   secondaryColor: string;
   entity?: string | null;
+  lang?: string | null;
 }
 
 export type BrandProfileUpdate = Partial<BrandProfileCreate> & {
   logo?: { src: string; width: number; height: number } | null;
   favicon?: string | null;
   entity?: string | null;
+  lang?: string | null;
 };

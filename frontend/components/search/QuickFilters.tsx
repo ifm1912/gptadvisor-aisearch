@@ -5,13 +5,14 @@ import { ChevronDown, ChevronUp, X, Search, Loader2 } from "lucide-react";
 import { cn, debounce } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
 import { useIsMobile } from "@/lib/hooks";
+import { useTranslation, type TranslationKey } from "@/lib/i18n";
 import { api } from "@/lib/api";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { findFilterById, getAllFilters } from "@/components/filters/filter-config";
-import { generateFilterDisplayLabel } from "@/components/filters/filter-types";
+import { generateFilterDisplayLabel, resolveLabel } from "@/components/filters/filter-types";
 import type { ColumnOption, TextSearchOption } from "@/types/api";
 import type { FilterCondition, FilterGroup } from "@/types";
 
@@ -169,21 +170,27 @@ function upsertMultiSelectFilter(
  */
 function getMultiSelectButtonLabel(
   values: string[],
-  options: { value: string; label: string }[],
-  placeholder: string
+  options: { value: string; label: string; i18nKey?: string }[],
+  placeholder: string,
+  t: (key: TranslationKey) => string
 ): string {
   if (values.length === 0) {
     return placeholder;
   }
   if (values.length <= 2) {
     return values
-      .map((v) => options.find((o) => o.value === v)?.label || v)
+      .map((v) => {
+        const opt = options.find((o) => o.value === v);
+        return opt ? resolveLabel(opt.i18nKey, opt.label, t as (k: string) => string) : v;
+      })
       .join(", ");
   }
-  return `${values.length} seleccionados`;
+  return t("filters.nSelected").replace("{n}", String(values.length));
 }
 
 export function QuickFilters({ className }: QuickFiltersProps) {
+  const { t } = useTranslation();
+  const rl = (key: string | undefined, fb: string) => resolveLabel(key, fb, t as (k: string) => string);
   const { querySpec, updateFilters, setAdvancedFiltersOpen } = useSearchStore();
 
   // Mobile detection and collapsed state
@@ -348,7 +355,8 @@ export function QuickFilters({ className }: QuickFiltersProps) {
                 {getMultiSelectButtonLabel(
                   productTypeValues,
                   productTypeOptions,
-                  isMobile ? "Producto" : "Tipo de producto"
+                  isMobile ? t("table.type") : t("filter.productType"),
+                  t
                 )}
               </span>
               {productTypeValues.length > 0 ? (
@@ -381,7 +389,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
                     toggleFilterValue("product_type", opt.value, productTypeValues, "equals")
                   }
                 />
-                {opt.label}
+                {rl(opt.i18nKey, opt.label)}
               </label>
             ))}
           </PopoverContent>
@@ -402,7 +410,8 @@ export function QuickFilters({ className }: QuickFiltersProps) {
                 {getMultiSelectButtonLabel(
                   assetTypeValues,
                   assetTypeOptions,
-                  "Categoría"
+                  t("filter.category"),
+                  t
                 )}
               </span>
               {assetTypeValues.length > 0 ? (
@@ -435,7 +444,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
                     toggleFilterValue("asset_type", opt.value, assetTypeValues, "contains")
                   }
                 />
-                {opt.label}
+                {rl(opt.i18nKey, opt.label)}
               </label>
             ))}
           </PopoverContent>
@@ -449,7 +458,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
             onClick={() => setExpanded(true)}
             className="h-11 px-3 text-primary hover:text-primary hover:bg-primary-light"
           >
-            +3 filtros
+            {t("filters.moreFilters")}
             <ChevronDown className="ml-1 h-4 w-4" />
           </Button>
         )}
@@ -472,7 +481,8 @@ export function QuickFilters({ className }: QuickFiltersProps) {
                 {getMultiSelectButtonLabel(
                   currencyValues,
                   currencyOptions,
-                  "Divisa"
+                  t("filter.currency"),
+                  t
                 )}
               </span>
               {currencyValues.length > 0 ? (
@@ -492,7 +502,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
             <div className="flex items-center border-b border-border-light px-3">
               <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
               <Input
-                placeholder="Buscar..."
+                placeholder={t("filters.search")}
                 value={currencySearch}
                 onChange={(e) => setCurrencySearch(e.target.value)}
                 className="h-9 border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
@@ -501,7 +511,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
             <div className="max-h-[200px] overflow-y-auto p-1">
               {filteredCurrencyOptions.length === 0 ? (
                 <p className="py-4 text-center text-sm text-muted-foreground">
-                  Sin resultados
+                  {t("filters.noResults")}
                 </p>
               ) : (
                 filteredCurrencyOptions.map((opt) => (
@@ -543,7 +553,8 @@ export function QuickFilters({ className }: QuickFiltersProps) {
                 {getMultiSelectButtonLabel(
                   riskValues,
                   riskOptions,
-                  "Riesgo"
+                  t("filterCat.risk"),
+                  t
                 )}
               </span>
               {riskValues.length > 0 ? (
@@ -576,7 +587,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
                     toggleFilterValue("risk", opt.value, riskValues, "equals")
                   }
                 />
-                {opt.label}
+                {rl(opt.i18nKey, opt.label)}
               </label>
             ))}
           </PopoverContent>
@@ -595,7 +606,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               )}
             >
               <span className="truncate">
-                {managerValue || (isMobile ? "Gestora" : "Gestora...")}
+                {managerValue || (isMobile ? t("product.manager") : `${t("product.manager")}...`)}
               </span>
               {managerValue ? (
                 <X
@@ -615,7 +626,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
               <Input
                 ref={inputRef}
-                placeholder="Buscar gestora..."
+                placeholder={`${t("filters.search")}`}
                 value={managerSearch}
                 onChange={(e) => handleManagerSearchChange(e.target.value)}
                 className="h-10 border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
@@ -629,7 +640,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
                 // Show search results
                 managerSuggestions.length === 0 && !managerLoading ? (
                   <p className="py-6 text-center text-sm text-muted-foreground">
-                    Sin resultados
+                    {t("filters.noResults")}
                   </p>
                 ) : (
                   managerSuggestions.map((opt) => (
@@ -657,7 +668,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
                   </div>
                 ) : managerOptions.length === 0 ? (
                   <p className="py-6 text-center text-sm text-muted-foreground">
-                    Cargando gestoras...
+                    {t("filters.loading")}
                   </p>
                 ) : (
                   managerOptions.map((opt) => (
@@ -690,7 +701,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
             onClick={() => setExpanded(false)}
             className="h-11 px-3 text-text-muted hover:text-text-primary"
           >
-            Menos
+            {t("home.less")}
             <ChevronUp className="ml-1 h-4 w-4" />
           </Button>
         )}
@@ -710,8 +721,8 @@ export function QuickFilters({ className }: QuickFiltersProps) {
             isMobile && "w-full mt-2" // Full width on mobile
           )}
         >
-          <span className="hidden md:inline">Filtros Avanzados</span>
-          <span className="md:hidden">Avanzados</span>
+          <span className="hidden md:inline">{t("filters.advanced")}</span>
+          <span className="md:hidden">{t("filters.advancedShort")}</span>
         </Button>
       </div>
     </div>

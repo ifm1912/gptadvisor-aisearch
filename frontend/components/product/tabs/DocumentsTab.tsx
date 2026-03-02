@@ -4,15 +4,16 @@ import type { DocumentInfo } from "@/types/product";
 import { FileText, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useTranslation, type TranslationKey } from "@/lib/i18n";
 
 interface DocumentsTabProps {
   documents: DocumentInfo[];
 }
 
-function formatDate(dateStr: string | null | undefined): string {
+function formatDate(dateStr: string | null | undefined, locale: string = "es-ES"): string {
   if (!dateStr) return "";
   try {
-    return new Intl.DateTimeFormat("es-ES", {
+    return new Intl.DateTimeFormat(locale, {
       year: "numeric",
       month: "short",
       day: "numeric",
@@ -22,23 +23,23 @@ function formatDate(dateStr: string | null | undefined): string {
   }
 }
 
-function getDocumentTypeLabel(type: string | null | undefined): string {
-  if (!type) return "Documento";
+function getDocumentTypeLabel(type: string | null | undefined, t: (key: TranslationKey) => string): string {
+  if (!type) return t("doc.document");
 
   const typeLabels: Record<string, string> = {
     kid: "KID",
     kiid: "KID",
-    mr: "Informe mensual",
-    mc: "Informe comercial",
-    bro: "Folleto",
-    sp: "Informe semestral",
-    factsheet: "Ficha mensual",
-    prospectus: "Folleto",
-    annual_report: "Informe anual",
-    semi_annual_report: "Informe semestral",
-    quarterly_report: "Informe trimestral",
-    sustainability: "Sostenibilidad",
-    other: "Otro",
+    mr: t("doc.monthlyReport"),
+    mc: t("doc.commercialReport"),
+    bro: t("doc.brochure"),
+    sp: t("doc.semiAnnualReport"),
+    factsheet: t("doc.factsheet"),
+    prospectus: t("doc.prospectus"),
+    annual_report: t("doc.annualReport"),
+    semi_annual_report: t("doc.semiAnnualReport"),
+    quarterly_report: t("doc.quarterlyReport"),
+    sustainability: t("doc.sustainability"),
+    other: t("doc.other"),
   };
 
   return typeLabels[type.toLowerCase()] || type;
@@ -60,6 +61,9 @@ function getLanguageLabel(lang: string | null | undefined): string {
 }
 
 function DocumentCard({ document }: { document: DocumentInfo }) {
+  const { t, lang } = useTranslation();
+  const locale = lang === "en" ? "en-US" : "es-ES";
+
   return (
     <div className="flex items-center justify-between p-4 bg-background-sidebar/30 rounded-lg hover:bg-background-sidebar/50 transition-colors">
       <div className="flex items-center gap-3">
@@ -72,7 +76,7 @@ function DocumentCard({ document }: { document: DocumentInfo }) {
           </div>
           <div className="flex items-center gap-2 mt-1">
             <Badge variant="outline" className="text-xs">
-              {getDocumentTypeLabel(document.documentType || document.type)}
+              {getDocumentTypeLabel(document.documentType || document.type, t)}
             </Badge>
             {document.language && (
               <Badge variant="secondary" className="text-xs">
@@ -81,7 +85,7 @@ function DocumentCard({ document }: { document: DocumentInfo }) {
             )}
             {document.date && (
               <span className="text-xs text-text-muted">
-                {formatDate(document.date)}
+                {formatDate(document.date, locale)}
               </span>
             )}
           </div>
@@ -95,7 +99,7 @@ function DocumentCard({ document }: { document: DocumentInfo }) {
           onClick={() => window.open(document.url!, "_blank")}
         >
           <ExternalLink className="h-4 w-4" />
-          <span className="hidden sm:inline">Abrir</span>
+          <span className="hidden sm:inline">{t("doc.open")}</span>
         </Button>
       )}
     </div>
@@ -103,10 +107,12 @@ function DocumentCard({ document }: { document: DocumentInfo }) {
 }
 
 export function DocumentsTab({ documents }: DocumentsTabProps) {
+  const { t } = useTranslation();
+
   if (!documents || documents.length === 0) {
     return (
       <div className="text-center py-12 text-text-muted">
-        No hay documentos disponibles
+        {t("doc.noDocuments")}
       </div>
     );
   }
@@ -127,7 +133,7 @@ export function DocumentsTab({ documents }: DocumentsTabProps) {
     if (idxA !== -1 && idxB !== -1) return idxA - idxB;
     if (idxA !== -1) return -1;
     if (idxB !== -1) return 1;
-    return getDocumentTypeLabel(a).localeCompare(getDocumentTypeLabel(b));
+    return getDocumentTypeLabel(a, t).localeCompare(getDocumentTypeLabel(b, t));
   });
 
   return (
@@ -135,7 +141,7 @@ export function DocumentsTab({ documents }: DocumentsTabProps) {
       {sortedTypes.map((type) => (
         <div key={type}>
           <h3 className="text-sm font-medium text-text-primary mb-3">
-            {getDocumentTypeLabel(type)}
+            {getDocumentTypeLabel(type, t)}
           </h3>
           <div className="space-y-2">
             {groupedDocs[type].map((doc) => (

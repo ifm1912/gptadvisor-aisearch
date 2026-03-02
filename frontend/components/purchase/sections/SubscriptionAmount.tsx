@@ -12,6 +12,7 @@ import {
 import type { InstrumentInfo } from "@/types/product";
 import type { AccountInfo, PurchaseFormState, PurchaseFrequency } from "@/types/purchase";
 import { estimateCommission, getEstimatedDate } from "../purchase-config";
+import { useTranslation } from "@/lib/i18n";
 
 interface SubscriptionAmountProps {
   instrument: InstrumentInfo;
@@ -26,6 +27,7 @@ export function SubscriptionAmount({
   formState,
   onFormChange,
 }: SubscriptionAmountProps) {
+  const { t } = useTranslation();
   const currency = instrument.currency ?? "EUR";
   const amount = parseFloat(formState.amount) || 0;
   const commission = estimateCommission(instrument.productType, amount);
@@ -51,7 +53,7 @@ export function SubscriptionAmount({
     <div className="space-y-6">
       <div className="border rounded-xl p-5">
         <Label className="text-sm font-semibold text-text-primary uppercase tracking-wide mb-4 block">
-          Importe a suscribir
+          {t("purchase.subscriptionAmount")}
         </Label>
         <div className="relative">
           <input
@@ -70,40 +72,40 @@ export function SubscriptionAmount({
           </span>
         </div>
         <p className="text-sm text-text-secondary text-right mt-2">
-          Máximo {formatCurrency(account.availableBalance)}
+          {t("purchase.maxBalance").replace("{amount}", formatCurrency(account.availableBalance))}
         </p>
       </div>
 
       <div className="border rounded-xl p-5 space-y-3">
         <div className="flex justify-between text-sm">
-          <span className="text-text-secondary">Comisión de suscripción (est.)</span>
+          <span className="text-text-secondary">{t("purchase.subscriptionFee")}</span>
           <span className="text-text-primary font-medium">
             {amount > 0 ? formatCurrency(commission) : "-"}
           </span>
         </div>
         <div className="flex justify-between text-sm">
-          <span className="text-text-secondary">NAV actual</span>
+          <span className="text-text-secondary">{t("purchase.currentNav")}</span>
           <span className="text-text-primary font-medium">
             {instrument.nav != null ? formatPrice(instrument.nav) : "N/A"}
           </span>
         </div>
         {instrument.maxEntryCharge != null && (
           <div className="flex justify-between text-sm">
-            <span className="text-text-secondary">Comisión máx. entrada</span>
+            <span className="text-text-secondary">{t("purchase.maxEntryFee")}</span>
             <span className="text-text-primary font-medium">
               {(instrument.maxEntryCharge * 100).toFixed(2)}%
             </span>
           </div>
         )}
         <div className="flex justify-between text-sm">
-          <span className="text-text-secondary">Fecha estimada de ejecución</span>
+          <span className="text-text-secondary">{t("purchase.estimatedDate")}</span>
           <span className="text-text-primary font-medium">{estimatedDate}</span>
         </div>
       </div>
 
       <div className="border rounded-xl p-5 space-y-4">
         <Label className="text-sm font-semibold text-text-primary uppercase tracking-wide block">
-          Suscripción periódica
+          {t("purchase.periodicSubscription")}
         </Label>
         <RadioGroup
           value={formState.periodicSubscription ? "yes" : "no"}
@@ -115,13 +117,13 @@ export function SubscriptionAmount({
           <div className="flex items-center gap-2">
             <RadioGroupItem value="no" id="periodic-no" />
             <Label htmlFor="periodic-no" className="text-sm cursor-pointer">
-              No
+              {t("filters.no")}
             </Label>
           </div>
           <div className="flex items-center gap-2">
             <RadioGroupItem value="yes" id="periodic-yes" />
             <Label htmlFor="periodic-yes" className="text-sm cursor-pointer">
-              Sí
+              {t("filters.yes")}
             </Label>
           </div>
         </RadioGroup>
@@ -129,7 +131,7 @@ export function SubscriptionAmount({
         {formState.periodicSubscription && (
           <div className="pt-2">
             <Label className="text-sm text-text-secondary mb-2 block">
-              Frecuencia
+              {t("purchase.frequency")}
             </Label>
             <Select
               value={formState.frequency}
@@ -141,10 +143,10 @@ export function SubscriptionAmount({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="monthly">Mensual</SelectItem>
-                <SelectItem value="quarterly">Trimestral</SelectItem>
-                <SelectItem value="semiannual">Semestral</SelectItem>
-                <SelectItem value="annual">Anual</SelectItem>
+                <SelectItem value="monthly">{t("purchase.monthly")}</SelectItem>
+                <SelectItem value="quarterly">{t("purchase.quarterly")}</SelectItem>
+                <SelectItem value="semiannual">{t("purchase.semiAnnual")}</SelectItem>
+                <SelectItem value="annual">{t("purchase.annual")}</SelectItem>
               </SelectContent>
             </Select>
           </div>

@@ -9,11 +9,12 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { useTranslation } from "@/lib/i18n";
 
 interface ProfileCreateDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: { name: string; primaryColor: string; secondaryColor: string; entity?: string }) => Promise<void>;
+  onSubmit: (data: { name: string; primaryColor: string; secondaryColor: string; entity?: string; lang?: string }) => Promise<void>;
   isPending: boolean;
 }
 
@@ -23,38 +24,41 @@ export function ProfileCreateDialog({
   onSubmit,
   isPending,
 }: ProfileCreateDialogProps) {
+  const { t } = useTranslation();
   const [name, setName] = useState("");
   const [primaryColor, setPrimaryColor] = useState("#EC0000");
   const [secondaryColor, setSecondaryColor] = useState("#374151");
   const [entity, setEntity] = useState("");
+  const [lang, setLang] = useState("es");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    await onSubmit({ name: name.trim(), primaryColor, secondaryColor, entity: entity.trim() || undefined });
+    await onSubmit({ name: name.trim(), primaryColor, secondaryColor, entity: entity.trim() || undefined, lang });
     setName("");
     setPrimaryColor("#EC0000");
     setSecondaryColor("#374151");
     setEntity("");
+    setLang("es");
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Nuevo perfil de diseño</DialogTitle>
+          <DialogTitle>{t("admin.newProfile")}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="mb-1.5 block text-sm font-medium text-gray-700">
-              Nombre
+              {t("admin.profileName")}
             </label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ej: Bankinter, Dark Mode..."
+              placeholder={t("admin.profileNamePlaceholder")}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               autoFocus
               required
@@ -63,25 +67,39 @@ export function ProfileCreateDialog({
 
           <div>
             <label className="mb-1.5 block text-sm font-medium text-gray-700">
-              Entidad
+              {t("admin.entityLabel")}
             </label>
             <input
               type="text"
               value={entity}
               onChange={(e) => setEntity(e.target.value)}
-              placeholder="Ej: Santander, Bankinter..."
+              placeholder={t("admin.entityPlaceholder")}
               maxLength={100}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
             <p className="mt-1 text-xs text-gray-400">
-              Se usa en el prompt del agente IA
+              {t("admin.entityPromptHint")}
             </p>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-gray-700">
+              {t("admin.agentLang")}
+            </label>
+            <select
+              value={lang}
+              onChange={(e) => setLang(e.target.value)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            >
+              <option value="es">{t("admin.langEs")}</option>
+              <option value="en">{t("admin.langEn")}</option>
+            </select>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                Color primario
+                {t("admin.primaryColor")}
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -101,7 +119,7 @@ export function ProfileCreateDialog({
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                Color secundario
+                {t("admin.secondaryColor")}
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -127,7 +145,7 @@ export function ProfileCreateDialog({
               onClick={() => onOpenChange(false)}
               className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
-              Cancelar
+              {t("filters.cancel")}
             </button>
             <button
               type="submit"
@@ -135,7 +153,7 @@ export function ProfileCreateDialog({
               className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-hover disabled:opacity-50"
             >
               {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Crear perfil
+              {t("admin.createProfile")}
             </button>
           </DialogFooter>
         </form>

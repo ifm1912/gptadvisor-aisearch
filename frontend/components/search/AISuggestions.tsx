@@ -5,24 +5,28 @@ import { Sparkles, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
 import { useNLSearchStream, useIsMobile } from "@/lib/hooks";
-import { aiSuggestions } from "@/data/mockFunds";
+import { useTranslation, type TranslationKey } from "@/lib/i18n";
+import { useBrand } from "@/lib/brand";
+import { aiSuggestionKeys } from "@/data/mockFunds";
 
 interface AISuggestionsProps {
   className?: string;
 }
 
-const LOADING_MESSAGES = [
-  "Analizando tu consulta...",
-  "Buscando fondos relevantes...",
-  "Procesando filtros...",
-  "Preparando resultados...",
+const LOADING_MESSAGE_KEYS: TranslationKey[] = [
+  "ai.loading.1",
+  "ai.loading.2",
+  "ai.loading.3",
+  "ai.loading.4",
 ];
 
 // Number of visible suggestions on mobile when collapsed
 const MOBILE_VISIBLE_COUNT = 3;
 
 export function AISuggestions({ className }: AISuggestionsProps) {
-  const { searchNL } = useNLSearchStream();
+  const { t } = useTranslation();
+  const { config } = useBrand();
+  const { searchNL } = useNLSearchStream(config.metadata.locale);
   const isLoading = useSearchStore((state) => state.isLoading);
   const isAIThinking = useSearchStore((state) => state.isAIThinking);
   const isSearching = isLoading || isAIThinking;
@@ -33,9 +37,9 @@ export function AISuggestions({ className }: AISuggestionsProps) {
 
   // Determine visible suggestions
   const visibleSuggestions = isMobile && !showAll
-    ? aiSuggestions.slice(0, MOBILE_VISIBLE_COUNT)
-    : aiSuggestions;
-  const hiddenCount = aiSuggestions.length - MOBILE_VISIBLE_COUNT;
+    ? aiSuggestionKeys.slice(0, MOBILE_VISIBLE_COUNT)
+    : aiSuggestionKeys;
+  const hiddenCount = aiSuggestionKeys.length - MOBILE_VISIBLE_COUNT;
 
   // Limpiar la sugerencia activa cuando termina la búsqueda
   useEffect(() => {
@@ -50,7 +54,7 @@ export function AISuggestions({ className }: AISuggestionsProps) {
     if (!isSearching) return;
 
     const interval = setInterval(() => {
-      setLoadingMessageIndex((prev) => (prev + 1) % LOADING_MESSAGES.length);
+      setLoadingMessageIndex((prev) => (prev + 1) % LOADING_MESSAGE_KEYS.length);
     }, 4000);
 
     return () => clearInterval(interval);
@@ -77,20 +81,21 @@ export function AISuggestions({ className }: AISuggestionsProps) {
           <Sparkles className="h-4 w-4 text-primary animate-pulse-soft" />
         )}
         <span className="text-sm font-medium text-text-secondary">
-          {isSearching ? LOADING_MESSAGES[loadingMessageIndex] : "Búsquedas sugeridas para ti"}
+          {isSearching ? t(LOADING_MESSAGE_KEYS[loadingMessageIndex]) : t("search.suggestions")}
         </span>
       </div>
 
       {/* Suggestions Chips */}
       <div className="flex flex-wrap gap-2">
-        {visibleSuggestions.map((suggestion, index) => {
-          const isActive = activeSuggestion === suggestion && isSearching;
-          const isOtherActive = activeSuggestion !== null && activeSuggestion !== suggestion && isSearching;
+        {visibleSuggestions.map((key, index) => {
+          const label = t(key);
+          const isActive = activeSuggestion === label && isSearching;
+          const isOtherActive = activeSuggestion !== null && activeSuggestion !== label && isSearching;
 
           return (
             <button
-              key={suggestion}
-              onClick={() => handleSuggestionClick(suggestion)}
+              key={key}
+              onClick={() => handleSuggestionClick(label)}
               disabled={isSearching}
               className={cn(
                 // Compact on mobile
@@ -126,7 +131,7 @@ export function AISuggestions({ className }: AISuggestionsProps) {
                 {isActive && (
                   <Loader2 className="h-3 w-3 animate-spin" />
                 )}
-                {suggestion}
+                {label}
               </span>
             </button>
           );
@@ -153,12 +158,12 @@ export function AISuggestions({ className }: AISuggestionsProps) {
           >
             {showAll ? (
               <>
-                Menos
+                {t("home.less")}
                 <ChevronUp className="h-3 w-3" />
               </>
             ) : (
               <>
-                +{hiddenCount} más
+                {t("home.more").replace("{n}", String(hiddenCount))}
                 <ChevronDown className="h-3 w-3" />
               </>
             )}

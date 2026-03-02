@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { generateBrand } from "@/lib/brand/generator";
 import type { BrandSeed } from "@/lib/brand/types";
+import { useTranslation } from "@/lib/i18n";
 
 interface BrandPreviewCardProps {
   primaryColor: string;
@@ -11,6 +12,7 @@ interface BrandPreviewCardProps {
 }
 
 export function BrandPreviewCard({ primaryColor, secondaryColor, logoSrc }: BrandPreviewCardProps) {
+  const { t } = useTranslation();
   const config = useMemo(() => {
     const seed: BrandSeed = {
       id: "_preview",
@@ -34,7 +36,7 @@ export function BrandPreviewCard({ primaryColor, secondaryColor, logoSrc }: Bran
 
   return (
     <div className="space-y-1.5">
-      <label className="text-sm font-medium text-gray-700">Vista previa</label>
+      <label className="text-sm font-medium text-gray-700">{t("admin.preview")}</label>
       <div className="overflow-hidden rounded-xl border border-gray-200">
         {/* Header */}
         <div
@@ -57,7 +59,7 @@ export function BrandPreviewCard({ primaryColor, secondaryColor, logoSrc }: Bran
             className="rounded-lg px-4 py-1.5 text-xs font-semibold text-white"
             style={{ backgroundColor: p.DEFAULT }}
           >
-            Buscar
+            {t("admin.search")}
           </button>
         </div>
 

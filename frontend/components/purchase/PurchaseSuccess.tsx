@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/lib/i18n";
 
 interface PurchaseSuccessProps {
   fundId: string;
@@ -11,6 +12,7 @@ interface PurchaseSuccessProps {
 }
 
 export function PurchaseSuccess({ fundId, operationRef, productName }: PurchaseSuccessProps) {
+  const { t } = useTranslation();
   const router = useRouter();
 
   return (
@@ -21,16 +23,15 @@ export function PurchaseSuccess({ fundId, operationRef, productName }: PurchaseS
       </div>
 
       <h2 className="text-2xl font-bold text-text-primary mb-2">
-        Operación registrada
+        {t("purchase.successTitle")}
       </h2>
       <p className="text-text-secondary mb-6 max-w-md">
-        Tu orden sobre <span className="font-medium text-text-primary">{productName}</span> ha
-        sido registrada correctamente.
+        {t("purchase.successMessage").replace("{name}", productName)}
       </p>
 
       <div className="bg-background-sidebar rounded-xl px-6 py-4 mb-8">
         <p className="text-xs text-text-muted uppercase tracking-wide mb-1">
-          Referencia de operación
+          {t("purchase.reference")}
         </p>
         <p className="text-lg font-mono font-semibold text-text-primary">
           {operationRef}
@@ -38,8 +39,7 @@ export function PurchaseSuccess({ fundId, operationRef, productName }: PurchaseS
       </div>
 
       <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800 mb-8 max-w-sm">
-        Recuerda: esta es una operación de demostración. No se ha ejecutado ninguna
-        orden real.
+        {t("purchase.demoReminder")}
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3">
@@ -47,10 +47,10 @@ export function PurchaseSuccess({ fundId, operationRef, productName }: PurchaseS
           variant="outline"
           onClick={() => router.push(`/product/${fundId}`)}
         >
-          Volver al producto
+          {t("purchase.backToProduct")}
         </Button>
         <Button onClick={() => router.push("/")}>
-          Ir a búsqueda
+          {t("purchase.goToSearch")}
         </Button>
       </div>
     </div>

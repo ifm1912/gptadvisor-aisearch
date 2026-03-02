@@ -6,6 +6,7 @@ import { ExposureBarChart } from "../charts/ExposureBarChart";
 import { HoldingsTreemap } from "../charts/HoldingsTreemap";
 import { Button } from "@/components/ui/button";
 import { BarChart3, Table2, LayoutGrid, List } from "lucide-react";
+import { useTranslation, type TranslationKey } from "@/lib/i18n";
 
 interface ExposuresTabProps {
   exposures: ExposureData | null;
@@ -14,6 +15,7 @@ interface ExposuresTabProps {
 type ViewMode = "chart" | "table";
 
 function ExposureTable({ items }: { items: ExposureItem[] }) {
+  const { t } = useTranslation();
   const sortedItems = [...items].sort((a, b) => b.weight - a.weight);
 
   return (
@@ -21,8 +23,8 @@ function ExposureTable({ items }: { items: ExposureItem[] }) {
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border-light">
-            <th className="py-2 text-left font-medium text-text-secondary">Nombre</th>
-            <th className="py-2 px-3 text-right font-medium text-text-secondary">Peso</th>
+            <th className="py-2 text-left font-medium text-text-secondary">{t("exp.name")}</th>
+            <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("exp.weight")}</th>
           </tr>
         </thead>
         <tbody>
@@ -53,6 +55,8 @@ function ExposureSection({
   viewModes: Record<string, ViewMode>;
   onToggleView: (key: string) => void;
 }) {
+  const { t } = useTranslation();
+
   if (!items || items.length === 0) return null;
 
   const viewMode = viewModes[sectionKey] || "chart";
@@ -67,7 +71,7 @@ function ExposureSection({
             size="sm"
             className="h-7 w-7 p-0"
             onClick={() => viewMode !== "chart" && onToggleView(sectionKey)}
-            title="Ver gráfico"
+            title={t("exp.viewChart")}
           >
             <BarChart3 className="h-3.5 w-3.5" />
           </Button>
@@ -76,7 +80,7 @@ function ExposureSection({
             size="sm"
             className="h-7 w-7 p-0"
             onClick={() => viewMode !== "table" && onToggleView(sectionKey)}
-            title="Ver tabla"
+            title={t("exp.viewTable")}
           >
             <Table2 className="h-3.5 w-3.5" />
           </Button>
@@ -102,13 +106,15 @@ function PositionsList({
   viewMode: PositionsViewMode;
   onToggleView: () => void;
 }) {
+  const { t } = useTranslation();
+
   if (!items || items.length === 0) return null;
 
   return (
     <div className="bg-background-sidebar/30 rounded-lg p-4">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-medium text-text-primary">
-          Top 10 posiciones
+          {t("exp.top10")}
         </h3>
         <div className="flex gap-1">
           <Button
@@ -116,7 +122,7 @@ function PositionsList({
             size="sm"
             className="h-7 w-7 p-0"
             onClick={() => viewMode !== "treemap" && onToggleView()}
-            title="Ver treemap"
+            title={t("exp.viewTreemap")}
           >
             <LayoutGrid className="h-3.5 w-3.5" />
           </Button>
@@ -125,7 +131,7 @@ function PositionsList({
             size="sm"
             className="h-7 w-7 p-0"
             onClick={() => viewMode !== "list" && onToggleView()}
-            title="Ver lista"
+            title={t("exp.viewList")}
           >
             <List className="h-3.5 w-3.5" />
           </Button>
@@ -159,6 +165,7 @@ function PositionsList({
 }
 
 export function ExposuresTab({ exposures }: ExposuresTabProps) {
+  const { t } = useTranslation();
   const [viewModes, setViewModes] = useState<Record<string, ViewMode>>({});
   const [positionsViewMode, setPositionsViewMode] = useState<PositionsViewMode>("treemap");
 
@@ -173,15 +180,15 @@ export function ExposuresTab({ exposures }: ExposuresTabProps) {
     setPositionsViewMode((prev) => (prev === "treemap" ? "list" : "treemap"));
   };
 
-  const exposureSections: { title: string; key: keyof ExposureData }[] = [
-    { title: "Distribución geográfica", key: "country" },
-    { title: "Distribución por divisa", key: "currency" },
-    { title: "Sectores de renta variable", key: "equitySector" },
-    { title: "Sectores de renta fija", key: "bondSector" },
-    { title: "Capitalización de mercado", key: "marketCap" },
-    { title: "Clase de activo", key: "assetClass" },
-    { title: "Vencimiento (Renta Fija)", key: "maturity" },
-    { title: "Calidad crediticia", key: "creditQuality" },
+  const exposureSections: { titleKey: TranslationKey; key: keyof ExposureData }[] = [
+    { titleKey: "exp.geoDistribution", key: "country" },
+    { titleKey: "exp.currencyDistribution", key: "currency" },
+    { titleKey: "exp.equitySectors", key: "equitySector" },
+    { titleKey: "exp.bondSectors", key: "bondSector" },
+    { titleKey: "exp.marketCap", key: "marketCap" },
+    { titleKey: "exp.assetClass", key: "assetClass" },
+    { titleKey: "exp.maturity", key: "maturity" },
+    { titleKey: "exp.creditQuality", key: "creditQuality" },
   ];
 
   const hasAnyData = exposures && (
@@ -192,7 +199,7 @@ export function ExposuresTab({ exposures }: ExposuresTabProps) {
   if (!hasAnyData) {
     return (
       <div className="text-center py-12 text-text-muted">
-        No hay datos de exposición disponibles
+        {t("exp.noData")}
       </div>
     );
   }
@@ -200,12 +207,12 @@ export function ExposuresTab({ exposures }: ExposuresTabProps) {
   return (
     <div className="space-y-6">
       <div className="grid md:grid-cols-2 gap-6">
-        {exposureSections.map(({ title, key }) => (
+        {exposureSections.map((section) => (
           <ExposureSection
-            key={key}
-            title={title}
-            items={exposures[key] as ExposureItem[]}
-            sectionKey={key}
+            key={section.key}
+            title={t(section.titleKey)}
+            items={exposures[section.key] as ExposureItem[]}
+            sectionKey={section.key}
             viewModes={viewModes}
             onToggleView={toggleView}
           />

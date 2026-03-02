@@ -55,6 +55,8 @@ import {
   parseAllFilters,
   type ParsedFilter,
 } from "./filter-parsing";
+import { resolveLabel } from "./filter-types";
+import { useTranslation, type TranslationKey } from "@/lib/i18n";
 
 // ============================================================================
 // Types for simplified filter values
@@ -487,13 +489,15 @@ interface TextFilterInputProps {
 }
 
 function TextFilterInput({ filterDef, value, onChange }: TextFilterInputProps) {
+  const { t } = useTranslation();
   const isFuzzy = filterDef.dataType === "text_fuzzy";
+  const label = resolveLabel(filterDef.i18nKey, filterDef.label, t as (k: string) => string);
 
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         <Input
-          placeholder={`Buscar ${filterDef.label.toLowerCase()}...`}
+          placeholder={t("filters.searchIn" as TranslationKey).replace("{label}", label.toLowerCase())}
           value={value.textValue || ""}
           onChange={(e) =>
             onChange({
@@ -517,7 +521,7 @@ function TextFilterInput({ filterDef, value, onChange }: TextFilterInputProps) {
       </div>
       {isFuzzy && (
         <p className="text-xs text-text-muted">
-          Búsqueda aproximada activada
+          {t("filters.fuzzyEnabled" as TranslationKey)}
         </p>
       )}
     </div>
@@ -539,6 +543,8 @@ function CategoryFilterInput({
   options,
   isLoading = false,
 }: CategoryFilterInputProps) {
+  const { t } = useTranslation();
+  const rl = (key: string | undefined, fb: string) => resolveLabel(key, fb, t as (k: string) => string);
   const selectedValues = value.selectedValues || [];
   const [showAll, setShowAll] = useState(false);
 
@@ -547,7 +553,7 @@ function CategoryFilterInput({
     return (
       <div className="text-sm text-text-muted italic py-2 flex items-center gap-2">
         <div className="animate-spin h-4 w-4 border-2 border-primary border-t-transparent rounded-full" />
-        Cargando opciones...
+        {t("filters.loadingOptions" as TranslationKey)}
       </div>
     );
   }
@@ -556,7 +562,7 @@ function CategoryFilterInput({
   if (!options || options.length === 0) {
     return (
       <div className="text-sm text-text-muted italic py-2">
-        No hay opciones disponibles para este filtro.
+        {t("filters.noOptions" as TranslationKey)}
       </div>
     );
   }
@@ -580,8 +586,7 @@ function CategoryFilterInput({
       {selectedValues.length > 0 && (
         <div className="flex items-center justify-between">
           <span className="text-xs text-text-muted">
-            {selectedValues.length} seleccionado
-            {selectedValues.length !== 1 ? "s" : ""}
+            {t("filters.nSelected" as TranslationKey).replace("{n}", String(selectedValues.length))}
           </span>
           <Button
             variant="ghost"
@@ -589,7 +594,7 @@ function CategoryFilterInput({
             className="h-6 text-xs"
             onClick={clearAll}
           >
-            Limpiar
+            {t("filters.clearAllShort" as TranslationKey)}
           </Button>
         </div>
       )}
@@ -610,7 +615,7 @@ function CategoryFilterInput({
               checked={selectedValues.includes(opt.value)}
               onCheckedChange={() => toggleValue(opt.value)}
             />
-            <span className="text-sm truncate">{opt.label}</span>
+            <span className="text-sm truncate">{rl(opt.i18nKey, opt.label)}</span>
           </label>
         ))}
       </div>
@@ -625,12 +630,12 @@ function CategoryFilterInput({
           {showAll ? (
             <>
               <ChevronUp className="h-3 w-3 mr-1" />
-              Mostrar menos
+              {t("action.showLess" as TranslationKey)}
             </>
           ) : (
             <>
               <ChevronDown className="h-3 w-3 mr-1" />
-              Mostrar {options.length - 8} más
+              {t("filters.showNMore" as TranslationKey).replace("{n}", String(options.length - 8))}
             </>
           )}
         </Button>
@@ -648,27 +653,22 @@ interface NumericFilterInputProps {
 
 type RangeMode = "range" | "gt" | "lt";
 
-const RANGE_MODE_LABELS: Record<RangeMode, string> = {
-  range: "Entre",
-  gt: "Mayor que",
-  lt: "Menor que",
-};
-
-const RANGE_MODE_SHORT: Record<RangeMode, string> = {
-  range: "Entre",
-  gt: ">",
-  lt: "<",
-};
-
 function NumericFilterInput({
   filterDef,
   value,
   onChange,
   compact = false,
 }: NumericFilterInputProps) {
+  const { t } = useTranslation();
   const isPercent = filterDef.unit === "percent";
   const unit = isPercent ? "%" : "";
   const mode = value.rangeMode || "range";
+
+  const rangeModeLabel = (m: RangeMode) => {
+    if (m === "range") return t("filters.between" as TranslationKey);
+    if (m === "gt") return t("filters.greaterThan" as TranslationKey);
+    return t("filters.lessThan" as TranslationKey);
+  };
 
   // State for pending mode change confirmation
   const [pendingMode, setPendingMode] = useState<RangeMode | null>(null);
@@ -721,7 +721,7 @@ function NumericFilterInput({
             className="flex-1 text-xs h-7 px-2"
             onClick={() => handleModeChange("range")}
           >
-            {RANGE_MODE_SHORT.range}
+            {rangeModeLabel("range")}
           </Button>
           <Button
             variant={mode === "gt" ? "default" : "outline"}
@@ -729,7 +729,7 @@ function NumericFilterInput({
             className="flex-1 text-xs h-7 px-2"
             onClick={() => handleModeChange("gt")}
           >
-            {RANGE_MODE_SHORT.gt}
+            &gt;
           </Button>
           <Button
             variant={mode === "lt" ? "default" : "outline"}
@@ -737,7 +737,7 @@ function NumericFilterInput({
             className="flex-1 text-xs h-7 px-2"
             onClick={() => handleModeChange("lt")}
           >
-            {RANGE_MODE_SHORT.lt}
+            &lt;
           </Button>
         </div>
 
@@ -746,10 +746,10 @@ function NumericFilterInput({
           <ConfirmationBanner
             variant="warning"
             size="sm"
-            message={`Cambiar a "${RANGE_MODE_LABELS[pendingMode]}"`}
-            description="Se borrarán los valores actuales"
-            confirmText="Sí"
-            cancelText="No"
+            message={t("filters.changeTo" as TranslationKey).replace("{mode}", rangeModeLabel(pendingMode))}
+            description={t("filters.clearConfirm" as TranslationKey)}
+            confirmText={t("filters.yes" as TranslationKey)}
+            cancelText={t("filters.no" as TranslationKey)}
             onConfirm={() => applyModeChange(pendingMode)}
             onCancel={() => setPendingMode(null)}
           />
@@ -761,7 +761,7 @@ function NumericFilterInput({
             <div className="relative flex-1">
               <Input
                 type="number"
-                placeholder="Min"
+                placeholder={t("filters.min" as TranslationKey)}
                 value={value.rangeMin ?? ""}
                 onChange={(e) =>
                   onChange({
@@ -782,7 +782,7 @@ function NumericFilterInput({
             <div className="relative flex-1">
               <Input
                 type="number"
-                placeholder="Max"
+                placeholder={t("filters.max" as TranslationKey)}
                 value={value.rangeMax ?? ""}
                 onChange={(e) =>
                   onChange({
@@ -804,7 +804,7 @@ function NumericFilterInput({
           <div className="relative">
             <Input
               type="number"
-              placeholder={mode === "gt" ? "Mayor que..." : "Menor que..."}
+              placeholder={mode === "gt" ? t("filters.greaterThanPlaceholder" as TranslationKey) : t("filters.lessThanPlaceholder" as TranslationKey)}
               value={value.singleValue ?? ""}
               onChange={(e) =>
                 onChange({
@@ -837,7 +837,7 @@ function NumericFilterInput({
           className="flex-1 text-xs"
           onClick={() => handleModeChange("range")}
         >
-          Entre
+          {rangeModeLabel("range")}
         </Button>
         <Button
           variant={mode === "gt" ? "default" : "outline"}
@@ -845,7 +845,7 @@ function NumericFilterInput({
           className="flex-1 text-xs"
           onClick={() => handleModeChange("gt")}
         >
-          Mayor que
+          {rangeModeLabel("gt")}
         </Button>
         <Button
           variant={mode === "lt" ? "default" : "outline"}
@@ -853,7 +853,7 @@ function NumericFilterInput({
           className="flex-1 text-xs"
           onClick={() => handleModeChange("lt")}
         >
-          Menor que
+          {rangeModeLabel("lt")}
         </Button>
       </div>
 
@@ -862,10 +862,10 @@ function NumericFilterInput({
         <ConfirmationBanner
           variant="warning"
           size="sm"
-          message={`Cambiar de "${RANGE_MODE_LABELS[mode]}" a "${RANGE_MODE_LABELS[pendingMode]}"`}
-          description="Se borrarán los valores actuales del filtro"
-          confirmText="Cambiar"
-          cancelText="Mantener"
+          message={t("filters.changeFromTo" as TranslationKey).replace("{from}", rangeModeLabel(mode)).replace("{to}", rangeModeLabel(pendingMode))}
+          description={t("filters.clearConfirmFilter" as TranslationKey)}
+          confirmText={t("filters.change" as TranslationKey)}
+          cancelText={t("filters.keep" as TranslationKey)}
           onConfirm={() => applyModeChange(pendingMode)}
           onCancel={() => setPendingMode(null)}
         />
@@ -875,11 +875,11 @@ function NumericFilterInput({
       {mode === "range" ? (
         <div className="flex items-center gap-2">
           <div className="flex-1">
-            <Label className="text-xs text-text-muted">Desde</Label>
+            <Label className="text-xs text-text-muted">{t("filters.from" as TranslationKey)}</Label>
             <div className="relative">
               <Input
                 type="number"
-                placeholder="Min"
+                placeholder={t("filters.min" as TranslationKey)}
                 value={value.rangeMin ?? ""}
                 onChange={(e) =>
                   onChange({
@@ -899,11 +899,11 @@ function NumericFilterInput({
           </div>
           <span className="text-text-muted mt-5">—</span>
           <div className="flex-1">
-            <Label className="text-xs text-text-muted">Hasta</Label>
+            <Label className="text-xs text-text-muted">{t("filters.to" as TranslationKey)}</Label>
             <div className="relative">
               <Input
                 type="number"
-                placeholder="Max"
+                placeholder={t("filters.max" as TranslationKey)}
                 value={value.rangeMax ?? ""}
                 onChange={(e) =>
                   onChange({
@@ -926,7 +926,7 @@ function NumericFilterInput({
         <div className="relative">
           <Input
             type="number"
-            placeholder={mode === "gt" ? "Mayor que..." : "Menor que..."}
+            placeholder={mode === "gt" ? t("filters.greaterThanPlaceholder" as TranslationKey) : t("filters.lessThanPlaceholder" as TranslationKey)}
             value={value.singleValue ?? ""}
             onChange={(e) =>
               onChange({
@@ -959,6 +959,7 @@ function BooleanFilterInput({
   value,
   onChange,
 }: BooleanFilterInputProps) {
+  const { t } = useTranslation();
   const boolValue = value.booleanValue;
 
   return (
@@ -969,7 +970,7 @@ function BooleanFilterInput({
         className="flex-1"
         onClick={() => onChange({ ...value, booleanValue: null })}
       >
-        Cualquiera
+        {t("filters.any" as TranslationKey)}
       </Button>
       <Button
         variant={boolValue === true ? "default" : "outline"}
@@ -977,7 +978,7 @@ function BooleanFilterInput({
         className="flex-1"
         onClick={() => onChange({ ...value, booleanValue: true })}
       >
-        Sí
+        {t("filters.yes" as TranslationKey)}
       </Button>
       <Button
         variant={boolValue === false ? "default" : "outline"}
@@ -985,7 +986,7 @@ function BooleanFilterInput({
         className="flex-1"
         onClick={() => onChange({ ...value, booleanValue: false })}
       >
-        No
+        {t("filters.no" as TranslationKey)}
       </Button>
     </div>
   );
@@ -1006,14 +1007,17 @@ function ExposureFilterInput({
   options,
   loadingOptions,
 }: ExposureFilterInputProps) {
+  const { t } = useTranslation();
+  const rl = (key: string | undefined, fb: string) => resolveLabel(key, fb, t as (k: string) => string);
   const mode = value.exposureMode || "exists";
+  const label = rl(filterDef.i18nKey, filterDef.label);
 
   return (
     <div className="space-y-3">
       {/* Subtype selector */}
       <div>
         <Label className="text-xs text-text-muted mb-1 block">
-          Seleccionar {filterDef.label.toLowerCase()}
+          {t("filters.select" as TranslationKey)} {label.toLowerCase()}
         </Label>
         <Select
           value={value.exposureSubtype || ""}
@@ -1024,14 +1028,14 @@ function ExposureFilterInput({
           <SelectTrigger className="w-full">
             <SelectValue
               placeholder={
-                loadingOptions ? "Cargando..." : `Seleccionar ${filterDef.label.toLowerCase()}`
+                loadingOptions ? t("filters.loading" as TranslationKey) : `${t("filters.select" as TranslationKey)} ${label.toLowerCase()}`
               }
             />
           </SelectTrigger>
           <SelectContent>
             {options.map((opt) => (
               <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
+                {rl(opt.i18nKey, opt.label)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -1050,7 +1054,7 @@ function ExposureFilterInput({
                 onChange({ ...value, exposureMode: "exists", exposureWeight: undefined })
               }
             >
-              Tiene exposición
+              {t("filters.hasExposure" as TranslationKey)}
             </Button>
             <Button
               variant={mode === "gte" ? "default" : "outline"}
@@ -1058,7 +1062,7 @@ function ExposureFilterInput({
               className="flex-1 text-xs"
               onClick={() => onChange({ ...value, exposureMode: "gte" })}
             >
-              Peso mínimo
+              {t("filters.minWeight" as TranslationKey)}
             </Button>
           </div>
 
@@ -1066,7 +1070,7 @@ function ExposureFilterInput({
             <div className="relative">
               <Input
                 type="number"
-                placeholder="Peso mínimo..."
+                placeholder={t("filters.minWeight" as TranslationKey)}
                 value={value.exposureWeight ?? ""}
                 onChange={(e) =>
                   onChange({
@@ -1102,6 +1106,8 @@ function ExposureFuzzyFilterInput({
   value,
   onChange,
 }: ExposureFuzzyFilterInputProps) {
+  const { t } = useTranslation();
+  const label = resolveLabel(filterDef.i18nKey, filterDef.label, t as (k: string) => string);
   const mode = value.exposureMode || "exists";
 
   return (
@@ -1109,7 +1115,7 @@ function ExposureFuzzyFilterInput({
       {/* Text input for company name */}
       <div className="flex items-center gap-2">
         <Input
-          placeholder={`Buscar ${filterDef.label.toLowerCase()}...`}
+          placeholder={t("filters.searchIn" as TranslationKey).replace("{label}", label.toLowerCase())}
           value={value.textValue || ""}
           onChange={(e) =>
             onChange({
@@ -1143,7 +1149,7 @@ function ExposureFuzzyFilterInput({
                 onChange({ ...value, exposureMode: "exists", exposureWeight: undefined })
               }
             >
-              Tiene posición
+              {t("filters.hasPosition" as TranslationKey)}
             </Button>
             <Button
               variant={mode === "gte" ? "default" : "outline"}
@@ -1151,7 +1157,7 @@ function ExposureFuzzyFilterInput({
               className="flex-1 text-xs"
               onClick={() => onChange({ ...value, exposureMode: "gte" })}
             >
-              Peso mínimo
+              {t("filters.minWeight" as TranslationKey)}
             </Button>
           </div>
 
@@ -1159,7 +1165,7 @@ function ExposureFuzzyFilterInput({
             <div className="relative">
               <Input
                 type="number"
-                placeholder="Peso mínimo..."
+                placeholder={t("filters.minWeight" as TranslationKey)}
                 value={value.exposureWeight ?? ""}
                 onChange={(e) =>
                   onChange({
@@ -1181,7 +1187,7 @@ function ExposureFuzzyFilterInput({
 
           {mode === "exists" && (
             <p className="text-xs text-text-muted">
-              Búsqueda aproximada activada
+              {t("filters.fuzzyEnabled" as TranslationKey)}
             </p>
           )}
         </>
@@ -1205,6 +1211,29 @@ interface FilterFieldProps {
   loadingColumnOptions: Record<string, boolean>;
   onLoadColumnOptions: (column: string, endpoint: string) => void;
   compact?: boolean;
+}
+
+function FilterFieldHeader({ filterDef, hasValue, compact }: { filterDef: ExtendedFilterDefinition; hasValue: boolean; compact: boolean }) {
+  const { t } = useTranslation();
+  const rl = (key: string | undefined, fb: string) => resolveLabel(key, fb, t as (k: string) => string);
+  const label = filterDef.i18nKeyShort
+    ? rl(filterDef.i18nKeyShort, filterDef.labelShort || filterDef.label)
+    : filterDef.labelShort
+      ? filterDef.labelShort
+      : rl(filterDef.i18nKey, filterDef.label);
+
+  return (
+    <div className={cn("flex items-center justify-between", compact ? "mb-2" : "mb-3")}>
+      <h4 className={cn("font-medium text-text-primary", compact ? "text-xs" : "text-sm")}>
+        {label}
+      </h4>
+      {hasValue && (
+        <Badge variant="secondary" className="text-xs h-5 px-1.5">
+          {t("admin.active" as TranslationKey)}
+        </Badge>
+      )}
+    </div>
+  );
 }
 
 function FilterField({
@@ -1272,16 +1301,7 @@ function FilterField({
           : "border-border-light bg-white"
       )}
     >
-      <div className={cn("flex items-center justify-between", compact ? "mb-2" : "mb-3")}>
-        <h4 className={cn("font-medium text-text-primary", compact ? "text-xs" : "text-sm")}>
-          {filterDef.labelShort || filterDef.label}
-        </h4>
-        {hasValue && (
-          <Badge variant="secondary" className="text-xs h-5 px-1.5">
-            Activo
-          </Badge>
-        )}
-      </div>
+      <FilterFieldHeader filterDef={filterDef} hasValue={hasValue} compact={compact} />
 
       {/* Text input */}
       {(filterDef.dataType === "text" ||
@@ -1364,6 +1384,8 @@ function CategoriesSidebar({
   filterValues,
   searchQuery,
 }: CategoriesSidebarProps) {
+  const { t } = useTranslation();
+  const rl = (key: string | undefined, fb: string) => resolveLabel(key, fb, t as (k: string) => string);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set(["risk", "exposure"]));
 
   const toggleExpand = (id: string) => {
@@ -1464,7 +1486,7 @@ function CategoriesSidebar({
               isSelected ? "text-white" : "text-text-muted"
             )}
           />
-          <span className="truncate flex-1 text-left">{category.label}</span>
+          <span className="truncate flex-1 text-left">{rl(category.i18nKey, category.label)}</span>
           {hasChildren && (
             <ChevronRight
               className={cn(
@@ -1536,6 +1558,9 @@ function CategoryContentPanel({
   loadingColumnOptions,
   onLoadColumnOptions,
 }: CategoryContentPanelProps) {
+  const { t } = useTranslation();
+  const rl = (key: string | undefined, fb: string) => resolveLabel(key, fb, t as (k: string) => string);
+
   if (!category) {
     return (
       <div className="flex flex-col items-center justify-center h-full text-center p-6">
@@ -1543,10 +1568,10 @@ function CategoryContentPanel({
           <Filter className="h-6 w-6 text-primary" />
         </div>
         <h3 className="text-sm font-medium text-text-primary mb-1">
-          Selecciona una categoría
+          {t("filters.selectCategory" as TranslationKey)}
         </h3>
         <p className="text-xs text-text-muted">
-          Elige una categoría de la izquierda para ver los filtros disponibles
+          {t("filters.selectCategoryHint" as TranslationKey)}
         </p>
       </div>
     );
@@ -1623,10 +1648,10 @@ function CategoryContentPanel({
       <div className="px-4 py-2 border-b border-border-light bg-background-sidebar/30">
         <h3 className="font-medium text-text-primary flex items-center gap-2">
           {category.icon && <category.icon className="h-4 w-4 text-primary" />}
-          {category.label}
+          {rl(category.i18nKey, category.label)}
         </h3>
         <p className="text-xs text-text-muted mt-0.5">
-          {allFilters.length} filtros disponibles
+          {t("filters.filtersAvailable" as TranslationKey).replace("{n}", String(allFilters.length))}
         </p>
       </div>
 
@@ -1677,6 +1702,8 @@ function ActiveFiltersSummary({
   filterValues,
   onRemoveFilter,
 }: ActiveFiltersSummaryProps) {
+  const { t } = useTranslation();
+  const rl = (key: string | undefined, fb: string) => resolveLabel(key, fb, t as (k: string) => string);
   const activeFilters = useMemo(() => {
     const active: { id: string; label: string; summary: string }[] = [];
 
@@ -1693,10 +1720,10 @@ function ActiveFiltersSummary({
           // Translate values using options
           const labels = value.selectedValues.map((v) => {
             const opt = filterDef.options?.find((o) => o.value === v);
-            return opt?.label || v;
+            return opt ? rl(opt.i18nKey, opt.label) : v;
           });
           summary =
-            labels.length <= 2 ? labels.join(", ") : `${labels.length} valores`;
+            labels.length <= 2 ? labels.join(", ") : t("filters.nValues" as TranslationKey).replace("{n}", String(labels.length));
         } else if (value.rangeMode === "range") {
           if (value.rangeMin !== undefined && value.rangeMax !== undefined) {
             summary = `${value.rangeMin} - ${value.rangeMax}${filterDef.unit === "percent" ? "%" : ""}`;
@@ -1710,7 +1737,7 @@ function ActiveFiltersSummary({
         } else if (value.rangeMode === "lt" && value.singleValue !== undefined) {
           summary = `< ${value.singleValue}${filterDef.unit === "percent" ? "%" : ""}`;
         } else if (value.booleanValue !== null && value.booleanValue !== undefined) {
-          summary = value.booleanValue ? "Sí" : "No";
+          summary = value.booleanValue ? t("filters.yes" as TranslationKey) : t("filters.no" as TranslationKey);
         } else if (value.exposureSubtype) {
           summary =
             value.exposureMode === "gte" && value.exposureWeight
@@ -1720,14 +1747,15 @@ function ActiveFiltersSummary({
 
         active.push({
           id,
-          label: filterDef.labelShort || filterDef.label,
+          label: rl(filterDef.i18nKeyShort, filterDef.labelShort || "") || rl(filterDef.i18nKey, filterDef.label),
           summary,
         });
       }
     });
 
     return active;
-  }, [filterValues]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterValues, t]);
 
   if (activeFilters.length === 0) {
     return null;
@@ -1737,7 +1765,7 @@ function ActiveFiltersSummary({
     <div className="px-6 py-3 bg-background-sidebar border-b border-border-light">
       <div className="flex items-center gap-2 flex-wrap">
         <span className="text-xs font-medium text-text-secondary">
-          Filtros activos:
+          {t("filters.active" as TranslationKey)}
         </span>
         {activeFilters.map(({ id, label, summary }) => (
           <Badge
@@ -1776,6 +1804,8 @@ export function SimpleFiltersModal() {
     querySpec,
     updateFilters,
   } = useSearchStore();
+  const { t } = useTranslation();
+  const rl = (key: string | undefined, fb: string) => resolveLabel(key, fb, t as (k: string) => string);
 
   // Responsive detection
   const isMobile = useIsMobile();
@@ -1835,7 +1865,8 @@ export function SimpleFiltersModal() {
       const { editableFilters, readOnlyFilters: readOnly } = parseAllFilters(
         querySpec.filters,
         allFilterDefs,
-        SEARCH_TEXT_GROUP_ID
+        SEARCH_TEXT_GROUP_ID,
+        t as (k: string) => string
       );
       setFilterValues(editableFilters);
       setReadOnlyFilters(readOnly);
@@ -1843,6 +1874,7 @@ export function SimpleFiltersModal() {
       // Reset mobile view to categories when opening
       setMobileView("categories");
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [advancedFiltersOpen, querySpec.filters, allFilterDefs]);
 
   // Load exposure options (uses authenticated api client)
@@ -1996,7 +2028,7 @@ export function SimpleFiltersModal() {
         <div className="px-4 md:px-6 py-3 bg-amber-50 border-b border-amber-200 shrink-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-medium text-amber-700">
-              Filtros de solo lectura:
+              {t("filters.readOnly" as TranslationKey)}
             </span>
             {readOnlyFilters.map((filter) => (
               <Badge
@@ -2008,7 +2040,7 @@ export function SimpleFiltersModal() {
                 <button
                   onClick={() => handleRemoveReadOnlyFilter(filter.original.id)}
                   className="ml-1 p-0.5 rounded hover:bg-amber-200"
-                  title="Eliminar filtro"
+                  title={t("filters.deleteFilter" as TranslationKey)}
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -2016,7 +2048,7 @@ export function SimpleFiltersModal() {
             ))}
           </div>
           <p className="text-xs text-amber-600 mt-1">
-            Estos filtros fueron generados por IA y no pueden editarse, solo eliminarse.
+            {t("filters.aiGenerated" as TranslationKey)}
           </p>
         </div>
       )}
@@ -2033,15 +2065,15 @@ export function SimpleFiltersModal() {
         disabled={activeFilterCount === 0}
       >
         <Trash2 className="h-4 w-4 mr-2" />
-        <span className="hidden md:inline">Limpiar todo</span>
-        <span className="md:hidden">Limpiar</span>
+        <span className="hidden md:inline">{t("filters.clearAll" as TranslationKey)}</span>
+        <span className="md:hidden">{t("filters.clearAllShort" as TranslationKey)}</span>
       </Button>
       <div className="flex gap-2">
         <Button variant="outline" onClick={handleCancel} className="h-11 md:h-9">
-          Cancelar
+          {t("filters.cancel" as TranslationKey)}
         </Button>
         <Button onClick={handleApply} className="h-11 md:h-9">
-          Aplicar{activeFilterCount > 0 && ` (${activeFilterCount})`}
+          {t("filters.apply" as TranslationKey)}{activeFilterCount > 0 && ` (${activeFilterCount})`}
         </Button>
       </div>
     </div>
@@ -2058,7 +2090,7 @@ export function SimpleFiltersModal() {
                 <button
                   onClick={handleMobileBack}
                   className="p-2 -ml-2 rounded-lg hover:bg-background-sidebar transition-colors"
-                  aria-label="Volver a categorías"
+                  aria-label={t("filters.backToCategories" as TranslationKey)}
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
@@ -2067,13 +2099,13 @@ export function SimpleFiltersModal() {
                 <Filter className="h-5 w-5 text-primary" />
                 {mobileView === "categories" ? (
                   <>
-                    Filtros Avanzados
+                    {t("filters.advanced" as TranslationKey)}
                     {activeFilterCount > 0 && (
                       <Badge className="ml-2">{activeFilterCount}</Badge>
                     )}
                   </>
                 ) : (
-                  selectedCategory?.label || "Filtros"
+                  (selectedCategory ? rl(selectedCategory.i18nKey, selectedCategory.label) : t("filters.title" as TranslationKey))
                 )}
               </DrawerTitle>
             </div>
@@ -2099,7 +2131,7 @@ export function SimpleFiltersModal() {
                         <div className="flex items-center gap-2 px-2 py-1">
                           <Icon className="h-4 w-4 text-text-muted" />
                           <span className="text-sm font-medium text-text-secondary">
-                            {category.label}
+                            {rl(category.i18nKey, category.label)}
                           </span>
                         </div>
                         {category.children!.map((child) => {
@@ -2116,10 +2148,10 @@ export function SimpleFiltersModal() {
                               </div>
                               <div className="flex-1 text-left">
                                 <span className="font-medium text-text-primary">
-                                  {child.label}
+                                  {rl(child.i18nKey, child.label)}
                                 </span>
                                 <p className="text-xs text-text-muted">
-                                  {child.filters?.length || 0} filtros
+                                  {t("filters.filtersCount" as TranslationKey).replace("{n}", String(child.filters?.length || 0))}
                                 </p>
                               </div>
                               {childFilterCount > 0 && (
@@ -2145,10 +2177,10 @@ export function SimpleFiltersModal() {
                       </div>
                       <div className="flex-1 text-left">
                         <span className="font-medium text-text-primary">
-                          {category.label}
+                          {rl(category.i18nKey, category.label)}
                         </span>
                         <p className="text-xs text-text-muted">
-                          {category.filters?.length || 0} filtros
+                          {t("filters.filtersCount" as TranslationKey).replace("{n}", String(category.filters?.length || 0))}
                         </p>
                       </div>
                       {filterCount > 0 && (
@@ -2190,7 +2222,7 @@ export function SimpleFiltersModal() {
         <DialogHeader className="px-6 py-4 border-b border-border-light shrink-0">
           <DialogTitle className="flex items-center gap-2">
             <Filter className="h-5 w-5 text-primary" />
-            Filtros Avanzados
+            {t("filters.advanced" as TranslationKey)}
             {activeFilterCount > 0 && (
               <Badge className="ml-2">{activeFilterCount}</Badge>
             )}
@@ -2208,7 +2240,7 @@ export function SimpleFiltersModal() {
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" />
                 <Input
-                  placeholder="Buscar filtros..."
+                  placeholder={t("filters.searchFilters" as TranslationKey)}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-9 h-9 text-sm"

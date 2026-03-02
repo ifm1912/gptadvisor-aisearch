@@ -12,6 +12,7 @@ import { getPurchaseConfig, getMockAccount, generateOperationRef, estimateCommis
 import { PurchaseForm } from "./PurchaseForm";
 import { PurchaseConfirmDialog } from "./PurchaseConfirmDialog";
 import { PurchaseSuccess } from "./PurchaseSuccess";
+import { useTranslation } from "@/lib/i18n";
 
 interface PurchasePageProps {
   fundId: string;
@@ -56,6 +57,7 @@ function PurchasePageSkeleton() {
 }
 
 function PurchasePageError({ error }: { error: Error | null }) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-col items-center justify-center p-12 text-center">
       <div className="text-red-500 mb-4">
@@ -69,16 +71,17 @@ function PurchasePageError({ error }: { error: Error | null }) {
         </svg>
       </div>
       <h3 className="text-lg font-medium text-text-primary mb-2">
-        Error al cargar el producto
+        {t("product.errorLoading")}
       </h3>
       <p className="text-sm text-text-secondary">
-        {error?.message || "Error desconocido"}
+        {error?.message || t("product.unknownError")}
       </p>
     </div>
   );
 }
 
 export function PurchasePage({ fundId }: PurchasePageProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const { data, isLoading, error } = useProductDetail(fundId);
   const { user } = useAuth();
@@ -177,10 +180,10 @@ export function PurchasePage({ fundId }: PurchasePageProps) {
               "inline-flex items-center gap-1.5 text-sm text-text-muted",
               "hover:text-text-secondary transition-colors"
             )}
-            aria-label="Volver al producto"
+            aria-label={t("purchase.backToProduct")}
           >
             <ArrowLeft className="h-4 w-4" />
-            Volver al producto
+            {t("purchase.backToProduct")}
           </button>
 
           <div className="flex items-center gap-3">
@@ -205,7 +208,7 @@ export function PurchasePage({ fundId }: PurchasePageProps) {
           <div className="text-sm text-text-secondary">
             {parsedAmount > 0 && (
               <>
-                Total:{" "}
+                {t("purchase.total")}{" "}
                 <span className="font-bold text-text-primary text-base">
                   {formattedTotal}
                 </span>
@@ -218,7 +221,7 @@ export function PurchasePage({ fundId }: PurchasePageProps) {
             disabled={parsedAmount <= 0}
             className="min-w-[180px]"
           >
-            Continuar
+            {t("action.continue")}
           </Button>
         </div>
       </div>

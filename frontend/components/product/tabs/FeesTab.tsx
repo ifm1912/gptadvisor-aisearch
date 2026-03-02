@@ -1,6 +1,7 @@
 "use client";
 
 import type { InstrumentInfo } from "@/types/product";
+import { useTranslation } from "@/lib/i18n";
 
 interface FeesTabProps {
   instrument: InstrumentInfo;
@@ -34,6 +35,8 @@ function FeeRow({
 }
 
 export function FeesTab({ instrument }: FeesTabProps) {
+  const { t } = useTranslation();
+
   const hasFees =
     instrument.totalExpenseRatio !== null ||
     instrument.ongoingCharges !== null ||
@@ -45,7 +48,7 @@ export function FeesTab({ instrument }: FeesTabProps) {
   if (!hasFees) {
     return (
       <div className="text-center py-12 text-text-muted">
-        No hay datos de comisiones disponibles
+        {t("fees.noData")}
       </div>
     );
   }
@@ -63,21 +66,21 @@ export function FeesTab({ instrument }: FeesTabProps) {
       {hasMainFees && (
         <div className="bg-background-sidebar/30 rounded-lg p-4">
           <h3 className="text-sm font-medium text-text-primary mb-4">
-            Costes principales
+            {t("fees.mainCosts")}
           </h3>
           <div>
             {instrument.totalExpenseRatio != null && (
               <FeeRow
                 label="TER (Total Expense Ratio)"
                 value={formatPercent(instrument.totalExpenseRatio)}
-                description="Ratio total de gastos anuales"
+                description={t("fees.terDesc")}
               />
             )}
             {instrument.ongoingCharges != null && (
               <FeeRow
-                label="Gastos corrientes"
+                label={t("fees.ongoingCharges")}
                 value={formatPercent(instrument.ongoingCharges)}
-                description="Costes recurrentes anuales"
+                description={t("fees.ongoingChargesDesc")}
               />
             )}
           </div>
@@ -88,21 +91,21 @@ export function FeesTab({ instrument }: FeesTabProps) {
       {hasTransactionFees && (
         <div className="bg-background-sidebar/30 rounded-lg p-4">
           <h3 className="text-sm font-medium text-text-primary mb-4">
-            Comisiones de transacción
+            {t("fees.transactionFees")}
           </h3>
           <div>
             {instrument.maxEntryCharge != null && (
               <FeeRow
-                label="Comisión máxima de suscripción"
+                label={t("fees.maxEntry")}
                 value={formatPercent(instrument.maxEntryCharge)}
-                description="Coste máximo al comprar participaciones"
+                description={t("fees.maxEntryDesc")}
               />
             )}
             {instrument.maxExitCharge != null && (
               <FeeRow
-                label="Comisión máxima de reembolso"
+                label={t("fees.maxExit")}
                 value={formatPercent(instrument.maxExitCharge)}
-                description="Coste máximo al vender participaciones"
+                description={t("fees.maxExitDesc")}
               />
             )}
           </div>
@@ -113,21 +116,21 @@ export function FeesTab({ instrument }: FeesTabProps) {
       {hasManagementFees && (
         <div className="bg-background-sidebar/30 rounded-lg p-4">
           <h3 className="text-sm font-medium text-text-primary mb-4">
-            Comisiones de gestión
+            {t("fees.managementFees")}
           </h3>
           <div>
             {instrument.maxAnnualCharge != null && (
               <FeeRow
-                label="Comisión máxima de gestión"
+                label={t("fees.maxAnnual")}
                 value={formatPercent(instrument.maxAnnualCharge)}
-                description="Comisión anual de la gestora"
+                description={t("fees.maxAnnualDesc")}
               />
             )}
             {instrument.performanceFee != null && (
               <FeeRow
-                label="Comisión de éxito"
+                label={t("fees.performanceFee")}
                 value={formatPercent(instrument.performanceFee)}
-                description="Comisión sobre rentabilidad"
+                description={t("fees.performanceFeeDesc")}
               />
             )}
           </div>
@@ -137,12 +140,10 @@ export function FeesTab({ instrument }: FeesTabProps) {
       {/* Fee explanation */}
       <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
         <h4 className="text-sm font-medium text-amber-800 mb-2">
-          Nota sobre comisiones
+          {t("fees.note")}
         </h4>
         <p className="text-xs text-amber-700">
-          Los costes mostrados son los máximos permitidos según el folleto del fondo.
-          Las comisiones reales pueden ser inferiores. El TER incluye todos los gastos
-          corrientes del fondo excepto costes de transacción y comisiones de éxito.
+          {t("fees.disclaimer")}
         </p>
       </div>
     </div>

@@ -3,6 +3,7 @@
 import type { InstrumentInfo } from "@/types/product";
 import type { AccountInfo, ProductPurchaseConfig } from "@/types/purchase";
 import { formatProductType } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n";
 
 interface InfoRowProps {
   label: string;
@@ -37,6 +38,7 @@ interface OperationDetailsProps {
 }
 
 export function OperationDetails({ instrument, account, config }: OperationDetailsProps) {
+  const { t } = useTranslation();
   const formatCurrency = (value: number | null, currency: string = "EUR") => {
     if (value === null || value === undefined) return "N/A";
     return new Intl.NumberFormat("es-ES", {
@@ -50,20 +52,20 @@ export function OperationDetails({ instrument, account, config }: OperationDetai
   return (
     <div className="space-y-6">
       <div className="border rounded-xl p-4">
-        <SectionTitle>Datos del producto</SectionTitle>
+        <SectionTitle>{t("purchase.productData")}</SectionTitle>
         <div className="divide-y divide-border-light">
-          <InfoRow label="Nombre" value={instrument.name} />
-          <InfoRow label="ISIN" value={instrument.isin} />
-          <InfoRow label="Tipo" value={formatProductType(instrument.productType)} />
-          <InfoRow label="Gestora" value={instrument.managementCompanyName} />
-          <InfoRow label="Divisa" value={instrument.currency} />
+          <InfoRow label={t("table.name")} value={instrument.name} />
+          <InfoRow label={t("purchase.isin")} value={instrument.isin} />
+          <InfoRow label={t("purchase.type")} value={formatProductType(instrument.productType)} />
+          <InfoRow label={t("purchase.manager")} value={instrument.managementCompanyName} />
+          <InfoRow label={t("purchase.currency")} value={instrument.currency} />
           <InfoRow
-            label="NAV"
+            label={t("purchase.nav")}
             value={formatCurrency(instrument.nav, instrument.currency ?? "EUR")}
           />
           {instrument.navDate && (
             <InfoRow
-              label="Fecha NAV"
+              label={t("purchase.navDate")}
               value={new Intl.DateTimeFormat("es-ES", {
                 year: "numeric",
                 month: "short",
@@ -75,12 +77,12 @@ export function OperationDetails({ instrument, account, config }: OperationDetai
       </div>
 
       <div className="border rounded-xl p-4">
-        <SectionTitle>Cuenta asociada</SectionTitle>
+        <SectionTitle>{t("purchase.account")}</SectionTitle>
         <div className="divide-y divide-border-light">
-          <InfoRow label="Cuenta" value={account.accountName} />
-          <InfoRow label="Número" value={account.accountNumber} />
+          <InfoRow label={t("purchase.account")} value={account.accountName} />
+          <InfoRow label={t("purchase.accountNumber")} value={account.accountNumber} />
           <InfoRow
-            label="Saldo disponible"
+            label={t("purchase.availableBalance")}
             value={
               <span className="text-positive font-semibold">
                 {formatCurrency(account.availableBalance, account.currency)}
@@ -91,10 +93,10 @@ export function OperationDetails({ instrument, account, config }: OperationDetai
       </div>
 
       <div className="border rounded-xl p-4">
-        <SectionTitle>Titulares</SectionTitle>
+        <SectionTitle>{t("purchase.holders")}</SectionTitle>
         <div className="divide-y divide-border-light">
           {account.holders.map((holder, i) => (
-            <InfoRow key={i} label={`Titular ${i + 1}`} value={holder} />
+            <InfoRow key={i} label={t("purchase.holder").replace("{n}", String(i + 1))} value={holder} />
           ))}
         </div>
       </div>

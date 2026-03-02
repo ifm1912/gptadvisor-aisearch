@@ -13,38 +13,40 @@ import {
 import { cn } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
 import { useNLSearchStream, useAnalyzeQuerySpec, useIsMobile } from "@/lib/hooks";
+import { useTranslation, type TranslationKey } from "@/lib/i18n";
+import { useBrand } from "@/lib/brand";
 import type { ConversationTurn, FollowUpSuggestion } from "@/types/api";
 
 // ─── Shared utilities (from former AIMessageBox) ─────────────────────────────
 
-const THINKING_MESSAGES = [
-  "Buscando los mejores productos para ti...",
-  "Analizando opciones de inversión...",
-  "Encontrando instrumentos que se ajusten a tu búsqueda...",
-  "Preparando recomendaciones personalizadas...",
+const THINKING_KEYS: TranslationKey[] = [
+  "ai.thinking.1",
+  "ai.thinking.2",
+  "ai.thinking.3",
+  "ai.thinking.4",
 ];
 
-const THINKING_MESSAGES_WITH_COUNT = [
-  "Analizando tus {count} fondos...",
-  "Preparando recomendaciones para {count} fondos...",
-  "Encontrando patrones en {count} fondos...",
-  "Evaluando opciones entre {count} fondos...",
+const THINKING_COUNT_KEYS: TranslationKey[] = [
+  "ai.thinkingCount.1",
+  "ai.thinkingCount.2",
+  "ai.thinkingCount.3",
+  "ai.thinkingCount.4",
 ];
 
-function ThinkingIndicator({ resultCount }: { resultCount?: number | null }) {
+function ThinkingIndicator({ resultCount, t }: { resultCount?: number | null; t: (key: TranslationKey) => string }) {
   const [messageIndex, setMessageIndex] = useState(0);
-  const messages = resultCount && resultCount > 0 ? THINKING_MESSAGES_WITH_COUNT : THINKING_MESSAGES;
+  const keys = resultCount && resultCount > 0 ? THINKING_COUNT_KEYS : THINKING_KEYS;
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setMessageIndex((prev) => (prev + 1) % messages.length);
+      setMessageIndex((prev) => (prev + 1) % keys.length);
     }, 3000);
     return () => clearInterval(interval);
-  }, [messages.length]);
+  }, [keys.length]);
 
   const message = resultCount && resultCount > 0
-    ? messages[messageIndex].replace("{count}", resultCount.toString())
-    : messages[messageIndex];
+    ? t(keys[messageIndex]).replace("{count}", resultCount.toString())
+    : t(keys[messageIndex]);
 
   return (
     <span className="text-sm text-text-secondary animate-fade-in" key={messageIndex}>
@@ -173,6 +175,7 @@ function AISearchHeader({
   onToggleHistory,
   onNewSearch,
   isMobile,
+  t,
 }: {
   lastQuery: string;
   searchDescription: string | null;
@@ -181,6 +184,7 @@ function AISearchHeader({
   onToggleHistory: () => void;
   onNewSearch: () => void;
   isMobile: boolean;
+  t: (key: TranslationKey) => string;
 }) {
   const displayText = searchDescription || `"${lastQuery}"`;
 
@@ -201,7 +205,7 @@ function AISearchHeader({
         )}
         title={searchDescription || lastQuery}
       >
-        <span className="text-text-secondary hidden md:inline">Tu búsqueda: </span>
+        <span className="text-text-secondary hidden md:inline">{t("search.yourSearch")} </span>
         <span className="font-medium text-text-primary">
           {displayText}
         </span>
@@ -218,7 +222,7 @@ function AISearchHeader({
             "whitespace-nowrap"
           )}
         >
-          {previousCount} {previousCount === 1 ? "anterior" : "anteriores"}
+          {previousCount} {previousCount === 1 ? t("search.previous_one") : t("search.previous_other")}
           {historyExpanded ? (
             <ChevronUp className="h-3 w-3" />
           ) : (
@@ -238,7 +242,7 @@ function AISearchHeader({
         )}
       >
         <RotateCcw className="h-3.5 w-3.5" />
-        {!isMobile && <span>Nueva búsqueda</span>}
+        {!isMobile && <span>{t("search.newSearch")}</span>}
       </button>
     </div>
   );
@@ -282,6 +286,7 @@ function SuggestionChipsContent({
   isSearching,
   activeFollowUp,
   isMobile,
+  t,
 }: {
   followUps: FollowUpSuggestion[];
   explanation: string | null;
@@ -291,6 +296,7 @@ function SuggestionChipsContent({
   isSearching: boolean;
   activeFollowUp: FollowUpSuggestion | null;
   isMobile: boolean;
+  t: (key: TranslationKey) => string;
 }) {
   const [inputValue, setInputValue] = useState("");
 
@@ -378,7 +384,7 @@ function SuggestionChipsContent({
             type="text"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
-            placeholder={isMobile ? "Pregunta de seguimiento..." : "Pregunta de seguimiento..."}
+            placeholder={t("search.followUp")}
             disabled={isSearching}
             className={cn(
               "flex-1 h-full bg-transparent",
@@ -432,8 +438,11 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
     setSearchDescription,
   } = useSearchStore();
 
-  const { searchFollowUp } = useNLSearchStream();
-  const { analyzeQuerySpec, isAnalyzing } = useAnalyzeQuerySpec();
+  const { t } = useTranslation();
+  const { config } = useBrand();
+  const locale = config.metadata.locale;
+  const { searchFollowUp } = useNLSearchStream(locale);
+  const { analyzeQuerySpec, isAnalyzing } = useAnalyzeQuerySpec(locale);
   const isMobile = useIsMobile();
 
   const isSearching = isAIThinking || isAnalyzing;
@@ -528,6 +537,7 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
           onToggleHistory={() => setHistoryExpanded(!historyExpanded)}
           onNewSearch={handleNewSearch}
           isMobile={isMobile}
+          t={t}
         />
 
         {/* Expanded history (previous turns) */}
@@ -547,7 +557,7 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
                   <Loader2 className="h-3.5 w-3.5 text-primary animate-spin" />
                 </div>
               </div>
-              <ThinkingIndicator resultCount={isAnalyzing ? lastResultCount : null} />
+              <ThinkingIndicator resultCount={isAnalyzing ? lastResultCount : null} t={t} />
             </div>
           ) : lastTurn ? (
             <>
@@ -586,7 +596,7 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
                       )}
                     >
                       <Sparkles className="h-3.5 w-3.5" />
-                      {!isMobile && <span>Refinar con IA</span>}
+                      {!isMobile && <span>{t("search.refineWithAI")}</span>}
                       {aiSuggestionsExpanded ? (
                         <ChevronUp className="h-3.5 w-3.5" />
                       ) : (
@@ -608,6 +618,7 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
                   isSearching={isSearching}
                   activeFollowUp={activeFollowUp}
                   isMobile={isMobile}
+                  t={t}
                 />
               )}
             </>

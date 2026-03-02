@@ -11,8 +11,10 @@ import { SimpleFiltersModal } from "@/components/filters/SimpleFiltersModal";
 import { HomeState } from "@/components/home";
 import { useHomeState } from "@/lib/hooks";
 import { useSearchStore } from "@/lib/store";
+import { useTranslation } from "@/lib/i18n";
 
 export default function SearchPage() {
+  const { t } = useTranslation();
   const isHomeState = useHomeState();
   const userQuery = useSearchStore((state) => state.userQuery);
   const isLoading = useSearchStore((state) => state.isLoading);
@@ -65,7 +67,7 @@ export default function SearchPage() {
             <section className="space-y-4 md:space-y-5">
               {isHomeState && (
                 <h2 className="text-sm font-medium text-text-secondary tracking-wide">
-                  Explorar instrumentos
+                  {t("search.explore")}
                 </h2>
               )}
 

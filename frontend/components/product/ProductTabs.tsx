@@ -1,6 +1,7 @@
 "use client";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useTranslation, type TranslationKey } from "@/lib/i18n";
 import type { ProductDetailResponse } from "@/types/product";
 import { SummaryTab } from "./tabs/SummaryTab";
 import { PerformanceTab } from "./tabs/PerformanceTab";
@@ -13,16 +14,18 @@ interface ProductTabsProps {
   data: ProductDetailResponse;
 }
 
-const tabItems = [
-  { value: "summary", label: "Resumen" },
-  { value: "performance", label: "Rentabilidad" },
-  { value: "risk", label: "Riesgo" },
-  { value: "fees", label: "Comisiones" },
-  { value: "exposures", label: "Desglose" },
-  { value: "documents", label: "Documentos" },
+const tabItems: { value: string; key: TranslationKey }[] = [
+  { value: "summary", key: "product.summary" },
+  { value: "performance", key: "product.performance" },
+  { value: "risk", key: "product.risk" },
+  { value: "fees", key: "product.fees" },
+  { value: "exposures", key: "product.exposures" },
+  { value: "documents", key: "product.documents" },
 ];
 
 export function ProductTabs({ data }: ProductTabsProps) {
+  const { t } = useTranslation();
+
   return (
     <Tabs defaultValue="summary" className="w-full">
       <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm -mx-6 px-6">
@@ -33,7 +36,7 @@ export function ProductTabs({ data }: ProductTabsProps) {
               value={tab.value}
               className="text-sm rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-text-primary data-[state=active]:shadow-none text-text-secondary hover:text-text-primary px-4 py-3 data-[state=active]:font-semibold"
             >
-              {tab.label}
+              {t(tab.key)}
             </TabsTrigger>
           ))}
         </TabsList>

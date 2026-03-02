@@ -14,6 +14,7 @@ import type { DataType, ExtendedFilterDefinition } from "./filter-types";
 import {
   findFilterDefinition,
   generateFilterDisplayLabel,
+  resolveLabel,
 } from "./filter-types";
 
 // ============================================================================
@@ -269,10 +270,11 @@ function conditionToSimpleValue(
  */
 function parseFilterCondition(
   condition: FilterCondition,
-  allFilters: ExtendedFilterDefinition[]
+  allFilters: ExtendedFilterDefinition[],
+  t?: (key: string) => string
 ): ParsedFilter {
   const filterDef = findFilterDefinition(condition, allFilters);
-  const displayLabel = generateFilterDisplayLabel(condition, allFilters);
+  const displayLabel = generateFilterDisplayLabel(condition, allFilters, t);
 
   // No filter definition = read-only
   if (!filterDef) {
@@ -281,7 +283,7 @@ function parseFilterCondition(
       isEditable: false,
       filterDef: undefined,
       displayLabel,
-      notEditableReason: "Campo de filtro desconocido",
+      notEditableReason: t?.("filters.unknownField") ?? "Campo de filtro desconocido",
     };
   }
 
@@ -292,7 +294,7 @@ function parseFilterCondition(
       isEditable: false,
       filterDef,
       displayLabel,
-      notEditableReason: `Operador "${condition.operator}" no soportado en la UI`,
+      notEditableReason: (t?.("filters.operatorNotSupported") ?? `Operador "${condition.operator}" no soportado en la UI`).replace("{op}", condition.operator),
     };
   }
 
@@ -314,7 +316,8 @@ function parseFilterCondition(
  */
 function parseOrGroupAsMultiSelect(
   group: FilterGroup,
-  allFilters: ExtendedFilterDefinition[]
+  allFilters: ExtendedFilterDefinition[],
+  t?: (key: string) => string
 ): ParsedFilter | null {
   if (group.logicalOperator !== "OR" || group.children.length === 0) {
     return null;
@@ -358,7 +361,7 @@ function parseOrGroupAsMultiSelect(
     original: group,
     isEditable: true,
     filterDef,
-    displayLabel: `${filterDef.labelShort || filterDef.label}: ${selectedValues.length} valores`,
+    displayLabel: `${resolveLabel(filterDef.i18nKeyShort, filterDef.labelShort || "", t) || resolveLabel(filterDef.i18nKey, filterDef.label, t)}: ${t ? t("filters.nValues").replace("{n}", String(selectedValues.length)) : `${selectedValues.length} valores`}`,
     simpleValue: {
       filterId: filterDef.id,
       filterDef,
@@ -378,7 +381,8 @@ function parseOrGroupAsMultiSelect(
 export function parseAllFilters(
   filterGroup: FilterGroup,
   allFilterDefs: ExtendedFilterDefinition[],
-  searchGroupId: string
+  searchGroupId: string,
+  t?: (key: string) => string
 ): ParseAllFiltersResult {
   const editableFilters = new Map<string, SimpleFilterValue>();
   const readOnlyFilters: ParsedFilter[] = [];
@@ -406,7 +410,8 @@ export function parseAllFilters(
         const childGroup = child as FilterGroup;
         const multiSelectResult = parseOrGroupAsMultiSelect(
           childGroup,
-          allFilterDefs
+          allFilterDefs,
+          t
         );
 
         if (multiSelectResult) {
@@ -424,7 +429,7 @@ export function parseAllFilters(
       } else {
         // It's a FilterCondition
         const condition = child as FilterCondition;
-        const parsed = parseFilterCondition(condition, allFilterDefs);
+        const parsed = parseFilterCondition(condition, allFilterDefs, t);
 
         if (parsed.isEditable && parsed.simpleValue) {
           // Merge with existing if same filter ID (for accumulating values)

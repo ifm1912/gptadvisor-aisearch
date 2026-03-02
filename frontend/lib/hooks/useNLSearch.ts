@@ -22,7 +22,7 @@ const MAX_CONVERSATION_TURNS = 5;
  * 4. Updates aiMessage and followUps for display
  * 5. Adds the turn to conversation history
  */
-export function useNLSearch() {
+export function useNLSearch(lang?: string) {
   const {
     querySpec,
     conversationHistory,
@@ -52,7 +52,7 @@ export function useNLSearch() {
             }
           : undefined;
 
-      return api.searchNL(query, context);
+      return api.searchNL(query, context, lang);
     },
     onMutate: ({ query, isFollowUp }) => {
       setLoading(true);

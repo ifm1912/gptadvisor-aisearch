@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchStore } from "@/lib/store";
+import { useBrand } from "@/lib/brand";
 import { useNLSearchStream } from "./useNLSearchStream";
 
 /**
@@ -22,7 +23,8 @@ export function useZeroResultsAISearch() {
   const isLoading = useSearchStore((state) => state.isLoading);
   const isAIThinking = useSearchStore((state) => state.isAIThinking);
 
-  const { searchNL } = useNLSearchStream();
+  const { config } = useBrand();
+  const { searchNL } = useNLSearchStream(config.metadata.locale);
   const isSearching = isLoading || isAIThinking;
 
   // Zero results when: we have a search term >= 2 chars AND result count is exactly 0

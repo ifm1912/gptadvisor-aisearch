@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import type { PerformancePoint } from "@/types/product";
 import { useBrand } from "@/lib/brand";
+import { useTranslation } from "@/lib/i18n";
 
 interface PerformanceLineChartProps {
   series: PerformancePoint[];
@@ -18,9 +19,9 @@ interface PerformanceLineChartProps {
   benchmarkName: string | null | undefined;
 }
 
-function formatDate(dateStr: string): string {
+function formatDate(dateStr: string, locale: string = "es-ES"): string {
   try {
-    return new Intl.DateTimeFormat("es-ES", {
+    return new Intl.DateTimeFormat(locale, {
       year: "numeric",
       month: "short",
     }).format(new Date(dateStr));
@@ -29,9 +30,9 @@ function formatDate(dateStr: string): string {
   }
 }
 
-function formatTooltipDate(dateStr: string): string {
+function formatTooltipDate(dateStr: string, locale: string = "es-ES"): string {
   try {
-    return new Intl.DateTimeFormat("es-ES", {
+    return new Intl.DateTimeFormat(locale, {
       day: "numeric",
       month: "long",
       year: "numeric",
@@ -52,6 +53,7 @@ interface CustomTooltipProps {
   label?: string;
   fundColor: string;
   benchmarkColor: string;
+  locale: string;
 }
 
 function CustomTooltip({
@@ -60,13 +62,14 @@ function CustomTooltip({
   label,
   fundColor,
   benchmarkColor,
+  locale,
 }: CustomTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
 
   return (
     <div className="bg-white/95 backdrop-blur-sm rounded-lg shadow-lg border border-border-light px-4 py-3">
       <div className="text-xs font-medium text-text-muted mb-2 uppercase tracking-wide">
-        {label && formatTooltipDate(label)}
+        {label && formatTooltipDate(label, locale)}
       </div>
       {payload.map((entry) => {
         const isPositive = entry.value >= 0;
@@ -108,11 +111,13 @@ export function PerformanceLineChart({
   benchmarkName,
 }: PerformanceLineChartProps) {
   const { config } = useBrand();
+  const { t, lang } = useTranslation();
+  const locale = lang === "en" ? "en-US" : "es-ES";
 
   if (!series || series.length === 0) {
     return (
       <div className="h-80 flex items-center justify-center text-text-muted">
-        No hay datos disponibles
+        {t("chart.noData")}
       </div>
     );
   }
@@ -161,7 +166,7 @@ export function PerformanceLineChart({
     ? benchmarkName.length > 35
       ? `${benchmarkName.substring(0, 35)}...`
       : benchmarkName
-    : "Benchmark";
+    : t("product.benchmark");
 
   return (
     <div className="space-y-3">
@@ -212,7 +217,7 @@ export function PerformanceLineChart({
 
             <XAxis
               dataKey="date"
-              tickFormatter={formatDate}
+              tickFormatter={(d) => formatDate(d, locale)}
               tick={{ fontSize: 11, fill: "#9CA3AF" }}
               axisLine={{ stroke: "#E5E7EB" }}
               tickLine={false}
@@ -250,6 +255,7 @@ export function PerformanceLineChart({
                 <CustomTooltip
                   fundColor={fundColor}
                   benchmarkColor={benchmarkColor}
+                  locale={locale}
                 />
               }
               cursor={{

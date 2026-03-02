@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { InstrumentInfo } from "@/types/product";
+import { useTranslation } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 
 interface ProductSidebarProps {
@@ -26,12 +27,13 @@ function InfoRow({ label, value }: InfoRowProps) {
 
 function FundDescription({ description }: { description: string | null | undefined }) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const { t } = useTranslation();
 
   if (!description) {
     return (
       <div className="p-4 border rounded-xl bg-gray-50/50">
-        <h4 className="font-semibold text-text-primary mb-2">Descripción</h4>
-        <p className="text-sm text-text-secondary italic">No hay descripción disponible.</p>
+        <h4 className="font-semibold text-text-primary mb-2">{t("product.description")}</h4>
+        <p className="text-sm text-text-secondary italic">{t("product.noDescription")}</p>
       </div>
     );
   }
@@ -41,7 +43,7 @@ function FundDescription({ description }: { description: string | null | undefin
 
   return (
     <div className="p-4 border rounded-xl">
-      <h4 className="font-semibold text-text-primary mb-2">Descripción</h4>
+      <h4 className="font-semibold text-text-primary mb-2">{t("product.description")}</h4>
       <p className="text-sm text-text-secondary whitespace-pre-line">
         {displayText}
       </p>
@@ -51,7 +53,7 @@ function FundDescription({ description }: { description: string | null | undefin
           className="px-0 h-auto text-primary text-sm mt-2"
           onClick={() => setIsExpanded(!isExpanded)}
         >
-          {isExpanded ? "Ver menos" : "Ver más"}
+          {isExpanded ? t("action.showLess") : t("action.showMore")}
         </Button>
       )}
     </div>
@@ -60,11 +62,12 @@ function FundDescription({ description }: { description: string | null | undefin
 
 
 export function ProductSidebar({ instrument, description }: ProductSidebarProps) {
+  const { t, lang } = useTranslation();
 
   const formatDate = (dateStr: string | null | undefined): string => {
     if (!dateStr) return "N/A";
     try {
-      return new Intl.DateTimeFormat("es-ES", {
+      return new Intl.DateTimeFormat(lang === "en" ? "en-US" : "es-ES", {
         year: "numeric",
         month: "long",
         day: "numeric",
@@ -76,19 +79,19 @@ export function ProductSidebar({ instrument, description }: ProductSidebarProps)
 
   const infoRows = [
     { label: "ISIN", value: instrument.isin },
-    { label: "Fecha de creación", value: formatDate(instrument.inceptionDate) },
-    { label: "Gestora", value: instrument.managementCompanyName },
-    { label: "Tipo de activo", value: instrument.assetType },
-    { label: "Estructura legal", value: instrument.legalStructure },
-    { label: "Domicilio", value: instrument.domicile },
-    { label: "Clasif. SFDR", value: instrument.sfdrClassification },
-    { label: "Riesgo SRI", value: instrument.sriRisk ? `${instrument.sriRisk}/7` : 'N/A' },
+    { label: t("product.inceptionDate"), value: formatDate(instrument.inceptionDate) },
+    { label: t("product.manager"), value: instrument.managementCompanyName },
+    { label: t("product.assetType"), value: instrument.assetType },
+    { label: t("product.legalStructure"), value: instrument.legalStructure },
+    { label: t("product.domicile"), value: instrument.domicile },
+    { label: t("product.sfdr"), value: instrument.sfdrClassification },
+    { label: t("product.sriRisk"), value: instrument.sriRisk ? `${instrument.sriRisk}/7` : 'N/A' },
   ];
 
   return (
     <div className="space-y-6">
       <div className="p-4 border rounded-xl">
-        <h4 className="font-semibold text-text-primary mb-2 px-3">Información del fondo</h4>
+        <h4 className="font-semibold text-text-primary mb-2 px-3">{t("product.fundInfo")}</h4>
         <div className="space-y-1">
           {infoRows.map(row => (
             <InfoRow key={row.label} label={row.label} value={row.value} />
@@ -100,7 +103,7 @@ export function ProductSidebar({ instrument, description }: ProductSidebarProps)
 
       {instrument.benchmarkName && (
         <div className="p-4 border rounded-xl">
-           <h4 className="font-semibold text-text-primary mb-2">Benchmark</h4>
+           <h4 className="font-semibold text-text-primary mb-2">{t("product.benchmark")}</h4>
            <p className="text-sm text-text-secondary">{instrument.benchmarkName}</p>
         </div>
       )}

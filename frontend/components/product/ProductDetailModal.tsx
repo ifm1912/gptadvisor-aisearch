@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useProductDetail } from "@/lib/hooks";
+import { useTranslation } from "@/lib/i18n";
 import { ArrowLeft, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ProductTabs } from "./ProductTabs";
@@ -23,6 +24,7 @@ export function ProductDetailModal({
 }: ProductDetailModalProps) {
   const router = useRouter();
   const { data, isLoading, error } = useProductDetail(fundId);
+  const { t } = useTranslation();
 
   const isOpen = !!fundId;
 
@@ -60,7 +62,7 @@ export function ProductDetailModal({
                   "text-text-secondary hover:text-text-primary hover:bg-gray-100",
                   "transition-colors"
                 )}
-                aria-label="Volver"
+                aria-label={t("action.back")}
               >
                 <ArrowLeft className="h-5 w-5" />
               </button>
@@ -76,7 +78,7 @@ export function ProductDetailModal({
                   "text-text-secondary hover:text-text-primary hover:bg-gray-100",
                   "transition-colors"
                 )}
-                aria-label="Cerrar"
+                aria-label={t("action.close")}
               >
                 <X className="h-5 w-5" />
               </button>

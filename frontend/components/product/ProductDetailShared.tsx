@@ -1,6 +1,7 @@
 "use client";
 
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTranslation } from "@/lib/i18n";
 
 export function ProductDetailSkeleton() {
   return (
@@ -53,6 +54,8 @@ export function ProductDetailSkeleton() {
 }
 
 export function ProductDetailError({ error }: { error: Error | null }) {
+  const { t } = useTranslation();
+
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-12 text-center h-full">
       <div className="text-red-500 mb-4">
@@ -71,10 +74,10 @@ export function ProductDetailError({ error }: { error: Error | null }) {
         </svg>
       </div>
       <h3 className="text-lg font-medium text-text-primary mb-2">
-        Error loading fund details
+        {t("product.errorLoading")}
       </h3>
       <p className="text-sm text-text-secondary">
-        {error?.message || "An unexpected error occurred"}
+        {error?.message || t("product.unknownError")}
       </p>
     </div>
   );

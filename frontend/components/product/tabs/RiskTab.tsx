@@ -1,6 +1,7 @@
 "use client";
 
 import type { RiskMetrics, PeriodMetric } from "@/types/product";
+import { useTranslation } from "@/lib/i18n";
 
 interface RiskTabProps {
   risks: RiskMetrics | null;
@@ -63,10 +64,12 @@ function RiskMetricRow({
 }
 
 export function RiskTab({ risks }: RiskTabProps) {
+  const { t } = useTranslation();
+
   if (!risks) {
     return (
       <div className="text-center py-12 text-text-muted">
-        No hay datos de riesgo disponibles
+        {t("risk.noData")}
       </div>
     );
   }
@@ -86,37 +89,37 @@ export function RiskTab({ risks }: RiskTabProps) {
       {hasVolatilityMetrics && (
         <div className="bg-background-sidebar/30 rounded-lg p-4">
           <h3 className="text-sm font-medium text-text-primary mb-4">
-            Volatilidad y drawdown
+            {t("risk.volDrawdown")}
           </h3>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border-light">
-                  <th className="py-2 text-left font-medium text-text-secondary">Métrica</th>
-                  <th className="py-2 px-3 text-right font-medium text-text-secondary">1 Año</th>
-                  <th className="py-2 px-3 text-right font-medium text-text-secondary">3 Años</th>
-                  <th className="py-2 px-3 text-right font-medium text-text-secondary">5 Años</th>
-                  <th className="py-2 px-3 text-right font-medium text-text-secondary">10 Años</th>
+                  <th className="py-2 text-left font-medium text-text-secondary">{t("risk.metric")}</th>
+                  <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("table.1y")}</th>
+                  <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("table.3y")}</th>
+                  <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("table.5y")}</th>
+                  <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("table.10y")}</th>
                 </tr>
               </thead>
               <tbody>
                 <RiskMetricRow
-                  label="Desviación estándar"
+                  label={t("risk.stdDev")}
                   metric={risks.standardDeviation}
                   isPercent
-                  description="Medida de la volatilidad del fondo"
+                  description={t("risk.stdDevDesc")}
                 />
                 <RiskMetricRow
-                  label="Desviación a la baja"
+                  label={t("risk.downsideDev")}
                   metric={risks.downsideDeviation}
                   isPercent
-                  description="Volatilidad de los rendimientos negativos"
+                  description={t("risk.downsideDevDesc")}
                 />
                 <RiskMetricRow
-                  label="Máximo drawdown"
+                  label={t("risk.maxDrawdown")}
                   metric={risks.maxDrawdown}
                   isPercent
-                  description="Máxima pérdida desde un pico"
+                  description={t("risk.maxDrawdownDesc")}
                 />
               </tbody>
             </table>
@@ -128,34 +131,34 @@ export function RiskTab({ risks }: RiskTabProps) {
       {hasRiskAdjustedMetrics && (
         <div className="bg-background-sidebar/30 rounded-lg p-4">
           <h3 className="text-sm font-medium text-text-primary mb-4">
-            Rentabilidad ajustada al riesgo
+            {t("risk.adjustedReturns")}
           </h3>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border-light">
-                  <th className="py-2 text-left font-medium text-text-secondary">Métrica</th>
-                  <th className="py-2 px-3 text-right font-medium text-text-secondary">1 Año</th>
-                  <th className="py-2 px-3 text-right font-medium text-text-secondary">3 Años</th>
-                  <th className="py-2 px-3 text-right font-medium text-text-secondary">5 Años</th>
-                  <th className="py-2 px-3 text-right font-medium text-text-secondary">10 Años</th>
+                  <th className="py-2 text-left font-medium text-text-secondary">{t("risk.metric")}</th>
+                  <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("table.1y")}</th>
+                  <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("table.3y")}</th>
+                  <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("table.5y")}</th>
+                  <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("table.10y")}</th>
                 </tr>
               </thead>
               <tbody>
                 <RiskMetricRow
-                  label="Ratio de Sharpe"
+                  label={t("risk.sharpe")}
                   metric={risks.sharpeRatio}
-                  description="Exceso de rentabilidad por unidad de riesgo total"
+                  description={t("risk.sharpeDesc")}
                 />
                 <RiskMetricRow
-                  label="Ratio de Sortino"
+                  label={t("risk.sortino")}
                   metric={risks.sortinoRatio}
-                  description="Exceso de rentabilidad por unidad de riesgo a la baja"
+                  description={t("risk.sortinoDesc")}
                 />
                 <RiskMetricRow
-                  label="Ratio de Treynor"
+                  label={t("risk.treynor")}
                   metric={risks.treynorRatio}
-                  description="Exceso de rentabilidad por unidad de riesgo de mercado"
+                  description={t("risk.treynorDesc")}
                 />
               </tbody>
             </table>
@@ -167,40 +170,40 @@ export function RiskTab({ risks }: RiskTabProps) {
       {hasMarketMetrics && (
         <div className="bg-background-sidebar/30 rounded-lg p-4">
           <h3 className="text-sm font-medium text-text-primary mb-4">
-            Métricas de mercado
+            {t("risk.marketMetrics")}
           </h3>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border-light">
-                  <th className="py-2 text-left font-medium text-text-secondary">Métrica</th>
-                  <th className="py-2 px-3 text-right font-medium text-text-secondary">1 Año</th>
-                  <th className="py-2 px-3 text-right font-medium text-text-secondary">3 Años</th>
-                  <th className="py-2 px-3 text-right font-medium text-text-secondary">5 Años</th>
-                  <th className="py-2 px-3 text-right font-medium text-text-secondary">10 Años</th>
+                  <th className="py-2 text-left font-medium text-text-secondary">{t("risk.metric")}</th>
+                  <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("table.1y")}</th>
+                  <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("table.3y")}</th>
+                  <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("table.5y")}</th>
+                  <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("table.10y")}</th>
                 </tr>
               </thead>
               <tbody>
                 <RiskMetricRow
-                  label="Alpha"
+                  label={t("risk.alpha")}
                   metric={risks.alpha}
                   isPercent
-                  description="Rentabilidad en exceso respecto al benchmark"
+                  description={t("risk.alphaDesc")}
                 />
                 <RiskMetricRow
-                  label="Beta"
+                  label={t("risk.beta")}
                   metric={risks.beta}
-                  description="Sensibilidad al movimiento del mercado"
+                  description={t("risk.betaDesc")}
                 />
                 <RiskMetricRow
-                  label="R-cuadrado"
+                  label={t("risk.rSquared")}
                   metric={risks.rSquared}
-                  description="Proporción de varianza explicada por el benchmark"
+                  description={t("risk.rSquaredDesc")}
                 />
                 <RiskMetricRow
-                  label="Correlación"
+                  label={t("risk.correlation")}
                   metric={risks.correlation}
-                  description="Relación lineal con el benchmark"
+                  description={t("risk.correlationDesc")}
                 />
               </tbody>
             </table>
@@ -212,36 +215,36 @@ export function RiskTab({ risks }: RiskTabProps) {
       {hasOtherMetrics && (
         <div className="bg-background-sidebar/30 rounded-lg p-4">
           <h3 className="text-sm font-medium text-text-primary mb-4">
-            Otras métricas
+            {t("risk.otherMetrics")}
           </h3>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border-light">
-                  <th className="py-2 text-left font-medium text-text-secondary">Métrica</th>
-                  <th className="py-2 px-3 text-right font-medium text-text-secondary">1 Año</th>
-                  <th className="py-2 px-3 text-right font-medium text-text-secondary">3 Años</th>
-                  <th className="py-2 px-3 text-right font-medium text-text-secondary">5 Años</th>
-                  <th className="py-2 px-3 text-right font-medium text-text-secondary">10 Años</th>
+                  <th className="py-2 text-left font-medium text-text-secondary">{t("risk.metric")}</th>
+                  <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("table.1y")}</th>
+                  <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("table.3y")}</th>
+                  <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("table.5y")}</th>
+                  <th className="py-2 px-3 text-right font-medium text-text-secondary">{t("table.10y")}</th>
                 </tr>
               </thead>
               <tbody>
                 <RiskMetricRow
-                  label="VaR 95%"
+                  label={t("risk.var95")}
                   metric={risks.var95}
                   isPercent
-                  description="Pérdida máxima esperada con 95% de confianza"
+                  description={t("risk.var95Desc")}
                 />
                 <RiskMetricRow
-                  label="Tracking Error"
+                  label={t("risk.trackingError")}
                   metric={risks.trackingError}
                   isPercent
-                  description="Desviación respecto al benchmark"
+                  description={t("risk.trackingErrorDesc")}
                 />
                 <RiskMetricRow
-                  label="Ratio de Información"
+                  label={t("risk.infoRatio")}
                   metric={risks.informationRatio}
-                  description="Alpha dividido por tracking error"
+                  description={t("risk.infoRatioDesc")}
                 />
               </tbody>
             </table>

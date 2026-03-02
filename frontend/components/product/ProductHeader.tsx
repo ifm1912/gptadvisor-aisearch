@@ -12,6 +12,7 @@ import {
   ArrowDownRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 interface ProductHeaderProps {
@@ -26,11 +27,11 @@ function toNumber(value: number | string): number {
 function formatValue(
   value: number | string | null | undefined,
   type: "currency" | "percent" | "number" | "string",
-  options: { currency?: string; decimals?: number } = {}
+  options: { currency?: string; decimals?: number; locale?: string } = {}
 ): string {
   if (value === null || value === undefined) return "N/A";
 
-  const { currency = "EUR", decimals = 2 } = options;
+  const { currency = "EUR", decimals = 2, locale = "es-ES" } = options;
 
   if (type === "string") return String(value);
 
@@ -42,7 +43,7 @@ function formatValue(
       return `${num.toFixed(decimals)}%`;
 
     case "currency":
-      return new Intl.NumberFormat("es-ES", {
+      return new Intl.NumberFormat(locale, {
         style: "currency",
         currency: currency || "EUR",
         minimumFractionDigits: 2,
@@ -50,16 +51,16 @@ function formatValue(
       }).format(num);
 
     case "number":
-      return new Intl.NumberFormat("es-ES", {
+      return new Intl.NumberFormat(locale, {
         minimumFractionDigits: 0,
         maximumFractionDigits: 0,
       }).format(num);
   }
 }
 
-function formatMillion(value: number | null | undefined): string {
+function formatMillion(value: number | null | undefined, locale?: string): string {
   if (value == null) return "N/A";
-  return `${formatValue(value / 1_000_000, "number")}M`;
+  return `${formatValue(value / 1_000_000, "number", { locale })}M`;
 }
 
 interface MetricItemProps {
@@ -100,11 +101,15 @@ function MetricItem({ label, value, isReturn = false }: MetricItemProps) {
 
 
 function MetricGrid({ instrument }: { instrument: InstrumentInfo }) {
+  const { t, lang } = useTranslation();
+  const locale = lang === "en" ? "en-US" : "es-ES";
+
   const metrics = [
     {
       label: "NAV",
       value: formatValue(instrument.nav, "currency", {
         currency: instrument.currency ?? undefined,
+        locale,
       }),
     },
     {
@@ -113,17 +118,17 @@ function MetricGrid({ instrument }: { instrument: InstrumentInfo }) {
       isReturn: true,
     },
     {
-      label: "1A",
+      label: t("product.1yLabel"),
       value: formatValue(instrument.rate1Y, "percent"),
       isReturn: true,
     },
     {
-      label: "3A (Anual)",
+      label: t("product.3yAnnual"),
       value: formatValue(instrument.rate3Ya, "percent"),
       isReturn: true,
     },
     {
-      label: "5A (Anual)",
+      label: t("product.5yAnnual"),
       value: formatValue(instrument.rate5Ya, "percent"),
       isReturn: true,
     },
@@ -133,13 +138,13 @@ function MetricGrid({ instrument }: { instrument: InstrumentInfo }) {
           value: formatValue(instrument.totalExpenseRatio * 100, "percent"),
         }
       : null,
-    { label: "Divisa", value: instrument.currency || "N/A" },
+    { label: t("product.currency"), value: instrument.currency || "N/A" },
     instrument.sriRisk != null
-      ? { label: "Riesgo SRI", value: `${instrument.sriRisk}/7` }
+      ? { label: t("product.sriRisk"), value: `${instrument.sriRisk}/7` }
       : null,
     {
-      label: "Patrimonio",
-      value: `${formatMillion(instrument.fundSize)} ${instrument.currency || ''}`,
+      label: t("product.patrimony"),
+      value: `${formatMillion(instrument.fundSize, locale)} ${instrument.currency || ''}`,
     },
   ].filter((m): m is NonNullable<typeof m> => m !== null);
 
@@ -153,6 +158,8 @@ function MetricGrid({ instrument }: { instrument: InstrumentInfo }) {
 }
 
 export function ProductHeader({ instrument, onBuyClick }: ProductHeaderProps) {
+  const { t } = useTranslation();
+
   const metaItems = [
     instrument.isin,
     instrument.assetType,
@@ -167,6 +174,7 @@ export function ProductHeader({ instrument, onBuyClick }: ProductHeaderProps) {
         <div className="flex-1 min-w-0 flex items-center gap-3">
           <InstrumentLogo
             ticker={instrument.ticker}
+            managementCompany={instrument.managementCompanyName}
             name={instrument.name}
             size="lg"
           />
@@ -180,13 +188,13 @@ export function ProductHeader({ instrument, onBuyClick }: ProductHeaderProps) {
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Button variant="outline" size="icon" aria-label="Notificaciones">
+          <Button variant="outline" size="icon" aria-label={t("product.notifications")}>
             <Bell className="h-4 w-4" />
           </Button>
-          <Button variant="outline" size="icon" aria-label="Compartir">
+          <Button variant="outline" size="icon" aria-label={t("product.share")}>
             <Share2 className="h-4 w-4" />
           </Button>
-           <Button variant="outline" size="icon" aria-label="Favorito">
+           <Button variant="outline" size="icon" aria-label={t("product.favorite")}>
             <Star className="h-4 w-4" />
           </Button>
           <Button
@@ -198,7 +206,7 @@ export function ProductHeader({ instrument, onBuyClick }: ProductHeaderProps) {
             }}
           >
             <ShoppingCart className="h-4 w-4 mr-2" />
-            Comprar
+            {t("action.buy")}
           </Button>
         </div>
       </div>
@@ -217,7 +225,7 @@ export function ProductHeader({ instrument, onBuyClick }: ProductHeaderProps) {
           </Badge>
         )}
          {instrument.sriRisk && (
-          <Badge variant="secondary">Riesgo SRI: {instrument.sriRisk}/7</Badge>
+          <Badge variant="secondary">{t("product.sriRisk")}: {instrument.sriRisk}/7</Badge>
         )}
         {instrument.focusList && (
           <Badge variant="default" className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/20">

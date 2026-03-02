@@ -5,6 +5,7 @@ import { Search, Loader2, X, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
 import { useSearchQuery, useZeroResultsAISearch, useIsMobile } from "@/lib/hooks";
+import { useTranslation } from "@/lib/i18n";
 
 const DEBOUNCE_MS = 300;
 
@@ -13,6 +14,7 @@ interface SearchBarProps {
 }
 
 export function SearchBar({ className }: SearchBarProps) {
+  const { t } = useTranslation();
   const {
     quickSearchTerm,
     setQuickSearchTerm,
@@ -125,8 +127,8 @@ export function SearchBar({ className }: SearchBarProps) {
           onChange={handleInputChange}
           placeholder={
             isMobile
-              ? "Buscar fondos o preguntar..."
-              : "Buscar por nombre, ISIN, gestora o pregunta lo que quieras"
+              ? t("search.placeholderShort")
+              : t("search.placeholder")
           }
           className={cn(
             "flex-1 h-full bg-transparent",
@@ -172,7 +174,7 @@ export function SearchBar({ className }: SearchBarProps) {
             ) : (
               <Sparkles className="h-3.5 w-3.5" />
             )}
-            {isMobile ? "IA" : "Buscar con IA"}
+            {isMobile ? t("search.withAIShort") : t("search.withAI")}
           </button>
         )}
       </div>

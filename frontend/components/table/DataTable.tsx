@@ -6,6 +6,7 @@ import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle, ShoppingCart, ArrowDownUp
 import { cn, formatPercent, formatTER, formatProductType, formatAssetType } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
 import { useSearchQuery, useRecentlyViewed, useIsMobile } from "@/lib/hooks";
+import { useTranslation, type TranslationKey } from "@/lib/i18n";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { InstrumentLogo } from "@/components/ui/instrument-logo";
@@ -14,15 +15,15 @@ import { FundListCardSkeletonList } from "./FundListCardSkeleton";
 import { MobileSortDrawer } from "./MobileSortDrawer";
 import type { Instrument } from "@/types/api";
 
-const SORT_LABELS: Record<string, string> = {
-  name: "Nombre",
-  product_type: "Tipo",
-  asset_type: "Categoría",
-  market: "Mercado",
-  total_expense_ratio: "TER",
-  ytd_rate_of_return: "YTD",
-  rate_1y: "1 Año",
-  rate_3ya: "3 Años",
+const SORT_LABEL_KEYS: Record<string, TranslationKey> = {
+  name: "table.name",
+  product_type: "table.type",
+  asset_type: "table.category",
+  market: "table.market",
+  total_expense_ratio: "table.ter",
+  ytd_rate_of_return: "table.ytd",
+  rate_1y: "table.1y",
+  rate_3ya: "table.3y",
 };
 
 interface Column {
@@ -46,17 +47,18 @@ function renderReturn(value: number | null | undefined): React.ReactNode {
   );
 }
 
-function getColumns(onBuyClick: (instrument: Instrument) => void): Column[] {
+function getColumns(onBuyClick: (instrument: Instrument) => void, t: (key: TranslationKey) => string): Column[] {
   return [
     {
       key: "name",
-      label: "Nombre",
+      label: t("table.name"),
       sortable: true,
       width: "w-[280px]",
       render: (value, instrument) => (
         <div className="flex items-center gap-2.5">
           <InstrumentLogo
             ticker={instrument.ticker}
+            managementCompany={instrument.management_company_name}
             name={instrument.name}
             size="sm"
           />
@@ -71,7 +73,7 @@ function getColumns(onBuyClick: (instrument: Instrument) => void): Column[] {
     },
     {
       key: "product_type",
-      label: "Tipo de Producto",
+      label: t("table.productType"),
       sortable: true,
       width: "w-[130px]",
       render: (value) => (
@@ -80,7 +82,7 @@ function getColumns(onBuyClick: (instrument: Instrument) => void): Column[] {
     },
     {
       key: "asset_type",
-      label: "Categoría",
+      label: t("table.category"),
       sortable: true,
       width: "w-[130px]",
       render: (value) => (
@@ -89,7 +91,7 @@ function getColumns(onBuyClick: (instrument: Instrument) => void): Column[] {
     },
     {
       key: "market",
-      label: "Mercado",
+      label: t("table.market"),
       sortable: true,
       width: "w-[100px]",
       render: (value) => (
@@ -98,7 +100,7 @@ function getColumns(onBuyClick: (instrument: Instrument) => void): Column[] {
     },
     {
       key: "total_expense_ratio",
-      label: "TER",
+      label: t("table.ter"),
       sortable: true,
       width: "w-[80px]",
       render: (value) => (
@@ -109,21 +111,21 @@ function getColumns(onBuyClick: (instrument: Instrument) => void): Column[] {
     },
     {
       key: "ytd_rate_of_return",
-      label: "YTD",
+      label: t("table.ytd"),
       sortable: true,
       width: "w-[90px]",
       render: (value) => renderReturn(value),
     },
     {
       key: "rate_1y",
-      label: "1 Año",
+      label: t("table.1y"),
       sortable: true,
       width: "w-[90px]",
       render: (value) => renderReturn(value),
     },
     {
       key: "rate_3ya",
-      label: "3 Años",
+      label: t("table.3y"),
       sortable: true,
       width: "w-[90px]",
       render: (value) => renderReturn(value),
@@ -142,7 +144,7 @@ function getColumns(onBuyClick: (instrument: Instrument) => void): Column[] {
           }}
         >
           <ShoppingCart className="h-3.5 w-3.5 mr-1.5" />
-          Comprar
+          {t("action.buy")}
         </Button>
       ),
     },
@@ -154,6 +156,7 @@ interface DataTableProps {
 }
 
 export function DataTable({ className }: DataTableProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const { querySpec, toggleSort, setPage } = useSearchStore();
   const isAILoading = useSearchStore((state) => state.isLoading);
@@ -166,7 +169,7 @@ export function DataTable({ className }: DataTableProps) {
     router.push(`/product/${instrument.id}/purchase`);
   }, [router]);
 
-  const columns = useMemo(() => getColumns(handleBuyClick), [handleBuyClick]);
+  const columns = useMemo(() => getColumns(handleBuyClick, t), [handleBuyClick, t]);
 
   const currentSort = querySpec.sort[0] || null;
   const quickSearchTerm = useSearchStore((state) => state.quickSearchTerm);
@@ -238,7 +241,7 @@ export function DataTable({ className }: DataTableProps) {
         <div className="rounded-xl border border-red-200 bg-red-50 p-8 text-center">
           <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-red-800 mb-2">
-            Error al cargar los datos
+            {t("table.errorLoading")}
           </h3>
           <p className="text-sm text-red-600">
             {error instanceof Error ? error.message : "Error desconocido"}
@@ -260,8 +263,8 @@ export function DataTable({ className }: DataTableProps) {
   };
 
   const sortLabel = isRelevanceMode
-    ? "Relevancia"
-    : SORT_LABELS[currentSort?.column ?? ""] ?? "Nombre";
+    ? t("table.relevance")
+    : t(SORT_LABEL_KEYS[currentSort?.column ?? ""] ?? "table.name");
 
   return (
     <div className={cn("w-full", className)}>
@@ -273,7 +276,7 @@ export function DataTable({ className }: DataTableProps) {
               <span className="font-medium text-text-primary">
                 {pagination.totalCount.toLocaleString()}
               </span>{" "}
-              resultados
+              {t("table.results")}
             </p>
             <Button
               variant="outline"
@@ -295,11 +298,11 @@ export function DataTable({ className }: DataTableProps) {
           {instruments.length === 0 ? (
             <div className="bg-white rounded-xl border border-border-light p-8 text-center">
               <p className="text-text-muted mb-2">
-                No se encontraron resultados
+                {t("table.noResults")}
               </p>
               <p className="text-sm text-text-secondary">
                 Prueba con otros filtros o usa{" "}
-                <span className="font-medium text-primary">Buscar con IA</span>
+                <span className="font-medium text-primary">{t("search.withAI")}</span>
               </p>
             </div>
           ) : (
@@ -365,7 +368,7 @@ export function DataTable({ className }: DataTableProps) {
                       >
                         <div className="flex flex-col items-center gap-2">
                           <p className="text-text-muted">
-                            No se encontraron resultados con los filtros actuales
+                            {t("table.noResultsFilters")}
                           </p>
                           <p className="text-sm text-text-secondary">
                             Pulsa{" "}
@@ -374,7 +377,7 @@ export function DataTable({ className }: DataTableProps) {
                             </kbd>{" "}
                             o usa el botón{" "}
                             <span className="font-medium text-primary">
-                              Buscar con IA
+                              {t("search.withAI")}
                             </span>{" "}
                             para una búsqueda inteligente
                           </p>
@@ -421,7 +424,7 @@ export function DataTable({ className }: DataTableProps) {
           {/* Desktop: Results Count */}
           {instruments.length > 0 && (
             <p className="text-sm text-text-secondary text-right mt-2">
-              Mostrando{" "}
+              {t("table.showing")}{" "}
               <span className="font-medium text-text-primary">
                 {(pagination.page - 1) * pagination.pageSize + 1}-
                 {Math.min(pagination.page * pagination.pageSize, pagination.totalCount)}
@@ -430,7 +433,7 @@ export function DataTable({ className }: DataTableProps) {
               <span className="font-medium text-text-primary">
                 {pagination.totalCount.toLocaleString()}
               </span>{" "}
-              resultados
+              {t("table.results")}
             </p>
           )}
         </>
@@ -453,6 +456,7 @@ interface PaginationProps {
 }
 
 function Pagination({ currentPage, totalPages, onPageChange }: PaginationProps) {
+  const { t } = useTranslation();
   const isMobile = useIsMobile();
 
   const pages = useMemo(() => {
@@ -504,7 +508,7 @@ function Pagination({ currentPage, totalPages, onPageChange }: PaginationProps) 
               "transition-all duration-150"
             )}
           >
-            Anterior
+            {t("table.previous")}
           </button>
 
           <span className="text-sm text-text-secondary whitespace-nowrap">
@@ -522,7 +526,7 @@ function Pagination({ currentPage, totalPages, onPageChange }: PaginationProps) 
               "transition-all duration-150"
             )}
           >
-            Siguiente
+            {t("table.next")}
           </button>
         </div>
       </div>

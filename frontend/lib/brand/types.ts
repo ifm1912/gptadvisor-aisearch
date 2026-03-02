@@ -5,6 +5,7 @@ export interface BrandSeed {
   secondaryColor: string;
   logo: { src: string; width: number; height: number; alt: string };
   favicon: string;
+  lang?: string;
 }
 
 export interface BrandColors {
