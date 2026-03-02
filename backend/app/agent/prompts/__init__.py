@@ -3,6 +3,8 @@
 import re
 from pathlib import Path
 
+from .language_instructions import LANGUAGE_INSTRUCTIONS
+
 _ENTITY_RE = re.compile(r"^[\w\s\-\.áéíóúüñÁÉÍÓÚÜÑçÇ]+$")
 
 
@@ -14,16 +16,20 @@ def _sanitize_entity(entity: str) -> str:
     return entity
 
 
-def load_system_prompt(entity: str = "Santander") -> str:
+def load_system_prompt(entity: str = "Santander", lang: str = "es") -> str:
     """
     Load the system prompt from the markdown file.
 
     Args:
         entity: Entity name to inject into the prompt template.
+        lang: Language code ('es' or 'en') for language-specific instructions.
 
     Returns:
-        The system prompt as a string with {{ENTITY}} replaced.
+        The system prompt with {{ENTITY}} and {{LANGUAGE_INSTRUCTIONS}} replaced.
     """
     prompt_path = Path(__file__).parent / "system.md"
     text = prompt_path.read_text(encoding="utf-8")
-    return text.replace("{{ENTITY}}", _sanitize_entity(entity))
+    text = text.replace("{{ENTITY}}", _sanitize_entity(entity))
+    lang_block = LANGUAGE_INSTRUCTIONS.get(lang, LANGUAGE_INSTRUCTIONS["es"])
+    text = text.replace("{{LANGUAGE_INSTRUCTIONS}}", lang_block)
+    return text

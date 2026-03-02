@@ -19,7 +19,18 @@ from app.schemas import (
     SearchStructuredRequest,
     SearchStructuredResponse,
 )
+from app.services.brand_service import brand_service
 from app.services.search_service import search_service
+
+
+def _resolve_lang(request_lang: str | None) -> str:
+    """Resolve effective language: request > brand profile > 'es'."""
+    if request_lang:
+        return request_lang
+    profile_lang = brand_service.get_active_profile().get("lang")
+    if profile_lang in ("es", "en"):
+        return profile_lang
+    return "es"
 
 router = APIRouter()
 
@@ -66,10 +77,12 @@ async def search_natural_language(
 
     The frontend should then call /search/structured with the QuerySpec.
     """
+    lang = _resolve_lang(search_request.lang)
     return await search_service.search_nl(
         query=search_request.query,
         db=db,
         context=search_request.context,
+        lang=lang,
     )
 
 
@@ -102,11 +115,14 @@ async def search_natural_language_stream(
 ) -> StreamingResponse:
     """Stream QuerySpec and AI response as SSE events."""
 
+    lang = _resolve_lang(search_request.lang)
+
     async def event_generator():
         async for event in search_service.search_nl_stream(
             query=search_request.query,
             db=db,
             context=search_request.context,
+            lang=lang,
         ):
             event_type = event.get("event", "message")
             data = event.get("data")
@@ -160,11 +176,13 @@ async def analyze_query_spec(
     The AI agent will analyze the applied filters and result count,
     then provide insights and new follow-up suggestions.
     """
+    lang = _resolve_lang(analyze_request.lang)
     return await search_service.analyze_query_spec(
         db=db,
         applied_query_spec=analyze_request.applied_query_spec,
         result_count=analyze_request.result_count,
         context=analyze_request.context,
+        lang=lang,
     )
 
 

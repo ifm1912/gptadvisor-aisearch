@@ -86,6 +86,11 @@ class SearchNLRequest(BaseModel):
         default=None,
         description="Conversation context for follow-up refinements",
     )
+    lang: str | None = Field(
+        default=None,
+        pattern=r"^(es|en)$",
+        description="Response language (es or en). Falls back to brand profile lang, then 'es'.",
+    )
 
 
 class SearchStructuredRequest(BaseModel):
@@ -194,6 +199,11 @@ class AnalyzeRequest(BaseModel):
     context: SearchContext | None = Field(
         default=None,
         description="Conversation context for follow-up refinements",
+    )
+    lang: str | None = Field(
+        default=None,
+        pattern=r"^(es|en)$",
+        description="Response language (es or en). Falls back to brand profile lang, then 'es'.",
     )
 
     model_config = {"populate_by_name": True}

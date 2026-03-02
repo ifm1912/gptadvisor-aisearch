@@ -114,11 +114,11 @@ class SearchService:
         normalized_query = _normalize_query_for_cache(query)
         return normalized_query in _get_cacheable_queries()
 
-    def _build_nl_cache_key(self, query: str) -> str:
-        """Build NL cache key scoped by provider/model and query."""
+    def _build_nl_cache_key(self, query: str, lang: str = "es") -> str:
+        """Build NL cache key scoped by provider/model, language, and query."""
         normalized_query = _normalize_query_for_cache(query)
         model_name = _get_model_for_cache_key()
-        return f"nl:{settings.llm_provider}:{model_name}:{normalized_query}"
+        return f"nl:{settings.llm_provider}:{model_name}:{lang}:{normalized_query}"
 
     async def clear_nl_cache(self) -> None:
         """Clear in-memory NL cache (useful for tests)."""
@@ -233,6 +233,7 @@ class SearchService:
         query: str,
         db: AsyncSession,
         context: SearchContext | None = None,
+        lang: str = "es",
     ) -> SearchNLResponse:
         """
         Generate a QuerySpec from a natural language query.
@@ -261,7 +262,7 @@ class SearchService:
                 logger.info(f"With conversation context: {len(context.conversation_history)} turns")
 
             cache_enabled = self._should_cache_nl_query(query, context)
-            cache_key = self._build_nl_cache_key(query) if cache_enabled else None
+            cache_key = self._build_nl_cache_key(query, lang=lang) if cache_enabled else None
 
             if cache_enabled and cache_key:
                 cached_payload = await self._get_cached_nl_response(cache_key)
@@ -273,7 +274,7 @@ class SearchService:
             entity = brand_service.get_active_profile().get("entity") or "Santander"
 
             # Run the agent to generate QuerySpec (agent can test queries using db)
-            agent_response = await run_search_agent(query, db, context, entity=entity)
+            agent_response = await run_search_agent(query, db, context, entity=entity, lang=lang)
 
             logger.info(f"Agent generated QuerySpec: {agent_response.query_spec}")
 
@@ -301,6 +302,7 @@ class SearchService:
         query: str,
         db: AsyncSession,
         context: SearchContext | None = None,
+        lang: str = "es",
     ) -> AsyncGenerator[dict, None]:
         """
         Stream NL search results as SSE events.
@@ -318,7 +320,7 @@ class SearchService:
             SSE event dicts with "event" and "data" keys
         """
         cache_enabled = self._should_cache_nl_query(query, context)
-        cache_key = self._build_nl_cache_key(query) if cache_enabled else None
+        cache_key = self._build_nl_cache_key(query, lang=lang) if cache_enabled else None
 
         # Check cache
         if cache_enabled and cache_key:
@@ -347,7 +349,7 @@ class SearchService:
         entity = brand_service.get_active_profile().get("entity") or "Santander"
         accumulated = {}
         try:
-            async for event in stream_search_agent(query, db, context, entity=entity):
+            async for event in stream_search_agent(query, db, context, entity=entity, lang=lang):
                 yield event
 
                 # Accumulate for caching
@@ -505,6 +507,7 @@ class SearchService:
         applied_query_spec: QuerySpec,
         result_count: int,
         context: SearchContext | None = None,
+        lang: str = "es",
     ) -> AnalyzeResponse:
         """
         Analyze an already-applied QuerySpec and provide AI insights.
@@ -572,7 +575,7 @@ Analyze these results and provide follow-up suggestions. Remember:
             entity = brand_service.get_active_profile().get("entity") or "Santander"
 
             # Run the agent with the analyze prompt
-            agent_response = await run_search_agent(analyze_prompt, db, context, entity=entity)
+            agent_response = await run_search_agent(analyze_prompt, db, context, entity=entity, lang=lang)
 
             logger.info(f"Agent analysis complete: {agent_response.ai_message}")
 

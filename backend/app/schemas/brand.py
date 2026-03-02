@@ -30,6 +30,7 @@ class BrandSeedResponse(BaseModel):
     logo: LogoSchema | None = None
     favicon: str | None = None
     entity: str | None = None
+    lang: str | None = None
 
     model_config = {"populate_by_name": True}
 
@@ -59,6 +60,7 @@ class BrandProfileSchema(BaseModel):
     logo: LogoSchema | None = None
     favicon: str | None = None
     entity: str | None = None
+    lang: str | None = None
     created_at: datetime = Field(serialization_alias="createdAt")
     updated_at: datetime = Field(serialization_alias="updatedAt")
 
@@ -72,6 +74,7 @@ class BrandProfileCreateSchema(BaseModel):
     primary_color: str = Field(..., pattern=r"^#[0-9A-Fa-f]{6}$", alias="primaryColor")
     secondary_color: str = Field(..., pattern=r"^#[0-9A-Fa-f]{6}$", alias="secondaryColor")
     entity: str | None = Field(None, min_length=1, max_length=100, pattern=r"^[\w\s\-\.áéíóúüñÁÉÍÓÚÜÑçÇ]+$")
+    lang: str | None = Field(None, pattern=r"^(es|en)$")
 
     model_config = {"populate_by_name": True}
 
@@ -85,6 +88,7 @@ class BrandProfileUpdateSchema(BaseModel):
     logo: LogoSchema | None = None
     favicon: str | None = None
     entity: str | None = Field(None, min_length=1, max_length=100, pattern=r"^[\w\s\-\.áéíóúüñÁÉÍÓÚÜÑçÇ]+$")
+    lang: str | None = Field(None, pattern=r"^(es|en)$")
 
     model_config = {"populate_by_name": True}
 

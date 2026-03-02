@@ -143,7 +143,7 @@ class AgentResponse(BaseModel):
     )
 
 
-def create_search_agent(db: AsyncSession, entity: str = "Santander"):
+def create_search_agent(db: AsyncSession, entity: str = "Santander", lang: str = "es"):
     """
     Create the search agent with LangChain's create_agent.
 
@@ -167,7 +167,7 @@ def create_search_agent(db: AsyncSession, entity: str = "Santander"):
     model = _get_model()
 
     # Load system prompt from markdown file (includes full schema)
-    system_prompt_text = load_system_prompt(entity)
+    system_prompt_text = load_system_prompt(entity, lang=lang)
 
     # Apply caching based on provider (Anthropic uses cache_control)
     system_prompt = _create_system_prompt_with_caching(system_prompt_text)
@@ -287,6 +287,7 @@ async def run_search_agent(
     db: AsyncSession,
     context: SearchContext | None = None,
     entity: str = "Santander",
+    lang: str = "es",
 ) -> AgentResponse:
     """
     Run the search agent with a natural language query.
@@ -311,7 +312,7 @@ async def run_search_agent(
 
     logger.info(f"[PERF] {request_type} request started")
 
-    agent = create_search_agent(db, entity)
+    agent = create_search_agent(db, entity, lang=lang)
 
     user_content = _build_user_content(query, context)
 
@@ -358,6 +359,7 @@ async def stream_search_agent(
     db: AsyncSession,
     context: SearchContext | None = None,
     entity: str = "Santander",
+    lang: str = "es",
 ) -> AsyncGenerator[dict, None]:
     """
     Stream search agent results via SSE events.
@@ -387,7 +389,7 @@ async def stream_search_agent(
     try:
         yield {"event": "status", "data": "Analizando tu consulta..."}
 
-        agent = create_search_agent(db, entity)
+        agent = create_search_agent(db, entity, lang=lang)
         user_content = _build_user_content(query, context)
 
         query_spec_emitted = False
