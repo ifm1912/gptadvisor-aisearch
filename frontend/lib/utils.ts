@@ -1,5 +1,6 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { type TranslationKey } from "@/lib/i18n";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -77,15 +78,15 @@ export function isFilterGroup(
   return "logicalOperator" in item && "children" in item;
 }
 
-// Product type translations (IF, EQ, ETF -> Fondo, Acción, ETF)
-const PRODUCT_TYPE_LABELS: Record<string, string> = {
+// Product type translations (IF, EQ, ETF -> Fondo, Accion, ETF)
+export const PRODUCT_TYPE_LABELS: Record<string, string> = {
   IF: "Fondo",
-  EQ: "Acción",
+  EQ: "Accion",
   ETF: "ETF",
 };
 
 // Asset type translations
-const ASSET_TYPE_LABELS: Record<string, string> = {
+export const ASSET_TYPE_LABELS: Record<string, string> = {
   Alternative: "Alternativo",
   Commodities: "Materias Primas",
   Equity: "Renta Variable",
@@ -94,6 +95,32 @@ const ASSET_TYPE_LABELS: Record<string, string> = {
   Monetary: "Monetario",
   "Multi-Asset": "Multi-Activo",
 };
+
+// Translated versions — maps codes to i18n keys
+const PRODUCT_TYPE_KEYS: Record<string, TranslationKey> = {
+  IF: "option.fund",
+  EQ: "option.stock",
+};
+
+const ASSET_TYPE_KEYS: Record<string, TranslationKey> = {
+  Alternative: "option.alternative",
+  Commodities: "option.commodities",
+  Equity: "option.equity",
+  "Fixed Income": "option.fixedIncome",
+  Mixed: "option.mixed",
+  "Money Market": "option.monetary",
+  "Multi Asset / Others": "option.multiAsset",
+};
+
+export function getProductTypeLabel(code: string, t: (key: TranslationKey) => string): string {
+  const key = PRODUCT_TYPE_KEYS[code];
+  return key ? t(key) : code;
+}
+
+export function getAssetTypeLabel(type: string, t: (key: TranslationKey) => string): string {
+  const key = ASSET_TYPE_KEYS[type];
+  return key ? t(key) : type;
+}
 
 /**
  * Translate product_type code to user-friendly Spanish label
@@ -110,3 +137,4 @@ export function formatAssetType(value: string | null | undefined): string {
   if (!value) return "-";
   return ASSET_TYPE_LABELS[value] || value;
 }
+
