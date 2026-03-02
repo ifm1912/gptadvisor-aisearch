@@ -194,7 +194,7 @@ class TestSearchEndpoints:
         # Mock the agent to avoid real OpenAI calls
         from app.agent.graph import FollowUpSuggestion
 
-        async def mock_run_search_agent(query: str, db, context=None, entity="Santander") -> AgentResponse:
+        async def mock_run_search_agent(query: str, db, context=None, entity="Santander", lang="es") -> AgentResponse:
             return AgentResponse(
                 query_spec=QuerySpec(),
                 ai_message=f"Buscando: {query}",
@@ -244,7 +244,7 @@ class TestSearchEndpoints:
 
         call_count = 0
 
-        async def mock_run_search_agent(query: str, db, context=None, entity="Santander") -> AgentResponse:
+        async def mock_run_search_agent(query: str, db, context=None, entity="Santander", lang="es") -> AgentResponse:
             nonlocal call_count
             call_count += 1
             return AgentResponse(
@@ -636,3 +636,200 @@ class TestTextSearchEndpoint:
                 assert "value" in option
                 assert "label" in option
                 assert "count" in option
+
+
+# ============================================================================
+# Language Support Tests
+# ============================================================================
+
+
+class TestLanguageSupport:
+    """Tests for multilanguage support in NL search endpoints."""
+
+    def test_search_nl_invalid_lang_rejected(self, authenticated_client: TestClient):
+        """lang='fr' must be rejected with 422 (only 'es' and 'en' allowed)."""
+        response = authenticated_client.post(
+            "/api/v1/search/nl",
+            json={"query": "test", "lang": "fr"},
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+        assert response.status_code == 422
+
+    def test_search_nl_uppercase_lang_rejected(self, authenticated_client: TestClient):
+        """lang='ES' (uppercase) must be rejected with 422."""
+        response = authenticated_client.post(
+            "/api/v1/search/nl",
+            json={"query": "test", "lang": "ES"},
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+        assert response.status_code == 422
+
+    def test_search_nl_full_word_lang_rejected(self, authenticated_client: TestClient):
+        """lang='english' (full word) must be rejected with 422."""
+        response = authenticated_client.post(
+            "/api/v1/search/nl",
+            json={"query": "test", "lang": "english"},
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+        assert response.status_code == 422
+
+    def test_search_nl_empty_lang_rejected(self, authenticated_client: TestClient):
+        """lang='' (empty string) must be rejected with 422."""
+        response = authenticated_client.post(
+            "/api/v1/search/nl",
+            json={"query": "test", "lang": ""},
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+        assert response.status_code == 422
+
+    def test_analyze_invalid_lang_rejected(self, authenticated_client: TestClient):
+        """lang='fr' on /analyze must be rejected with 422."""
+        response = authenticated_client.post(
+            "/api/v1/search/nl/analyze",
+            json={
+                "appliedQuerySpec": {"base": "instruments", "filters": {"id": "root", "logicalOperator": "AND", "children": []}, "columns": ["name"], "sort": [], "page": 1, "pageSize": 25},
+                "resultCount": 10,
+                "lang": "fr",
+            },
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+        assert response.status_code == 422
+
+    def test_search_nl_request_lang_overrides_profile(self, authenticated_client: TestClient, monkeypatch):
+        """Request lang='en' overrides profile lang='es'."""
+        from app.agent.graph import AgentResponse, FollowUpSuggestion
+        from app.schemas.query import QuerySpec
+
+        captured_lang = None
+
+        async def mock_run_search_agent(query: str, db, context=None, entity="Santander", lang="es") -> AgentResponse:
+            nonlocal captured_lang
+            captured_lang = lang
+            return AgentResponse(
+                query_spec=QuerySpec(),
+                ai_message=f"Searching: {query}",
+                follow_ups=[],
+            )
+
+        monkeypatch.setattr("app.services.search_service.run_search_agent", mock_run_search_agent)
+        monkeypatch.setattr("app.api.v1.endpoints.search.brand_service.get_active_profile", lambda: {"entity": "Santander", "lang": "es"})
+
+        response = authenticated_client.post(
+            "/api/v1/search/nl",
+            json={"query": "technology funds", "lang": "en"},
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+        assert response.status_code == 200
+        assert captured_lang == "en"
+
+    def test_search_nl_profile_lang_used_when_request_omits(self, authenticated_client: TestClient, monkeypatch):
+        """When request omits lang, profile lang='en' is used."""
+        from app.agent.graph import AgentResponse, FollowUpSuggestion
+        from app.schemas.query import QuerySpec
+
+        captured_lang = None
+
+        async def mock_run_search_agent(query: str, db, context=None, entity="Santander", lang="es") -> AgentResponse:
+            nonlocal captured_lang
+            captured_lang = lang
+            return AgentResponse(
+                query_spec=QuerySpec(),
+                ai_message=f"Searching: {query}",
+                follow_ups=[],
+            )
+
+        monkeypatch.setattr("app.services.search_service.run_search_agent", mock_run_search_agent)
+        monkeypatch.setattr("app.api.v1.endpoints.search.brand_service.get_active_profile", lambda: {"entity": "Test", "lang": "en"})
+
+        response = authenticated_client.post(
+            "/api/v1/search/nl",
+            json={"query": "fondos de tecnología"},
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+        assert response.status_code == 200
+        assert captured_lang == "en"
+
+    def test_search_nl_defaults_to_es_when_no_lang(self, authenticated_client: TestClient, monkeypatch):
+        """When neither request nor profile has lang, default to 'es'."""
+        from app.agent.graph import AgentResponse, FollowUpSuggestion
+        from app.schemas.query import QuerySpec
+
+        captured_lang = None
+
+        async def mock_run_search_agent(query: str, db, context=None, entity="Santander", lang="es") -> AgentResponse:
+            nonlocal captured_lang
+            captured_lang = lang
+            return AgentResponse(
+                query_spec=QuerySpec(),
+                ai_message=f"Buscando: {query}",
+                follow_ups=[],
+            )
+
+        monkeypatch.setattr("app.services.search_service.run_search_agent", mock_run_search_agent)
+        monkeypatch.setattr("app.api.v1.endpoints.search.brand_service.get_active_profile", lambda: {"entity": "Santander"})
+
+        response = authenticated_client.post(
+            "/api/v1/search/nl",
+            json={"query": "fondos de tecnología"},
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+        assert response.status_code == 200
+        assert captured_lang == "es"
+
+    def test_build_nl_cache_key_includes_lang(self):
+        """Cache keys must differ by language."""
+        from app.services.search_service import search_service
+
+        key_es = search_service._build_nl_cache_key("funds", lang="es")
+        key_en = search_service._build_nl_cache_key("funds", lang="en")
+        assert key_es != key_en
+        assert ":es:" in key_es
+        assert ":en:" in key_en
+
+    def test_nl_cache_isolated_by_language(self, authenticated_client: TestClient, monkeypatch):
+        """Same query in different languages must hit agent separately."""
+        import asyncio
+
+        from app.agent.graph import AgentResponse
+        from app.core.config import settings
+        from app.schemas.query import QuerySpec
+        from app.services.search_service import search_service
+
+        call_count = 0
+
+        async def counting_agent(query: str, db, context=None, entity="Santander", lang="es") -> AgentResponse:
+            nonlocal call_count
+            call_count += 1
+            return AgentResponse(
+                query_spec=QuerySpec(),
+                ai_message=f"Response in {lang}",
+                explanation="",
+                follow_ups=[],
+                search_description="Test",
+            )
+
+        monkeypatch.setattr("app.services.search_service.run_search_agent", counting_agent)
+        monkeypatch.setattr("app.api.v1.endpoints.search.brand_service.get_active_profile", lambda: {"entity": "Santander"})
+        monkeypatch.setattr(settings, "nl_search_cache_enabled", True)
+        monkeypatch.setattr(settings, "nl_search_cache_ttl_seconds", 3600)
+        monkeypatch.setattr(settings, "nl_search_cache_allowlist", "technology funds")
+
+        asyncio.run(search_service.clear_nl_cache())
+
+        # First call in Spanish
+        r1 = authenticated_client.post(
+            "/api/v1/search/nl",
+            json={"query": "technology funds", "lang": "es"},
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+        # Second call in English (same query, different lang)
+        r2 = authenticated_client.post(
+            "/api/v1/search/nl",
+            json={"query": "technology funds", "lang": "en"},
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+
+        assert r1.status_code == 200
+        assert r2.status_code == 200
+        # Agent must be called twice (no cross-language cache hit)
+        assert call_count == 2
