@@ -12,22 +12,12 @@ import {
 import type { PerformancePoint } from "@/types/product";
 import { useBrand } from "@/lib/brand";
 import { useTranslation } from "@/lib/i18n";
+import { formatDate, langToLocale } from "@/lib/utils";
 
 interface PerformanceLineChartProps {
   series: PerformancePoint[];
   fundName: string;
   benchmarkName: string | null | undefined;
-}
-
-function formatDate(dateStr: string, locale: string = "es-ES"): string {
-  try {
-    return new Intl.DateTimeFormat(locale, {
-      year: "numeric",
-      month: "short",
-    }).format(new Date(dateStr));
-  } catch {
-    return dateStr;
-  }
 }
 
 function formatTooltipDate(dateStr: string, locale: string = "es-ES"): string {
@@ -54,6 +44,16 @@ interface CustomTooltipProps {
   fundColor: string;
   benchmarkColor: string;
   locale: string;
+}
+
+function AreaGradient({ id, color }: { id: string; color: string }) {
+  return (
+    <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor={color} stopOpacity={0.15} />
+      <stop offset="40%" stopColor={color} stopOpacity={0.03} />
+      <stop offset="100%" stopColor={color} stopOpacity={0} />
+    </linearGradient>
+  );
 }
 
 function CustomTooltip({
@@ -112,7 +112,7 @@ export function PerformanceLineChart({
 }: PerformanceLineChartProps) {
   const { config } = useBrand();
   const { t, lang } = useTranslation();
-  const locale = lang === "en" ? "en-US" : "es-ES";
+  const locale = langToLocale(lang);
 
   if (!series || series.length === 0) {
     return (
@@ -177,42 +177,8 @@ export function PerformanceLineChart({
             margin={{ top: 8, right: 12, left: -8, bottom: 4 }}
           >
             <defs>
-              {/* Fund gradient */}
-              <linearGradient id="gradFund" x1="0" y1="0" x2="0" y2="1">
-                <stop
-                  offset="0%"
-                  stopColor={fundColor}
-                  stopOpacity={0.15}
-                />
-                <stop
-                  offset="40%"
-                  stopColor={fundColor}
-                  stopOpacity={0.03}
-                />
-                <stop
-                  offset="100%"
-                  stopColor={fundColor}
-                  stopOpacity={0}
-                />
-              </linearGradient>
-              {/* Benchmark gradient */}
-              <linearGradient id="gradBenchmark" x1="0" y1="0" x2="0" y2="1">
-                <stop
-                  offset="0%"
-                  stopColor={benchmarkColor}
-                  stopOpacity={0.15}
-                />
-                <stop
-                  offset="40%"
-                  stopColor={benchmarkColor}
-                  stopOpacity={0.03}
-                />
-                <stop
-                  offset="100%"
-                  stopColor={benchmarkColor}
-                  stopOpacity={0}
-                />
-              </linearGradient>
+              <AreaGradient id="gradFund" color={fundColor} />
+              <AreaGradient id="gradBenchmark" color={benchmarkColor} />
             </defs>
 
             <XAxis

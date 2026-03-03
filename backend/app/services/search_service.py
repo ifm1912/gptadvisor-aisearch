@@ -61,6 +61,11 @@ def _convert_follow_ups(agent_response) -> list[dict]:
     ]
 
 
+def _get_active_entity() -> str:
+    """Get entity name from active brand profile, falling back to 'Santander'."""
+    return brand_service.get_active_profile().get("entity") or "Santander"
+
+
 class SearchService:
     """
     Service for handling search operations.
@@ -261,20 +266,22 @@ class SearchService:
             if context and context.conversation_history:
                 logger.info(f"With conversation context: {len(context.conversation_history)} turns")
 
-            cache_enabled = self._should_cache_nl_query(query, context)
-            cache_key = self._build_nl_cache_key(query, lang=lang) if cache_enabled else None
+            cache_key = (
+                self._build_nl_cache_key(query, lang=lang)
+                if self._should_cache_nl_query(query, context)
+                else None
+            )
 
-            if cache_enabled and cache_key:
+            if cache_key:
                 cached_payload = await self._get_cached_nl_response(cache_key)
                 if cached_payload:
                     logger.info(f"NL cache hit for query: {query}")
                     return SearchNLResponse.model_validate(cached_payload)
 
-            # Get entity from active brand profile for prompt injection
-            entity = brand_service.get_active_profile().get("entity") or "Santander"
-
             # Run the agent to generate QuerySpec (agent can test queries using db)
-            agent_response = await run_search_agent(query, db, context, entity=entity, lang=lang)
+            agent_response = await run_search_agent(
+                query, db, context, entity=_get_active_entity(), lang=lang
+            )
 
             logger.info(f"Agent generated QuerySpec: {agent_response.query_spec}")
 
@@ -285,7 +292,7 @@ class SearchService:
                 follow_ups=_convert_follow_ups(agent_response),
                 search_description=agent_response.search_description,
             )
-            if cache_enabled and cache_key:
+            if cache_key:
                 await self._set_cached_nl_response(cache_key, response)
 
             return response
@@ -319,11 +326,14 @@ class SearchService:
         Yields:
             SSE event dicts with "event" and "data" keys
         """
-        cache_enabled = self._should_cache_nl_query(query, context)
-        cache_key = self._build_nl_cache_key(query, lang=lang) if cache_enabled else None
+        cache_key = (
+            self._build_nl_cache_key(query, lang=lang)
+            if self._should_cache_nl_query(query, context)
+            else None
+        )
 
         # Check cache
-        if cache_enabled and cache_key:
+        if cache_key:
             cached_payload = await self._get_cached_nl_response(cache_key)
             if cached_payload:
                 logger.info(f"NL stream cache hit for query: {query}")
@@ -346,7 +356,7 @@ class SearchService:
                 return
 
         # Stream from agent
-        entity = brand_service.get_active_profile().get("entity") or "Santander"
+        entity = _get_active_entity()
         accumulated = {}
         try:
             async for event in stream_search_agent(query, db, context, entity=entity, lang=lang):
@@ -358,7 +368,7 @@ class SearchService:
                     accumulated[event_type] = event.get("data")
 
             # Cache if applicable
-            if cache_enabled and cache_key and "query_spec" in accumulated and "ai_message" in accumulated:
+            if cache_key and "query_spec" in accumulated and "ai_message" in accumulated:
                 try:
                     qs_data = accumulated["query_spec"].get("query_spec", {})
                     follow_ups_data = accumulated.get("follow_ups", [])
@@ -571,11 +581,10 @@ Analyze these results and provide follow-up suggestions. Remember:
 3. Generate follow_ups with NEW querySpecs (building on the applied one)
 4. Generate search_description summarizing the current search"""
 
-            # Get entity from active brand profile
-            entity = brand_service.get_active_profile().get("entity") or "Santander"
-
             # Run the agent with the analyze prompt
-            agent_response = await run_search_agent(analyze_prompt, db, context, entity=entity, lang=lang)
+            agent_response = await run_search_agent(
+                analyze_prompt, db, context, entity=_get_active_entity(), lang=lang
+            )
 
             logger.info(f"Agent analysis complete: {agent_response.ai_message}")
 

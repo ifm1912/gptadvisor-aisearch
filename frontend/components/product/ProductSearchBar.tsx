@@ -240,15 +240,9 @@ export function ProductSearchBar({ className }: ProductSearchBarProps) {
                 </h4>
               )}
 
-              {isLoading && results.length === 0 && (
+              {results.length === 0 && (
                 <div className="px-3 py-4 text-center text-sm text-text-secondary">
-                  {t("product.searching")}
-                </div>
-              )}
-
-              {!isLoading && results.length === 0 && (
-                <div className="px-3 py-4 text-center text-sm text-text-secondary">
-                  {t("product.noFundsFound")}
+                  {isLoading ? t("product.searching") : t("product.noFundsFound")}
                 </div>
               )}
 

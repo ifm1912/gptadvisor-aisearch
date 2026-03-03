@@ -12,6 +12,7 @@ import {
 import type { ExposureItem } from "@/types/product";
 import { useBrand } from "@/lib/brand";
 import { useTranslation } from "@/lib/i18n";
+import { truncate } from "@/lib/utils";
 
 interface ExposureBarChartProps {
   items: ExposureItem[];
@@ -77,7 +78,7 @@ export function ExposureBarChart({ items, maxItems = 8 }: ExposureBarChartProps)
 
   // Format data for chart
   const chartData = sortedItems.map((item) => ({
-    name: item.name.length > 20 ? `${item.name.substring(0, 20)}...` : item.name,
+    name: truncate(item.name, 20),
     fullName: item.name,
     weight: item.weight,
     percent: (item.weight * 100).toFixed(1),

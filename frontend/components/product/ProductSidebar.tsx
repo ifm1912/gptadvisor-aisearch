@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { InstrumentInfo } from "@/types/product";
 import { useTranslation } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
+import { formatDate, langToLocale } from "@/lib/utils";
 
 interface ProductSidebarProps {
   instrument: InstrumentInfo;
@@ -63,23 +64,11 @@ function FundDescription({ description }: { description: string | null | undefin
 
 export function ProductSidebar({ instrument, description }: ProductSidebarProps) {
   const { t, lang } = useTranslation();
-
-  const formatDate = (dateStr: string | null | undefined): string => {
-    if (!dateStr) return "N/A";
-    try {
-      return new Intl.DateTimeFormat(lang === "en" ? "en-US" : "es-ES", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      }).format(new Date(dateStr));
-    } catch {
-      return dateStr;
-    }
-  };
+  const locale = langToLocale(lang);
 
   const infoRows = [
     { label: "ISIN", value: instrument.isin },
-    { label: t("product.inceptionDate"), value: formatDate(instrument.inceptionDate) },
+    { label: t("product.inceptionDate"), value: formatDate(instrument.inceptionDate, locale, "long") },
     { label: t("product.manager"), value: instrument.managementCompanyName },
     { label: t("product.assetType"), value: instrument.assetType },
     { label: t("product.legalStructure"), value: instrument.legalStructure },

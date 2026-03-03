@@ -23,14 +23,15 @@ from app.services.brand_service import brand_service
 from app.services.search_service import search_service
 
 
+_VALID_LANGS = {"es", "en"}
+
+
 def _resolve_lang(request_lang: str | None) -> str:
     """Resolve effective language: request > brand profile > 'es'."""
     if request_lang:
         return request_lang
     profile_lang = brand_service.get_active_profile().get("lang")
-    if profile_lang in ("es", "en"):
-        return profile_lang
-    return "es"
+    return profile_lang if profile_lang in _VALID_LANGS else "es"
 
 router = APIRouter()
 

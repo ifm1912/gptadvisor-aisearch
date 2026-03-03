@@ -2,7 +2,7 @@
 
 import type { InstrumentInfo } from "@/types/product";
 import type { AccountInfo, ProductPurchaseConfig } from "@/types/purchase";
-import { formatProductType } from "@/lib/utils";
+import { formatProductType, formatLocalCurrency } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n";
 
 interface InfoRowProps {
@@ -39,15 +39,6 @@ interface OperationDetailsProps {
 
 export function OperationDetails({ instrument, account, config }: OperationDetailsProps) {
   const { t } = useTranslation();
-  const formatCurrency = (value: number | null, currency: string = "EUR") => {
-    if (value === null || value === undefined) return "N/A";
-    return new Intl.NumberFormat("es-ES", {
-      style: "currency",
-      currency,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 4,
-    }).format(value);
-  };
 
   return (
     <div className="space-y-6">
@@ -61,7 +52,7 @@ export function OperationDetails({ instrument, account, config }: OperationDetai
           <InfoRow label={t("purchase.currency")} value={instrument.currency} />
           <InfoRow
             label={t("purchase.nav")}
-            value={formatCurrency(instrument.nav, instrument.currency ?? "EUR")}
+            value={formatLocalCurrency(instrument.nav, instrument.currency ?? "EUR", "es-ES", 4)}
           />
           {instrument.navDate && (
             <InfoRow
@@ -85,7 +76,7 @@ export function OperationDetails({ instrument, account, config }: OperationDetai
             label={t("purchase.availableBalance")}
             value={
               <span className="text-positive font-semibold">
-                {formatCurrency(account.availableBalance, account.currency)}
+                {formatLocalCurrency(account.availableBalance, account.currency, "es-ES", 4)}
               </span>
             }
           />

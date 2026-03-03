@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { cn, langToLocale } from "@/lib/utils";
 
 interface ProductHeaderProps {
   instrument: InstrumentInfo;
@@ -102,7 +102,7 @@ function MetricItem({ label, value, isReturn = false }: MetricItemProps) {
 
 function MetricGrid({ instrument }: { instrument: InstrumentInfo }) {
   const { t, lang } = useTranslation();
-  const locale = lang === "en" ? "en-US" : "es-ES";
+  const locale = langToLocale(lang);
 
   const metrics = [
     {

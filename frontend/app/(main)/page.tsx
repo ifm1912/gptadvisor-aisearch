@@ -23,6 +23,21 @@ export default function SearchPage() {
   const hasAISearch = userQuery !== null || isLoading || conversationHistory.length > 0;
   const [filtersOpen, setFiltersOpen] = useState(false);
 
+  const filterSection = (
+    <>
+      <ActiveFilters
+        filtersOpen={filtersOpen}
+        onToggleFilters={() => setFiltersOpen(!filtersOpen)}
+      />
+      {filtersOpen && (
+        <div className="animate-in fade-in slide-in-from-top-1 duration-200">
+          <QuickFilters />
+        </div>
+      )}
+      <DataTable />
+    </>
+  );
+
   return (
     <>
       <div className="mx-auto w-full max-w-[1280px] px-4 py-6 md:px-6 md:py-8 lg:px-8 lg:py-10 space-y-8 md:space-y-10">
@@ -34,20 +49,7 @@ export default function SearchPage() {
             </section>
 
             <section className="space-y-4 md:space-y-5">
-              {/* Active Filters with toggle button - always visible */}
-              <ActiveFilters
-                filtersOpen={filtersOpen}
-                onToggleFilters={() => setFiltersOpen(!filtersOpen)}
-              />
-
-              {/* QuickFilters - expandable via the toggle in ActiveFilters */}
-              {filtersOpen && (
-                <div className="animate-in fade-in slide-in-from-top-1 duration-200">
-                  <QuickFilters />
-                </div>
-              )}
-
-              <DataTable />
+              {filterSection}
             </section>
           </>
         ) : (
@@ -70,21 +72,7 @@ export default function SearchPage() {
                   {t("search.explore")}
                 </h2>
               )}
-
-              {/* Active Filters with toggle button */}
-              <ActiveFilters
-                filtersOpen={filtersOpen}
-                onToggleFilters={() => setFiltersOpen(!filtersOpen)}
-              />
-
-              {/* QuickFilters - expandable via the toggle in ActiveFilters */}
-              {filtersOpen && (
-                <div className="animate-in fade-in slide-in-from-top-1 duration-200">
-                  <QuickFilters />
-                </div>
-              )}
-
-              <DataTable />
+              {filterSection}
             </section>
           </>
         )}

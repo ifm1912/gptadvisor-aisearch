@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import type { PurchaseSummary } from "@/types/purchase";
 import { useTranslation } from "@/lib/i18n";
 import type { TranslationKey } from "@/lib/i18n";
+import { formatLocalCurrency } from "@/lib/utils";
 
 interface PurchaseConfirmDialogProps {
   open: boolean;
@@ -45,14 +46,6 @@ export function PurchaseConfirmDialog({
 
   if (!summary) return null;
 
-  const formatCurrency = (value: number) =>
-    new Intl.NumberFormat("es-ES", {
-      style: "currency",
-      currency: summary.currency,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(value);
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -83,7 +76,7 @@ export function PurchaseConfirmDialog({
             <span className="text-text-primary font-bold text-lg">
               {summary.amountMode === "shares"
                 ? `${summary.amount} uds.`
-                : formatCurrency(summary.amount)}
+                : formatLocalCurrency(summary.amount, summary.currency)}
             </span>
           </div>
           {summary.orderType && (
@@ -100,7 +93,7 @@ export function PurchaseConfirmDialog({
             <div className="flex justify-between text-sm">
               <span className="text-text-secondary">{t("purchase.limitPrice")}</span>
               <span className="text-text-primary font-medium">
-                {formatCurrency(summary.limitPrice)}
+                {formatLocalCurrency(summary.limitPrice, summary.currency)}
               </span>
             </div>
           )}
@@ -117,7 +110,7 @@ export function PurchaseConfirmDialog({
           <div className="flex justify-between text-sm">
             <span className="text-text-secondary">{t("purchase.estimatedFee")}</span>
             <span className="text-text-primary font-medium">
-              {formatCurrency(summary.estimatedCommission)}
+              {formatLocalCurrency(summary.estimatedCommission, summary.currency)}
             </span>
           </div>
           <div className="flex justify-between text-sm border-t pt-3">

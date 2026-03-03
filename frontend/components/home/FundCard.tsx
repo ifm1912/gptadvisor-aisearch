@@ -39,14 +39,7 @@ export function FundCard({
   const isPositive = hasReturn && rate3m >= 0;
 
   // Build secondary text from ISIN and management company
-  const secondaryParts: string[] = [];
-  if (fund.isin) {
-    secondaryParts.push(fund.isin);
-  }
-  if (fund.management_company_name) {
-    secondaryParts.push(fund.management_company_name);
-  }
-  const secondaryText = secondaryParts.join(" | ");
+  const secondaryText = [fund.isin, fund.management_company_name].filter(Boolean).join(" | ");
 
   return (
     <div

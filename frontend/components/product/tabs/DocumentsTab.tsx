@@ -5,22 +5,10 @@ import { FileText, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useTranslation, type TranslationKey } from "@/lib/i18n";
+import { formatDate, langToLocale } from "@/lib/utils";
 
 interface DocumentsTabProps {
   documents: DocumentInfo[];
-}
-
-function formatDate(dateStr: string | null | undefined, locale: string = "es-ES"): string {
-  if (!dateStr) return "";
-  try {
-    return new Intl.DateTimeFormat(locale, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    }).format(new Date(dateStr));
-  } catch {
-    return dateStr;
-  }
 }
 
 function getDocumentTypeLabel(type: string | null | undefined, t: (key: TranslationKey) => string): string {
@@ -62,7 +50,7 @@ function getLanguageLabel(lang: string | null | undefined): string {
 
 function DocumentCard({ document }: { document: DocumentInfo }) {
   const { t, lang } = useTranslation();
-  const locale = lang === "en" ? "en-US" : "es-ES";
+  const locale = langToLocale(lang);
 
   return (
     <div className="flex items-center justify-between p-4 bg-background-sidebar/30 rounded-lg hover:bg-background-sidebar/50 transition-colors">

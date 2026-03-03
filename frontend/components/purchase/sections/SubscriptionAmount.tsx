@@ -13,6 +13,7 @@ import type { InstrumentInfo } from "@/types/product";
 import type { AccountInfo, PurchaseFormState, PurchaseFrequency } from "@/types/purchase";
 import { estimateCommission, getEstimatedDate } from "../purchase-config";
 import { useTranslation } from "@/lib/i18n";
+import { formatLocalCurrency } from "@/lib/utils";
 
 interface SubscriptionAmountProps {
   instrument: InstrumentInfo;
@@ -32,22 +33,6 @@ export function SubscriptionAmount({
   const amount = parseFloat(formState.amount) || 0;
   const commission = estimateCommission(instrument.productType, amount);
   const estimatedDate = getEstimatedDate(instrument.productType);
-
-  const formatCurrency = (value: number) =>
-    new Intl.NumberFormat("es-ES", {
-      style: "currency",
-      currency,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(value);
-
-  const formatPrice = (value: number) =>
-    new Intl.NumberFormat("es-ES", {
-      style: "currency",
-      currency,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 4,
-    }).format(value);
 
   return (
     <div className="space-y-6">
@@ -72,7 +57,7 @@ export function SubscriptionAmount({
           </span>
         </div>
         <p className="text-sm text-text-secondary text-right mt-2">
-          {t("purchase.maxBalance").replace("{amount}", formatCurrency(account.availableBalance))}
+          {t("purchase.maxBalance").replace("{amount}", formatLocalCurrency(account.availableBalance, currency))}
         </p>
       </div>
 
@@ -80,13 +65,13 @@ export function SubscriptionAmount({
         <div className="flex justify-between text-sm">
           <span className="text-text-secondary">{t("purchase.subscriptionFee")}</span>
           <span className="text-text-primary font-medium">
-            {amount > 0 ? formatCurrency(commission) : "-"}
+            {amount > 0 ? formatLocalCurrency(commission, currency) : "-"}
           </span>
         </div>
         <div className="flex justify-between text-sm">
           <span className="text-text-secondary">{t("purchase.currentNav")}</span>
           <span className="text-text-primary font-medium">
-            {instrument.nav != null ? formatPrice(instrument.nav) : "N/A"}
+            {instrument.nav != null ? formatLocalCurrency(instrument.nav, currency, "es-ES", 4) : "N/A"}
           </span>
         </div>
         {instrument.maxEntryCharge != null && (

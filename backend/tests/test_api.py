@@ -697,7 +697,7 @@ class TestLanguageSupport:
 
     def test_search_nl_request_lang_overrides_profile(self, authenticated_client: TestClient, monkeypatch):
         """Request lang='en' overrides profile lang='es'."""
-        from app.agent.graph import AgentResponse, FollowUpSuggestion
+        from app.agent.graph import AgentResponse
         from app.schemas.query import QuerySpec
 
         captured_lang = None
@@ -724,7 +724,7 @@ class TestLanguageSupport:
 
     def test_search_nl_profile_lang_used_when_request_omits(self, authenticated_client: TestClient, monkeypatch):
         """When request omits lang, profile lang='en' is used."""
-        from app.agent.graph import AgentResponse, FollowUpSuggestion
+        from app.agent.graph import AgentResponse
         from app.schemas.query import QuerySpec
 
         captured_lang = None
@@ -751,7 +751,7 @@ class TestLanguageSupport:
 
     def test_search_nl_defaults_to_es_when_no_lang(self, authenticated_client: TestClient, monkeypatch):
         """When neither request nor profile has lang, default to 'es'."""
-        from app.agent.graph import AgentResponse, FollowUpSuggestion
+        from app.agent.graph import AgentResponse
         from app.schemas.query import QuerySpec
 
         captured_lang = None

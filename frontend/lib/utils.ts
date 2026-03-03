@@ -123,6 +123,62 @@ export function getAssetTypeLabel(type: string, t: (key: TranslationKey) => stri
 }
 
 /**
+ * Convert short language code ("es", "en") to full Intl locale string.
+ */
+export function langToLocale(lang: string): string {
+  return lang === "en" ? "en-US" : "es-ES";
+}
+
+/**
+ * Format a date string using Intl.DateTimeFormat.
+ * @param dateStr - ISO date string (nullable)
+ * @param locale  - full locale like "es-ES" or "en-US"
+ * @param month   - month format: "short" (ene 2024) or "long" (enero 2024)
+ */
+export function formatDate(
+  dateStr: string | null | undefined,
+  locale: string = "es-ES",
+  month: "short" | "long" = "short"
+): string {
+  if (!dateStr) return "N/A";
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      year: "numeric",
+      month,
+      day: "numeric",
+    }).format(new Date(dateStr));
+  } catch {
+    return dateStr;
+  }
+}
+
+/**
+ * Format a currency value with Intl (for purchase flows, detail pages, etc.).
+ * Distinct from the compact `formatCurrency` used in tables/cards.
+ */
+export function formatLocalCurrency(
+  value: number | null | undefined,
+  currency: string = "EUR",
+  locale: string = "es-ES",
+  maxDecimals: number = 2
+): string {
+  if (value == null) return "N/A";
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: maxDecimals,
+  }).format(value);
+}
+
+/**
+ * Truncate a string with an ellipsis character if it exceeds maxLen.
+ */
+export function truncate(str: string, maxLen: number): string {
+  return str.length > maxLen ? `${str.substring(0, maxLen)}…` : str;
+}
+
+/**
  * Translate product_type code to user-friendly Spanish label
  */
 export function formatProductType(value: string | null | undefined): string {

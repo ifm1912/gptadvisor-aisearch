@@ -25,8 +25,6 @@ interface FundCardsRowProps {
 
 /** Card width including gap (280px card + 16px gap) */
 const CARD_WIDTH = 296;
-/** Mobile card width including gap (280px card + 16px gap) - same as desktop for consistent calculations */
-const MOBILE_CARD_WIDTH = 296;
 /** Number of clones on each side for infinite effect */
 const CLONE_COUNT = 4;
 /** Animation duration in ms */
@@ -84,8 +82,8 @@ export function FundCardsRow({
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
 
-  // Get card width based on viewport
-  const cardWidth = isMobile ? MOBILE_CARD_WIDTH : CARD_WIDTH;
+  // Card width is the same for mobile and desktop
+  const cardWidth = CARD_WIDTH;
 
   // Create extended array with clones for infinite effect
   const extendedFunds = useMemo(() => {

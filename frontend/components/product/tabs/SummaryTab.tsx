@@ -3,6 +3,7 @@
 import type { ProductDetailResponse } from "@/types/product";
 import { PerformanceLineChart } from "../charts/PerformanceLineChart";
 import { useTranslation } from "@/lib/i18n";
+import { formatDate, langToLocale } from "@/lib/utils";
 
 interface SummaryTabProps {
   data: ProductDetailResponse;
@@ -18,19 +19,6 @@ function InfoRow({ label, value }: { label: string; value: string | null | undef
   );
 }
 
-function formatDate(dateStr: string | null | undefined, locale: string = "es-ES"): string {
-  if (!dateStr) return "N/A";
-  try {
-    return new Intl.DateTimeFormat(locale, {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    }).format(new Date(dateStr));
-  } catch {
-    return dateStr;
-  }
-}
-
 function formatMoney(value: number | null | undefined, locale: string = "es-ES"): string {
   if (value === null || value === undefined) return "N/A";
   return new Intl.NumberFormat(locale, {
@@ -43,7 +31,7 @@ function formatMoney(value: number | null | undefined, locale: string = "es-ES")
 
 export function SummaryTab({ data }: SummaryTabProps) {
   const { t, lang } = useTranslation();
-  const locale = lang === "en" ? "en-US" : "es-ES";
+  const locale = langToLocale(lang);
   const { instrument, performance } = data;
 
   return (
@@ -86,7 +74,7 @@ export function SummaryTab({ data }: SummaryTabProps) {
             <InfoRow label={t("product.assetType")} value={instrument.assetType} />
             <InfoRow label={t("product.currency")} value={instrument.currency} />
             <InfoRow label={t("product.geography")} value={instrument.geography} />
-            <InfoRow label={t("product.startDate")} value={formatDate(instrument.inceptionDate, locale)} />
+            <InfoRow label={t("product.startDate")} value={formatDate(instrument.inceptionDate, locale, "long")} />
           </div>
         </div>
 

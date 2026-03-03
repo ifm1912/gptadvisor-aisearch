@@ -6,6 +6,7 @@ import type { InstrumentInfo } from "@/types/product";
 import type { AccountInfo, AmountMode, OrderType, PurchaseFormState } from "@/types/purchase";
 import { estimateCommission, getEstimatedDate } from "../purchase-config";
 import { useTranslation } from "@/lib/i18n";
+import { formatLocalCurrency } from "@/lib/utils";
 
 interface OrderAmountProps {
   instrument: InstrumentInfo;
@@ -29,22 +30,6 @@ export function OrderAmount({
   const estimatedDate = getEstimatedDate(instrument.productType);
   const sharesLabel = isETF ? t("purchase.shares") : t("purchase.stocks");
   const nav = instrument.nav ?? 0;
-
-  const formatCurrency = (value: number) =>
-    new Intl.NumberFormat("es-ES", {
-      style: "currency",
-      currency,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(value);
-
-  const formatPrice = (value: number) =>
-    new Intl.NumberFormat("es-ES", {
-      style: "currency",
-      currency,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 4,
-    }).format(value);
 
   return (
     <div className="space-y-6">
@@ -96,7 +81,7 @@ export function OrderAmount({
         </div>
         {formState.amountMode === "amount" && (
           <p className="text-sm text-text-secondary text-right mt-2">
-            {t("purchase.maxBalance").replace("{amount}", formatCurrency(account.availableBalance))}
+            {t("purchase.maxBalance").replace("{amount}", formatLocalCurrency(account.availableBalance, currency))}
           </p>
         )}
       </div>
@@ -161,13 +146,13 @@ export function OrderAmount({
         <div className="flex justify-between text-sm">
           <span className="text-text-secondary">{t("purchase.simulatedPrice")}</span>
           <span className="text-text-primary font-medium">
-            {nav > 0 ? formatPrice(nav) : "N/A"}
+            {nav > 0 ? formatLocalCurrency(nav, currency, "es-ES", 4) : "N/A"}
           </span>
         </div>
         <div className="flex justify-between text-sm">
           <span className="text-text-secondary">{t("purchase.estimatedFee")}</span>
           <span className="text-text-primary font-medium">
-            {amount > 0 ? formatCurrency(commission) : "-"}
+            {amount > 0 ? formatLocalCurrency(commission, currency) : "-"}
           </span>
         </div>
         <div className="flex justify-between text-sm">

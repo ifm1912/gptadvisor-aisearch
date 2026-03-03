@@ -54,34 +54,10 @@ import type {
 import {
   parseAllFilters,
   type ParsedFilter,
+  type SimpleFilterValue,
 } from "./filter-parsing";
 import { resolveLabel } from "./filter-types";
 import { useTranslation, type TranslationKey } from "@/lib/i18n";
-
-// ============================================================================
-// Types for simplified filter values
-// ============================================================================
-
-interface SimpleFilterValue {
-  filterId: string;
-  filterDef: ExtendedFilterDefinition;
-  // For text fields
-  textValue?: string;
-  textMode?: "contains" | "fuzzy"; // simplified to 2 modes
-  // For category fields (multi-select)
-  selectedValues?: string[];
-  // For numeric/percent fields (range)
-  rangeMode?: "range" | "gt" | "lt"; // "range" = between, "gt" = greater than, "lt" = less than
-  rangeMin?: number;
-  rangeMax?: number;
-  singleValue?: number;
-  // For boolean fields
-  booleanValue?: boolean | null; // null = any
-  // For exposure fields
-  exposureSubtype?: string;
-  exposureMode?: "exists" | "gte"; // exists or minimum weight
-  exposureWeight?: number;
-}
 
 // ============================================================================
 // Utility functions
@@ -320,162 +296,6 @@ function countActiveFilters(values: Map<string, SimpleFilterValue>): number {
     }
   });
   return count;
-}
-
-/**
- * Parse existing FilterCondition/FilterGroup from querySpec back to SimpleFilterValue
- */
-function parseExistingFilters(
-  filterGroup: FilterGroup,
-  allFilterDefs: ExtendedFilterDefinition[],
-  searchGroupId: string
-): Map<string, SimpleFilterValue> {
-  const result = new Map<string, SimpleFilterValue>();
-
-  function findFilterDefByColumn(column: string): ExtendedFilterDefinition | undefined {
-    return allFilterDefs.find((f) => f.column === column);
-  }
-
-  function findFilterDefByExposureType(exposureType: string): ExtendedFilterDefinition | undefined {
-    return allFilterDefs.find((f) => f.exposureType === exposureType);
-  }
-
-  function processCondition(condition: FilterCondition) {
-    // Skip search text group
-    if (condition.id === searchGroupId) return;
-
-    if (condition.type === "column" && condition.column) {
-      const filterDef = findFilterDefByColumn(condition.column);
-      if (!filterDef) return;
-
-      const existing = result.get(filterDef.id) || {
-        filterId: filterDef.id,
-        filterDef,
-      };
-
-      // Text fields
-      if (filterDef.dataType === "text" || filterDef.dataType === "text_fuzzy") {
-        existing.textValue = String(condition.value || "");
-        existing.textMode = condition.operator === "fuzzy" ? "fuzzy" : "contains";
-      }
-
-      // Category fields - single value
-      if (filterDef.dataType === "category") {
-        if (condition.operator === "equals") {
-          existing.selectedValues = [String(condition.value)];
-        }
-      }
-
-      // Numeric/Percent fields
-      if (filterDef.dataType === "number" || filterDef.dataType === "percent") {
-        const multiplier = filterDef.unit === "percent" ? 100 : 1;
-
-        if (condition.operator === "between" && Array.isArray(condition.value)) {
-          existing.rangeMode = "range";
-          existing.rangeMin = condition.value[0] * multiplier;
-          existing.rangeMax = condition.value[1] * multiplier;
-        } else if (condition.operator === "gte") {
-          existing.rangeMode = "range";
-          existing.rangeMin = Number(condition.value) * multiplier;
-        } else if (condition.operator === "lte") {
-          existing.rangeMode = "range";
-          existing.rangeMax = Number(condition.value) * multiplier;
-        } else if (condition.operator === "gt") {
-          existing.rangeMode = "gt";
-          existing.singleValue = Number(condition.value) * multiplier;
-        } else if (condition.operator === "lt") {
-          existing.rangeMode = "lt";
-          existing.singleValue = Number(condition.value) * multiplier;
-        }
-      }
-
-      // Boolean fields
-      if (filterDef.dataType === "boolean") {
-        existing.booleanValue = condition.value === true;
-      }
-
-      result.set(filterDef.id, existing);
-    }
-
-    // Exposure fields
-    if (condition.type === "exposure" && condition.exposureType) {
-      const filterDef = findFilterDefByExposureType(condition.exposureType);
-      if (!filterDef) return;
-
-      const existing = result.get(filterDef.id) || {
-        filterId: filterDef.id,
-        filterDef,
-      };
-
-      if (filterDef.dataType === "exposure") {
-        existing.exposureSubtype = condition.exposureSubtype;
-        if (condition.operator === "exists") {
-          existing.exposureMode = "exists";
-        } else if (condition.operator === "gte" && condition.exposureField === "weight") {
-          existing.exposureMode = "gte";
-          existing.exposureWeight = Number(condition.value) * 100;
-        }
-      }
-
-      if (filterDef.dataType === "exposure_fuzzy") {
-        existing.textValue = condition.exposureSubtype || String(condition.value || "");
-        if (condition.operator === "gte" && condition.exposureField === "weight") {
-          existing.exposureMode = "gte";
-          existing.exposureWeight = Number(condition.value) * 100;
-        } else {
-          existing.exposureMode = "exists";
-        }
-      }
-
-      result.set(filterDef.id, existing);
-    }
-  }
-
-  function processGroup(group: FilterGroup) {
-    // Skip search text group
-    if (group.id === searchGroupId) return;
-
-    for (const child of group.children) {
-      if ("logicalOperator" in child) {
-        // It's a FilterGroup
-        const childGroup = child as FilterGroup;
-
-        // Check if it's an OR group for category multi-select
-        if (childGroup.logicalOperator === "OR" && childGroup.children.length > 0) {
-          const firstChild = childGroup.children[0];
-          if ("column" in firstChild && firstChild.type === "column") {
-            const filterDef = findFilterDefByColumn(firstChild.column!);
-            if (filterDef && filterDef.dataType === "category") {
-              // Collect all values from the OR group
-              const selectedValues: string[] = [];
-              for (const orChild of childGroup.children) {
-                if ("value" in orChild && orChild.type === "column") {
-                  selectedValues.push(String(orChild.value));
-                }
-              }
-              if (selectedValues.length > 0) {
-                result.set(filterDef.id, {
-                  filterId: filterDef.id,
-                  filterDef,
-                  selectedValues,
-                });
-              }
-              continue;
-            }
-          }
-        }
-
-        // Otherwise recurse
-        processGroup(childGroup);
-      } else {
-        // It's a FilterCondition
-        processCondition(child as FilterCondition);
-      }
-    }
-  }
-
-  processGroup(filterGroup);
-  return result;
 }
 
 // ============================================================================
@@ -1400,30 +1220,10 @@ function CategoriesSidebar({
     });
   };
 
-  // Count active filters in a category (including children)
-  const countCategoryFilters = useCallback(
-    (category: FilterCategoryConfig): number => {
-      let count = 0;
-
-      // Count filters in this category
-      if (category.filters) {
-        category.filters.forEach((f) => {
-          const value = filterValues.get(f.id);
-          if (value && simpleValueToConditions(value).length > 0) {
-            count++;
-          }
-        });
-      }
-
-      // Count filters in children
-      if (category.children) {
-        category.children.forEach((child) => {
-          count += countCategoryFilters(child);
-        });
-      }
-
-      return count;
-    },
+  // Count active filters in a category — delegates to the standalone function below
+  const countFilters = useCallback(
+    (category: FilterCategoryConfig): number =>
+      countCategoryFilters(category, filterValues),
     [filterValues]
   );
 
@@ -1436,7 +1236,7 @@ function CategoriesSidebar({
     const hasFilters = category.filters && category.filters.length > 0;
     const isExpanded = expandedIds.has(category.id);
     const isSelected = selectedCategoryId === category.id;
-    const filterCount = countCategoryFilters(category);
+    const filterCount = countFilters(category);
 
     // Skip if searching and no match
     if (searchQuery) {

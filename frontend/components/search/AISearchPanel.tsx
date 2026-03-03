@@ -496,10 +496,6 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
     [searchFollowUp, setUserQuery]
   );
 
-  const handleNewSearch = useCallback(() => {
-    clearAllFilters();
-  }, [clearAllFilters]);
-
   const handleTypewriterComplete = useCallback(() => {
     setTimeout(() => setShowFollowUps(true), 150);
   }, []);
@@ -535,7 +531,7 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
           previousCount={previousTurns.length}
           historyExpanded={historyExpanded}
           onToggleHistory={() => setHistoryExpanded(!historyExpanded)}
-          onNewSearch={handleNewSearch}
+          onNewSearch={clearAllFilters}
           isMobile={isMobile}
           t={t}
         />
