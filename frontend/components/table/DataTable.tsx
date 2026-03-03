@@ -3,7 +3,7 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle, ShoppingCart, ArrowDownUp, ChevronLeft, ChevronRight } from "lucide-react";
-import { cn, formatPercent, formatTER, formatProductType, formatAssetType } from "@/lib/utils";
+import { cn, formatPercent, formatTER, getProductTypeLabel, getAssetTypeLabel } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
 import { useSearchQuery, useRecentlyViewed, useIsMobile } from "@/lib/hooks";
 import { useTranslation, type TranslationKey } from "@/lib/i18n";
@@ -77,7 +77,7 @@ function getColumns(onBuyClick: (instrument: Instrument) => void, t: (key: Trans
       sortable: true,
       width: "w-[130px]",
       render: (value) => (
-        <span className="text-sm text-text-secondary">{formatProductType(value)}</span>
+        <span className="text-sm text-text-secondary">{getProductTypeLabel(value || "", t)}</span>
       ),
     },
     {
@@ -86,7 +86,7 @@ function getColumns(onBuyClick: (instrument: Instrument) => void, t: (key: Trans
       sortable: true,
       width: "w-[130px]",
       render: (value) => (
-        <span className="text-sm text-text-secondary">{formatAssetType(value)}</span>
+        <span className="text-sm text-text-secondary">{getAssetTypeLabel(value || "", t)}</span>
       ),
     },
     {
@@ -296,7 +296,7 @@ export function DataTable({ className }: DataTableProps) {
 
           {/* Mobile: Empty State */}
           {instruments.length === 0 ? (
-            <div className="bg-white rounded-xl border border-border-light p-8 text-center">
+            <div className="bg-background-content rounded-xl border border-border-light p-8 text-center">
               <p className="text-text-muted mb-2">
                 {t("table.noResults")}
               </p>
@@ -359,7 +359,7 @@ export function DataTable({ className }: DataTableProps) {
                 </thead>
 
                 {/* Table Body */}
-                <tbody className="divide-y divide-border-light bg-white">
+                <tbody className="divide-y divide-border-light bg-background-content">
                   {instruments.length === 0 ? (
                     <tr>
                       <td
@@ -495,7 +495,7 @@ function Pagination({ currentPage, totalPages, onPageChange }: PaginationProps) 
   // Mobile: Simplified pagination with large touch targets
   if (isMobile) {
     return (
-      <div className="sticky bottom-0 bg-white border-t border-border-light p-4 -mx-4 mt-4">
+      <div className="sticky bottom-0 bg-background-content border-t border-border-light p-4 -mx-4 mt-4">
         <div className="flex items-center justify-between gap-4">
           <button
             onClick={() => onPageChange(currentPage - 1)}

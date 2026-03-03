@@ -100,6 +100,15 @@ export function BrandProvider({ defaultBrandId, children }: BrandProviderProps) 
     applyCSSVars(brandToCSSVars(config));
   }, [config]);
 
+  // Update Google Fonts link dynamically whenever fonts change
+  useEffect(() => {
+    const fontsUrl = config.fonts.googleFontsUrl;
+    const link = document.getElementById("dynamic-google-fonts") as HTMLLinkElement | null;
+    if (link && link.href !== fontsUrl) {
+      link.href = fontsUrl;
+    }
+  }, [config.fonts.googleFontsUrl]);
+
   // Update favicon dynamically whenever config changes.
   // We target our own <link id="dynamic-favicon"> from layout.tsx and remove
   // any extra <link rel="icon"> that Next.js metadata might inject, so the
@@ -154,6 +163,11 @@ export function BrandProvider({ defaultBrandId, children }: BrandProviderProps) 
             : defaultBrand?.assets.logo ?? { src: "/img/gptadvisor-logo.png", width: 144, height: 32, alt: "Logo" },
           favicon: faviconSrc,
           lang: data.lang ?? "es",
+          fonts: data.fonts ? {
+            display: data.fonts.display,
+            body: data.fonts.body,
+            googleFontsUrl: data.fonts.googleFontsUrl,
+          } : undefined,
         };
 
         // Only update if different from what we already have
@@ -164,7 +178,8 @@ export function BrandProvider({ defaultBrandId, children }: BrandProviderProps) 
           current.secondaryColor !== serverSeed.secondaryColor ||
           current.logo?.src !== serverSeed.logo?.src ||
           current.favicon !== serverSeed.favicon ||
-          current.lang !== serverSeed.lang
+          current.lang !== serverSeed.lang ||
+          current.fonts?.googleFontsUrl !== serverSeed.fonts?.googleFontsUrl
         ) {
           cachedSeed.current = serverSeed;
           cacheSeed(serverSeed);

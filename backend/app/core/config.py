@@ -125,6 +125,18 @@ class Settings(BaseSettings):
         default="exposures",
         description="Name of the exposures table",
     )
+    table_focus_lists: str = Field(
+        default="gpt_reporting.instrument_focus_list",
+        description="Name of the focus lists table",
+    )
+    focus_list_entity_id: str = Field(
+        default="e4d2ba4f23d7ab360c218be4",
+        description="Entity ID filter for focus list queries",
+    )
+    refresh_instruments_function: str = Field(
+        default="gpt_reporting.refresh_instruments_view",
+        description="SQL function to refresh materialized instruments view",
+    )
 
     # FundInfo document URLs
     fund_info_base_url: str = Field(

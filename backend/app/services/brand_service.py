@@ -144,6 +144,7 @@ class BrandService:
             "favicon": data.get("favicon"),
             "entity": data.get("entity"),
             "lang": data.get("lang"),
+            "fonts": data.get("fonts"),
             "createdAt": now,
             "updatedAt": now,
         }
@@ -163,7 +164,7 @@ class BrandService:
             if key in data and data[key] is not None:
                 profile[key] = data[key]
         # entity, logo, favicon, and lang can be explicitly set to None (to clear them)
-        for key in ("entity", "logo", "favicon", "lang"):
+        for key in ("entity", "logo", "favicon", "lang", "fonts"):
             if key in data:
                 profile[key] = data[key]
 
@@ -215,6 +216,7 @@ class BrandService:
             "favicon": profile.get("favicon"),
             "entity": profile.get("entity"),
             "lang": profile.get("lang"),
+            "fonts": profile.get("fonts"),
         }
 
     def save_brand(self, data: dict) -> dict:

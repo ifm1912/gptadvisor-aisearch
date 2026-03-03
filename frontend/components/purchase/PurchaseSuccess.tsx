@@ -38,10 +38,6 @@ export function PurchaseSuccess({ fundId, operationRef, productName }: PurchaseS
         </p>
       </div>
 
-      <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800 mb-8 max-w-sm">
-        {t("purchase.demoReminder")}
-      </div>
-
       <div className="flex flex-col sm:flex-row gap-3">
         <Button
           variant="outline"

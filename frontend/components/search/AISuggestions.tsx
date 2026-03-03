@@ -1,24 +1,17 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Sparkles, Loader2, ChevronDown, ChevronUp } from "lucide-react";
+import { Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
 import { useNLSearchStream, useIsMobile } from "@/lib/hooks";
-import { useTranslation, type TranslationKey } from "@/lib/i18n";
+import { useTranslation } from "@/lib/i18n";
 import { useBrand } from "@/lib/brand";
 import { aiSuggestionKeys } from "@/data/mockFunds";
 
 interface AISuggestionsProps {
   className?: string;
 }
-
-const LOADING_MESSAGE_KEYS: TranslationKey[] = [
-  "ai.loading.1",
-  "ai.loading.2",
-  "ai.loading.3",
-  "ai.loading.4",
-];
 
 // Number of visible suggestions on mobile when collapsed
 const MOBILE_VISIBLE_COUNT = 3;
@@ -31,7 +24,6 @@ export function AISuggestions({ className }: AISuggestionsProps) {
   const isAIThinking = useSearchStore((state) => state.isAIThinking);
   const isSearching = isLoading || isAIThinking;
   const [activeSuggestion, setActiveSuggestion] = useState<string | null>(null);
-  const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
   const [showAll, setShowAll] = useState(false);
   const isMobile = useIsMobile();
 
@@ -45,19 +37,7 @@ export function AISuggestions({ className }: AISuggestionsProps) {
   useEffect(() => {
     if (!isSearching) {
       setActiveSuggestion(null);
-      setLoadingMessageIndex(0);
     }
-  }, [isSearching]);
-
-  // Rotar mensajes de carga
-  useEffect(() => {
-    if (!isSearching) return;
-
-    const interval = setInterval(() => {
-      setLoadingMessageIndex((prev) => (prev + 1) % LOADING_MESSAGE_KEYS.length);
-    }, 4000);
-
-    return () => clearInterval(interval);
   }, [isSearching]);
 
   const handleSuggestionClick = (suggestion: string) => {
@@ -67,24 +47,6 @@ export function AISuggestions({ className }: AISuggestionsProps) {
 
   return (
     <div className={cn("w-full", className)}>
-      {/* Header */}
-      <div
-        className={cn(
-          "flex items-center gap-2 mb-3",
-          "opacity-0 animate-fade-in-up"
-        )}
-        style={{ animationDelay: "100ms", animationFillMode: "forwards" }}
-      >
-        {isSearching ? (
-          <Loader2 className="h-4 w-4 text-primary animate-spin" />
-        ) : (
-          <Sparkles className="h-4 w-4 text-primary animate-pulse-soft" />
-        )}
-        <span className="text-sm font-medium text-text-secondary">
-          {isSearching ? t(LOADING_MESSAGE_KEYS[loadingMessageIndex]) : t("search.suggestions")}
-        </span>
-      </div>
-
       {/* Suggestions Chips */}
       <div className="flex flex-wrap gap-2">
         {visibleSuggestions.map((key, index) => {
@@ -113,14 +75,14 @@ export function AISuggestions({ className }: AISuggestionsProps) {
                   "shadow-glow",
                 ] : [
                   "text-text-secondary",
-                  "bg-white/80",
+                  "bg-background-content/80",
                   "border border-border-light",
-                  "hover:border-primary/40 hover:bg-white hover:text-primary",
+                  "hover:border-primary/40 hover:bg-background-content hover:text-primary",
                   "hover:shadow-soft hover:-translate-y-0.5",
                   "active:scale-[0.97] active:translate-y-0",
                 ],
                 // Estado deshabilitado (otras sugerencias durante la carga)
-                isOtherActive && "opacity-40 cursor-not-allowed hover:translate-y-0 hover:border-border-light hover:bg-white/80 hover:text-text-secondary"
+                isOtherActive && "opacity-40 cursor-not-allowed hover:translate-y-0 hover:border-border-light hover:bg-background-content/80 hover:text-text-secondary"
               )}
               style={{
                 animationDelay: `${200 + index * 60}ms`,

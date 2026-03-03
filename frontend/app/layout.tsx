@@ -22,6 +22,11 @@ export default function RootLayout({
     <html lang={brandConfig.metadata.locale}>
       <head>
         <style dangerouslySetInnerHTML={{ __html: `:root { ${defaultCssVars} }` }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('gptadvisor-theme');if(t==='dark'||(t==null&&window.matchMedia('(prefers-color-scheme:dark)').matches)){document.documentElement.classList.add('dark')}}catch(e){}})()`,
+          }}
+        />
         <link rel="icon" href={brandConfig.assets.icon} id="dynamic-favicon" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -29,7 +34,7 @@ export default function RootLayout({
           href="https://fonts.gstatic.com"
           crossOrigin="anonymous"
         />
-        <link href={brandConfig.fonts.googleFontsUrl} rel="stylesheet" />
+        <link id="dynamic-google-fonts" href={brandConfig.fonts.googleFontsUrl} rel="stylesheet" />
       </head>
       <body className="min-h-screen bg-background-app antialiased">
         <BrandProvider defaultBrandId={brandConfig.id}>

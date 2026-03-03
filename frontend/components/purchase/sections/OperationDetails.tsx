@@ -2,7 +2,7 @@
 
 import type { InstrumentInfo } from "@/types/product";
 import type { AccountInfo, ProductPurchaseConfig } from "@/types/purchase";
-import { formatProductType, formatLocalCurrency } from "@/lib/utils";
+import { getProductTypeLabel, formatLocalCurrency } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n";
 
 interface InfoRowProps {
@@ -47,7 +47,7 @@ export function OperationDetails({ instrument, account, config }: OperationDetai
         <div className="divide-y divide-border-light">
           <InfoRow label={t("table.name")} value={instrument.name} />
           <InfoRow label={t("purchase.isin")} value={instrument.isin} />
-          <InfoRow label={t("purchase.type")} value={formatProductType(instrument.productType)} />
+          <InfoRow label={t("purchase.type")} value={getProductTypeLabel(instrument.productType || "", t)} />
           <InfoRow label={t("purchase.manager")} value={instrument.managementCompanyName} />
           <InfoRow label={t("purchase.currency")} value={instrument.currency} />
           <InfoRow

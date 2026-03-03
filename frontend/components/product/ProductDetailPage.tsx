@@ -28,7 +28,7 @@ export function ProductDetailPage({ fundId }: ProductDetailPageProps) {
   };
 
   return (
-    <div className="bg-white animate-in fade-in duration-200">
+    <div className="bg-background-content animate-in fade-in duration-200">
       {isLoading && <ProductDetailSkeleton />}
       {error && <ProductDetailError error={error} />}
       {data && (

@@ -11,6 +11,14 @@ class LogoSchema(BaseModel):
     height: int = 32
 
 
+class FontsSchema(BaseModel):
+    display: list[str]
+    body: list[str]
+    google_fonts_url: str = Field(alias="googleFontsUrl")
+
+    model_config = {"populate_by_name": True}
+
+
 class BrandSeedSchema(BaseModel):
     """Matches the frontend BrandSeed type (minus id/name which are derived)."""
 
@@ -31,6 +39,7 @@ class BrandSeedResponse(BaseModel):
     favicon: str | None = None
     entity: str | None = None
     lang: str | None = None
+    fonts: FontsSchema | None = None
 
     model_config = {"populate_by_name": True}
 
@@ -61,6 +70,7 @@ class BrandProfileSchema(BaseModel):
     favicon: str | None = None
     entity: str | None = None
     lang: str | None = None
+    fonts: FontsSchema | None = None
     created_at: datetime = Field(serialization_alias="createdAt")
     updated_at: datetime = Field(serialization_alias="updatedAt")
 
@@ -75,6 +85,7 @@ class BrandProfileCreateSchema(BaseModel):
     secondary_color: str = Field(..., pattern=r"^#[0-9A-Fa-f]{6}$", alias="secondaryColor")
     entity: str | None = Field(None, min_length=1, max_length=100, pattern=r"^[\w\s\-\.áéíóúüñÁÉÍÓÚÜÑçÇ]+$")
     lang: str | None = Field(None, pattern=r"^(es|en)$")
+    fonts: FontsSchema | None = None
 
     model_config = {"populate_by_name": True}
 
@@ -89,6 +100,7 @@ class BrandProfileUpdateSchema(BaseModel):
     favicon: str | None = None
     entity: str | None = Field(None, min_length=1, max_length=100, pattern=r"^[\w\s\-\.áéíóúüñÁÉÍÓÚÜÑçÇ]+$")
     lang: str | None = Field(None, pattern=r"^(es|en)$")
+    fonts: FontsSchema | None = None
 
     model_config = {"populate_by_name": True}
 

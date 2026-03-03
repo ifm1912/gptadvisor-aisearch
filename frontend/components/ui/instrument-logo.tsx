@@ -9,6 +9,19 @@ const SIZES = {
   lg: "h-10 w-10 text-sm",
 } as const;
 
+/** Map known company names to their canonical form for better domain guessing. */
+const COMPANY_NAME_RULES: { pattern: RegExp; normalized: string }[] = [
+  { pattern: /blackrock/i, normalized: "BlackRock" },
+  { pattern: /\bdws\b/i, normalized: "DWS" },
+];
+
+function normalizeCompanyName(company: string): string {
+  for (const rule of COMPANY_NAME_RULES) {
+    if (rule.pattern.test(company)) return rule.normalized;
+  }
+  return company;
+}
+
 interface InstrumentLogoProps {
   ticker?: string | null;
   managementCompany?: string | null;
@@ -43,7 +56,7 @@ function buildLogoUrls(
   }
   // 2. Google Favicons by management company domain
   if (managementCompany) {
-    const domain = guessDomain(managementCompany);
+    const domain = guessDomain(normalizeCompanyName(managementCompany));
     if (domain) {
       urls.push(`https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://${domain}&size=128`);
     }

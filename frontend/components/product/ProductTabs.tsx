@@ -28,7 +28,7 @@ export function ProductTabs({ data }: ProductTabsProps) {
 
   return (
     <Tabs defaultValue="summary" className="w-full">
-      <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm -mx-6 px-6">
+      <div className="sticky top-0 z-10 bg-background-content/95 backdrop-blur-sm -mx-6 px-6">
         <TabsList className="h-auto bg-transparent p-0 border-b rounded-none justify-start">
           {tabItems.map((tab) => (
             <TabsTrigger

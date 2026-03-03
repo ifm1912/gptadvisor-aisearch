@@ -7,11 +7,11 @@ import {
   ShoppingCart,
   Share2,
   Bell,
-  Star,
   ArrowUpRight,
   ArrowDownRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FocusListSelector } from "@/components/product/FocusListSelector";
 import { useTranslation } from "@/lib/i18n";
 import { cn, langToLocale } from "@/lib/utils";
 
@@ -194,9 +194,7 @@ export function ProductHeader({ instrument, onBuyClick }: ProductHeaderProps) {
           <Button variant="outline" size="icon" aria-label={t("product.share")}>
             <Share2 className="h-4 w-4" />
           </Button>
-           <Button variant="outline" size="icon" aria-label={t("product.favorite")}>
-            <Star className="h-4 w-4" />
-          </Button>
+          {instrument.id && <FocusListSelector instrumentId={instrument.id} />}
           <Button
             size="default"
             className="bg-primary hover:bg-primary/90"

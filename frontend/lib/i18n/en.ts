@@ -389,7 +389,7 @@ export const en: Record<keyof typeof es, string> = {
   "action.continue": "Continue",
 
   // ── Home ────────────────────────────────────────────────────────────────
-  "home.trending": "Investors like you are viewing",
+  "home.trending": "Trending now",
   "home.recentlyViewed": "Recently viewed",
   "home.noFeatured": "No featured instruments configured",
   "home.less": "Less",
@@ -562,6 +562,8 @@ export const en: Record<keyof typeof es, string> = {
   // ── Layout ──────────────────────────────────────────────────────────────
   "layout.notifications": "Notifications",
   "layout.myAccount": "My account",
+  "layout.darkMode": "Dark mode",
+  "layout.lightMode": "Light mode",
 
   // ── Purchase ────────────────────────────────────────────────────────────
   "purchase.backToProduct": "Back to product",
@@ -655,4 +657,34 @@ export const en: Record<keyof typeof es, string> = {
   "admin.deleteConfirm": "Are you sure you want to delete the profile {name}? This action cannot be undone.",
   "admin.preview": "Preview",
   "admin.search": "Search",
+  "admin.fonts": "Typography",
+  "admin.fontsDefault": "Default (Plus Jakarta Sans / DM Sans)",
+  "admin.fontsCustom": "Custom",
+  "admin.fontDisplay": "Display font (headings)",
+  "admin.fontBody": "Body font (text)",
+  "admin.fontDisplayPlaceholder": "E.g.: Open Sans, Roboto...",
+  "admin.fontBodyPlaceholder": "E.g.: Open Sans, Roboto...",
+  "admin.googleFontsUrl": "Google Fonts URL",
+  "admin.googleFontsUrlPlaceholder": "https://fonts.googleapis.com/css2?family=...",
+  "admin.fontsHint": "Leave empty to use default fonts. The URL must load the specified families.",
+
+  // ── Focus Lists ──────────────────────────────────────────────────────────
+  "focusList.title": "Focus Lists",
+  "focusList.description": "Manage focus lists for funds.",
+  "focusList.adminCard": "Manage focus lists and their included funds.",
+  "focusList.empty": "No focus lists",
+  "focusList.emptyHint": "Create a list to start organizing your funds.",
+  "focusList.create": "New list",
+  "focusList.createTitle": "New focus list",
+  "focusList.namePlaceholder": "List name...",
+  "focusList.instruments": "Instruments",
+  "focusList.instrumentCount": "{n} funds",
+  "focusList.noInstruments": "This list has no funds assigned.",
+  "focusList.removeInstrument": "Remove",
+  "focusList.deleteTitle": "Delete list",
+  "focusList.deleteConfirm": "Are you sure you want to delete the list \"{name}\"? This action cannot be undone.",
+  "focusList.selectDetail": "Select a list to view its details",
+  "focusList.addToList": "Add to list",
+  "focusList.createAndAdd": "Create list and add",
+  "focusList.newListName": "New list name...",
 };

@@ -1,3 +1,9 @@
+export interface BrandFontsData {
+  display: string[];
+  body: string[];
+  googleFontsUrl: string;
+}
+
 export interface BrandProfile {
   id: string;
   name: string;
@@ -7,6 +13,7 @@ export interface BrandProfile {
   favicon?: string | null;
   entity?: string | null;
   lang?: string | null;
+  fonts?: BrandFontsData | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -29,4 +36,5 @@ export type BrandProfileUpdate = Partial<BrandProfileCreate> & {
   favicon?: string | null;
   entity?: string | null;
   lang?: string | null;
+  fonts?: BrandFontsData | null;
 };

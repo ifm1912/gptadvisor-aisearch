@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Save, Loader2, Zap, Trash2 } from "lucide-react";
+import { Save, Loader2, Zap, Trash2, Type } from "lucide-react";
 import {
   useAdminProfiles,
   useCreateProfile,
@@ -47,6 +47,10 @@ export function DesignManager() {
   const [favicon, setFavicon] = useState<string | null>(null);
   const [entity, setEntity] = useState("");
   const [lang, setLang] = useState("es");
+  const [fontDisplay, setFontDisplay] = useState("");
+  const [fontBody, setFontBody] = useState("");
+  const [googleFontsUrl, setGoogleFontsUrl] = useState("");
+  const [useCustomFonts, setUseCustomFonts] = useState(false);
 
   // Select first profile on load
   useEffect(() => {
@@ -68,6 +72,10 @@ export function DesignManager() {
       setFavicon(selectedProfile.favicon ?? null);
       setEntity(selectedProfile.entity ?? "");
       setLang(selectedProfile.lang ?? "es");
+      setFontDisplay(selectedProfile.fonts?.display?.[0] ?? "");
+      setFontBody(selectedProfile.fonts?.body?.[0] ?? "");
+      setGoogleFontsUrl(selectedProfile.fonts?.googleFontsUrl ?? "");
+      setUseCustomFonts(!!selectedProfile.fonts);
     }
   }, [selectedProfile]);
 
@@ -108,6 +116,14 @@ export function DesignManager() {
   const handleSave = async () => {
     if (!selectedProfileId) return;
 
+    const fontsPayload = fontDisplay.trim() && fontBody.trim() && googleFontsUrl.trim()
+      ? {
+          display: [fontDisplay.trim(), "system-ui", "sans-serif"],
+          body: [fontBody.trim(), "system-ui", "sans-serif"],
+          googleFontsUrl: googleFontsUrl.trim(),
+        }
+      : null;
+
     await updateProfile.mutateAsync({
       id: selectedProfileId,
       data: {
@@ -117,6 +133,7 @@ export function DesignManager() {
         favicon,
         entity: entity || null,
         lang,
+        fonts: fontsPayload,
       },
     });
 
@@ -156,6 +173,13 @@ export function DesignManager() {
         : currentConfig.assets.logo,
       favicon: favicon || currentConfig.assets.icon,
       lang,
+      fonts: fontDisplay.trim() && fontBody.trim() && googleFontsUrl.trim()
+        ? {
+            display: [fontDisplay.trim(), "system-ui", "sans-serif"],
+            body: [fontBody.trim(), "system-ui", "sans-serif"],
+            googleFontsUrl: googleFontsUrl.trim(),
+          }
+        : undefined,
     };
     applyCustomSeed(seed);
   };
@@ -258,6 +282,84 @@ export function DesignManager() {
               primaryColor={primaryColor}
               secondaryColor={secondaryColor}
             />
+          </div>
+
+          {/* Fonts */}
+          <div className="rounded-xl border border-gray-200 bg-white p-6">
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500">
+              {t("admin.fonts")}
+            </h3>
+            {!useCustomFonts ? (
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-gray-500">
+                  {t("admin.fontsDefault")}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setUseCustomFonts(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50"
+                >
+                  <Type className="h-3.5 w-3.5" />
+                  {t("admin.fontsCustom")}
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                      {t("admin.fontDisplay")}
+                    </label>
+                    <input
+                      type="text"
+                      value={fontDisplay}
+                      onChange={(e) => setFontDisplay(e.target.value)}
+                      placeholder={t("admin.fontDisplayPlaceholder")}
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                      {t("admin.fontBody")}
+                    </label>
+                    <input
+                      type="text"
+                      value={fontBody}
+                      onChange={(e) => setFontBody(e.target.value)}
+                      placeholder={t("admin.fontBodyPlaceholder")}
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                    {t("admin.googleFontsUrl")}
+                  </label>
+                  <input
+                    type="url"
+                    value={googleFontsUrl}
+                    onChange={(e) => setGoogleFontsUrl(e.target.value)}
+                    placeholder={t("admin.googleFontsUrlPlaceholder")}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                  <p className="mt-1 text-xs text-gray-400">
+                    {t("admin.fontsHint")}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFontDisplay("");
+                    setFontBody("");
+                    setGoogleFontsUrl("");
+                    setUseCustomFonts(false);
+                  }}
+                  className="text-xs text-gray-500 underline hover:text-gray-700"
+                >
+                  {t("admin.fontsDefault")}
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Assets */}

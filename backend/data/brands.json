@@ -29,7 +29,8 @@
       },
       "favicon": "/static/uploads/brand/santander/favicon.png",
       "createdAt": "2026-02-26T13:21:19.840382+00:00",
-      "updatedAt": "2026-02-26T13:21:54.922857+00:00"
+      "updatedAt": "2026-03-03T08:06:17.100244+00:00",
+      "lang": "es"
     },
     "myinvestor": {
       "id": "myinvestor",
@@ -44,8 +45,21 @@
       "favicon": "/static/uploads/brand/myinvestor/favicon.png",
       "entity": "MyInvestor",
       "createdAt": "2026-02-27T12:28:02.693522+00:00",
-      "updatedAt": "2026-03-02T13:04:06.334839+00:00",
-      "lang": "en"
+      "updatedAt": "2026-03-03T10:07:16.315407+00:00",
+      "lang": "en",
+      "fonts": {
+        "display": [
+          "Open Sans",
+          "system-ui",
+          "sans-serif"
+        ],
+        "body": [
+          "Open Sans",
+          "system-ui",
+          "sans-serif"
+        ],
+        "googleFontsUrl": "https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap"
+      }
     }
   }
 }

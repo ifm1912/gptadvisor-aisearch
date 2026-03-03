@@ -31,6 +31,20 @@ export {
   useActivateProfile, useUploadProfileLogo, useUploadProfileFavicon,
 } from "./useAdminBrand";
 
+// Focus Lists hooks
+export {
+  useFocusLists,
+  useFocusListInstruments,
+  useInstrumentFocusLists,
+  useAddInstrumentsToFocusList,
+  useRemoveInstrumentsFromFocusList,
+  useRenameFocusList,
+  useDeleteFocusList,
+} from "./useFocusLists";
+
+// Theme hooks
+export { useTheme } from "./useTheme";
+
 // Responsive hooks
 export {
   useMediaQuery,

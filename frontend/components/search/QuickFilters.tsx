@@ -347,7 +347,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               variant="outline"
               role="combobox"
               className={cn(
-                "w-auto md:w-[160px] h-11 md:h-9 justify-between font-normal bg-white",
+                "w-auto md:w-[160px] h-11 md:h-9 justify-between font-normal bg-background-content",
                 productTypeValues.length === 0 && "text-muted-foreground"
               )}
             >
@@ -402,7 +402,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               variant="outline"
               role="combobox"
               className={cn(
-                "w-auto md:w-[160px] h-11 md:h-9 justify-between font-normal bg-white",
+                "w-auto md:w-[160px] h-11 md:h-9 justify-between font-normal bg-background-content",
                 assetTypeValues.length === 0 && "text-muted-foreground"
               )}
             >
@@ -473,7 +473,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               variant="outline"
               role="combobox"
               className={cn(
-                "w-[130px] h-11 md:h-9 justify-between font-normal bg-white",
+                "w-[130px] h-11 md:h-9 justify-between font-normal bg-background-content",
                 currencyValues.length === 0 && "text-muted-foreground"
               )}
             >
@@ -545,7 +545,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               variant="outline"
               role="combobox"
               className={cn(
-                "w-auto md:w-[140px] h-11 md:h-9 justify-between font-normal bg-white",
+                "w-auto md:w-[140px] h-11 md:h-9 justify-between font-normal bg-background-content",
                 riskValues.length === 0 && "text-muted-foreground"
               )}
             >
@@ -601,7 +601,7 @@ export function QuickFilters({ className }: QuickFiltersProps) {
               role="combobox"
               aria-expanded={managerOpen}
               className={cn(
-                "w-auto md:w-[200px] h-11 md:h-9 justify-between font-normal bg-white",
+                "w-auto md:w-[200px] h-11 md:h-9 justify-between font-normal bg-background-content",
                 !managerValue && "text-muted-foreground"
               )}
             >

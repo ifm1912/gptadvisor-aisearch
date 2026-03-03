@@ -1,10 +1,11 @@
 "use client";
 
 import { ShoppingCart } from "lucide-react";
-import { cn, formatPercent, formatTER, formatProductType, formatAssetType } from "@/lib/utils";
+import { cn, formatPercent, formatTER, getProductTypeLabel, getAssetTypeLabel } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InstrumentLogo } from "@/components/ui/instrument-logo";
+import { useTranslation } from "@/lib/i18n";
 import type { Instrument } from "@/types/api";
 
 interface FundListCardProps {
@@ -15,13 +16,14 @@ interface FundListCardProps {
 }
 
 export function FundListCard({ instrument, onClick, onBuyClick, animationDelay = 0 }: FundListCardProps) {
+  const { t } = useTranslation();
   const ytd = instrument.ytd_rate_of_return;
   const ter = instrument.total_expense_ratio;
 
   return (
     <div
       className={cn(
-        "bg-white rounded-xl border border-border-light p-4",
+        "bg-background-content rounded-xl border border-border-light p-4",
         "shadow-soft hover:shadow-card",
         "transition-all duration-200",
         "cursor-pointer active:scale-[0.99]",
@@ -36,7 +38,7 @@ export function FundListCard({ instrument, onClick, onBuyClick, animationDelay =
       {/* Top row: Badge + Buy button */}
       <div className="flex items-center justify-between mb-2">
         <Badge variant="secondary" className="text-xs">
-          {formatProductType(instrument.product_type)}
+          {getProductTypeLabel(instrument.product_type || "", t)}
         </Badge>
         <Button
           size="sm"
@@ -47,7 +49,7 @@ export function FundListCard({ instrument, onClick, onBuyClick, animationDelay =
           }}
         >
           <ShoppingCart className="h-3.5 w-3.5 mr-1.5" />
-          Comprar
+          {t("action.buy")}
         </Button>
       </div>
 
@@ -74,7 +76,7 @@ export function FundListCard({ instrument, onClick, onBuyClick, animationDelay =
       {/* Bottom row: Category, Market, YTD, TER */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-sm text-text-secondary">
-          <span>{formatAssetType(instrument.asset_type)}</span>
+          <span>{getAssetTypeLabel(instrument.asset_type || "", t)}</span>
           {instrument.market && (
             <>
               <span className="text-text-muted">•</span>

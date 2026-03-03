@@ -14,6 +14,7 @@ from app.schemas.brand import (
     BrandProfileCreateSchema,
     BrandProfileUpdateSchema,
     BrandProfileListResponse,
+    FontsSchema,
     LogoUploadResponse,
     UploadResponse,
 )
@@ -206,6 +207,7 @@ def _brand_seed_response(data: dict) -> BrandSeedResponse:
         favicon=data.get("favicon"),
         entity=data.get("entity"),
         lang=data.get("lang"),
+        fonts=FontsSchema(**data["fonts"]) if data.get("fonts") else None,
     )
 
 
@@ -220,6 +222,7 @@ def _profile_to_schema(p: dict) -> BrandProfileSchema:
         favicon=p.get("favicon"),
         entity=p.get("entity"),
         lang=p.get("lang"),
+        fonts=FontsSchema(**p["fonts"]) if p.get("fonts") else None,
         created_at=p["createdAt"],
         updated_at=p["updatedAt"],
     )
@@ -254,6 +257,7 @@ async def create_profile(
         "secondaryColor": body.secondary_color,
         "entity": body.entity,
         "lang": body.lang,
+        "fonts": body.fonts.model_dump(by_alias=True) if body.fonts else None,
     })
     return _profile_to_schema(profile)
 
@@ -296,6 +300,8 @@ async def update_profile(
         data["logo"] = body.logo.model_dump() if body.logo else None
     if "favicon" in body.model_fields_set:
         data["favicon"] = body.favicon
+    if "fonts" in body.model_fields_set:
+        data["fonts"] = body.fonts.model_dump(by_alias=True) if body.fonts else None
 
     profile = brand_service.update_profile(profile_id, data)
     if not profile:

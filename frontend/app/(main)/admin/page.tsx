@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Users, Palette } from "lucide-react";
+import { Users, Palette, ListChecks } from "lucide-react";
 
 const adminSections = [
   {
@@ -15,6 +15,12 @@ const adminSections = [
     description: "Personaliza colores, logo y favicon de la aplicación.",
     href: "/admin/design",
     icon: Palette,
+  },
+  {
+    title: "Listas Destacadas",
+    description: "Gestiona las listas destacadas y los fondos incluidos.",
+    href: "/admin/focus-lists",
+    icon: ListChecks,
   },
 ];
 

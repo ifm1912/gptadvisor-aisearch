@@ -350,7 +350,7 @@ function SuggestionChipsContent({
                     : [
                         "bg-gray-50 border border-gray-300",
                         "text-text-secondary",
-                        "hover:bg-white hover:border-primary/50 hover:text-primary hover:shadow-soft",
+                        "hover:bg-background-content hover:border-primary/50 hover:text-primary hover:shadow-soft",
                       ],
                   isOtherActive && "opacity-40 cursor-not-allowed"
                 )}
@@ -377,7 +377,7 @@ function SuggestionChipsContent({
             "bg-gray-50 rounded-xl",
             "border border-gray-300",
             "transition-all duration-200",
-            "focus-within:border-primary focus-within:bg-white focus-within:shadow-sm"
+            "focus-within:border-primary focus-within:bg-background-content focus-within:shadow-sm"
           )}
         >
           <input

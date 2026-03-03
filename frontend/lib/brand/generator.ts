@@ -1,5 +1,12 @@
-import type { BrandSeed, BrandConfig } from "./types";
+import type { BrandSeed, BrandConfig, BrandFonts } from "./types";
 import { adjustLightness, hexToRgbObj, rgbToHsl, rgbToHex, hslToRgb } from "./utils";
+
+const DEFAULT_FONTS: BrandFonts = {
+  display: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
+  body: ["DM Sans", "system-ui", "sans-serif"],
+  googleFontsUrl:
+    "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap",
+};
 
 const SCALE_LIGHTNESS: Record<number, number> = {
   50: 0.96,
@@ -130,12 +137,7 @@ export function generateBrand(seed: BrandSeed): BrandConfig {
       },
     },
 
-    fonts: {
-      display: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
-      body: ["DM Sans", "system-ui", "sans-serif"],
-      googleFontsUrl:
-        "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap",
-    },
+    fonts: seed.fonts ?? DEFAULT_FONTS,
 
     shadows: {
       soft: "0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05)",

@@ -39,7 +39,7 @@ function FundCardSkeleton({ delay = 0 }: { delay?: number }) {
   return (
     <div
       className={cn(
-        "bg-white rounded-xl border border-border-light",
+        "bg-background-content rounded-xl border border-border-light",
         "p-4 min-w-[200px] max-w-[280px] w-full flex-shrink-0",
         "animate-pulse"
       )}
@@ -216,7 +216,7 @@ export function FundCardsRow({
   if (isLoading) {
     return (
       <div className={cn("space-y-4 md:space-y-5", className)}>
-        <h2 className="text-base font-medium text-text-secondary">{title}</h2>
+        <h2 className="text-base font-bold text-text-primary">{title}</h2>
         <div className="overflow-hidden">
           <div className="flex gap-4">
             {Array.from({ length: 6 }).map((_, index) => (
@@ -232,7 +232,7 @@ export function FundCardsRow({
   if (funds.length === 0 && emptyMessage) {
     return (
       <div className={cn("space-y-4 md:space-y-5", className)}>
-        <h2 className="text-base font-medium text-text-secondary">{title}</h2>
+        <h2 className="text-base font-bold text-text-primary">{title}</h2>
         <div className="py-6 text-center text-sm text-text-muted">
           {emptyMessage}
         </div>
@@ -248,7 +248,7 @@ export function FundCardsRow({
 
   return (
     <div className={cn("space-y-4 md:space-y-5", className)}>
-      <h2 className="text-base font-medium text-text-secondary">{title}</h2>
+      <h2 className="text-base font-bold text-text-primary">{title}</h2>
 
       <div
         className="relative group"
@@ -265,9 +265,9 @@ export function FundCardsRow({
             className={cn(
               "absolute left-0 top-1/2 -translate-y-1/2 z-20",
               "w-10 h-10 rounded-full",
-              "bg-white/95 backdrop-blur-sm shadow-elevated border border-border-light",
+              "bg-background-content/95 backdrop-blur-sm shadow-elevated border border-border-light",
               "flex items-center justify-center",
-              "text-text-secondary hover:text-text-primary hover:bg-white",
+              "text-text-secondary hover:text-text-primary hover:bg-background-content",
               "transition-all duration-200",
               "focus:outline-none focus:ring-2 focus:ring-primary/20",
               isHovering ? "opacity-100 -translate-x-1/2" : "opacity-0 translate-x-2",
@@ -287,9 +287,9 @@ export function FundCardsRow({
             className={cn(
               "absolute right-0 top-1/2 -translate-y-1/2 z-20",
               "w-10 h-10 rounded-full",
-              "bg-white/95 backdrop-blur-sm shadow-elevated border border-border-light",
+              "bg-background-content/95 backdrop-blur-sm shadow-elevated border border-border-light",
               "flex items-center justify-center",
-              "text-text-secondary hover:text-text-primary hover:bg-white",
+              "text-text-secondary hover:text-text-primary hover:bg-background-content",
               "transition-all duration-200",
               "focus:outline-none focus:ring-2 focus:ring-primary/20",
               isHovering ? "opacity-100 translate-x-1/2" : "opacity-0 -translate-x-2",

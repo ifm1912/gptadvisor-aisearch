@@ -38,6 +38,10 @@ import type {
   BrandProfileCreate,
   BrandProfileUpdate,
 } from "@/types/admin";
+import type {
+  FocusListSummary,
+  FocusListInstrument,
+} from "@/types/focus-list";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1";
 
@@ -382,6 +386,58 @@ export const api = {
         body: formData,
       });
       return handleResponse(response);
+    },
+  },
+
+  // ========================================================================
+  // Focus Lists endpoints
+  // ========================================================================
+
+  focusLists: {
+    async list(): Promise<FocusListSummary[]> {
+      const response = await authFetch(`${API_BASE}/admin/focus-lists`);
+      return handleResponse<FocusListSummary[]>(response);
+    },
+
+    async getInstruments(name: string): Promise<FocusListInstrument[]> {
+      const response = await authFetch(`${API_BASE}/admin/focus-lists/${encodeURIComponent(name)}/instruments`);
+      return handleResponse<FocusListInstrument[]>(response);
+    },
+
+    async getListsForInstrument(instrumentId: string): Promise<string[]> {
+      const response = await authFetch(`${API_BASE}/admin/focus-lists/instrument/${encodeURIComponent(instrumentId)}`);
+      return handleResponse<string[]>(response);
+    },
+
+    async addInstruments(name: string, instrumentIds: string[]): Promise<{ added: number }> {
+      const response = await authFetch(`${API_BASE}/admin/focus-lists/${encodeURIComponent(name)}/instruments`, {
+        method: "POST",
+        body: JSON.stringify({ instrumentIds }),
+      });
+      return handleResponse(response);
+    },
+
+    async removeInstruments(name: string, instrumentIds: string[]): Promise<{ removed: number }> {
+      const response = await authFetch(`${API_BASE}/admin/focus-lists/${encodeURIComponent(name)}/instruments`, {
+        method: "DELETE",
+        body: JSON.stringify({ instrumentIds }),
+      });
+      return handleResponse(response);
+    },
+
+    async rename(oldName: string, newName: string): Promise<{ renamed: number }> {
+      const response = await authFetch(`${API_BASE}/admin/focus-lists/${encodeURIComponent(oldName)}/rename`, {
+        method: "PUT",
+        body: JSON.stringify({ newName }),
+      });
+      return handleResponse(response);
+    },
+
+    async delete(name: string): Promise<void> {
+      const response = await authFetch(`${API_BASE}/admin/focus-lists/${encodeURIComponent(name)}`, {
+        method: "DELETE",
+      });
+      await handleResponse(response);
     },
   },
 

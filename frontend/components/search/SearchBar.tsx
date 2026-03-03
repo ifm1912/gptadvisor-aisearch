@@ -99,7 +99,7 @@ export function SearchBar({ className }: SearchBarProps) {
         className={cn(
           "relative flex items-center gap-2",
           "h-14 px-4",
-          "bg-white rounded-2xl",
+          "bg-background-content rounded-2xl",
           "border border-border-light",
           "shadow-search",
           "transition-all duration-300",

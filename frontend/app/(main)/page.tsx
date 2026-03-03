@@ -68,7 +68,7 @@ export default function SearchPage() {
 
             <section className="space-y-4 md:space-y-5">
               {isHomeState && (
-                <h2 className="text-sm font-medium text-text-secondary tracking-wide">
+                <h2 className="text-base font-bold text-text-primary">
                   {t("search.explore")}
                 </h2>
               )}

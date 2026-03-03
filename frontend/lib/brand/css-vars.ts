@@ -11,6 +11,10 @@ export function brandToCSSVars(config: BrandConfig): Record<string, string> {
   const a = config.colors.accent;
 
   return {
+    // Font families
+    "--font-display": config.fonts.display.map(f => f.includes(" ") ? `'${f}'` : f).join(", "),
+    "--font-body": config.fonts.body.map(f => f.includes(" ") ? `'${f}'` : f).join(", "),
+
     "--color-primary": hexToRgb(p.DEFAULT),
     "--color-primary-hover": hexToRgb(p.hover),
     "--color-primary-light": hexToRgb(p.light),

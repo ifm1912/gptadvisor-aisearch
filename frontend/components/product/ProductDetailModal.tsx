@@ -52,9 +52,9 @@ export function ProductDetailModal({
       role="dialog"
     >
       <div className="p-2 h-full">
-          <div className="bg-white rounded-3xl shadow-card border overflow-hidden flex flex-col h-full">
+          <div className="bg-background-content rounded-3xl shadow-card border overflow-hidden flex flex-col h-full">
             {/* Sticky top bar: back, search, close */}
-            <div className="sticky top-0 z-20 border-b px-4 sm:px-6 py-3 flex items-center gap-2 sm:gap-4 bg-white">
+            <div className="sticky top-0 z-20 border-b px-4 sm:px-6 py-3 flex items-center gap-2 sm:gap-4 bg-background-content">
               <button
                 onClick={onClose}
                 className={cn(
@@ -117,7 +117,7 @@ export function ProductDetailModal({
                 </div>
 
                 {/* Sticky AI chat input at bottom */}
-                <div className="border-t px-6 py-3 bg-white">
+                <div className="border-t px-6 py-3 bg-background-content">
                   <ProductAIChatInput fundName={data.instrument.name} />
                 </div>
               </>

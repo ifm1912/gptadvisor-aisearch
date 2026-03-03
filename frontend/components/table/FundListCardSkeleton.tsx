@@ -12,7 +12,7 @@ export function FundListCardSkeleton({ className }: FundListCardSkeletonProps) {
   return (
     <div
       className={cn(
-        "bg-white rounded-xl border border-border-light p-4",
+        "bg-background-content rounded-xl border border-border-light p-4",
         "shadow-soft",
         className
       )}

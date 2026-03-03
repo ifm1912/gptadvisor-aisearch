@@ -6,6 +6,7 @@ export interface BrandSeed {
   logo: { src: string; width: number; height: number; alt: string };
   favicon: string;
   lang?: string;
+  fonts?: BrandFonts;
 }
 
 export interface BrandColors {

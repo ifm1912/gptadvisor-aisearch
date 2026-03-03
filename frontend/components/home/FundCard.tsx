@@ -1,10 +1,11 @@
 "use client";
 
 import React from "react";
-import { cn, formatPercent, formatProductType } from "@/lib/utils";
+import { cn, formatPercent, getProductTypeLabel } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { InstrumentLogo } from "@/components/ui/instrument-logo";
 import { Sparkline } from "./Sparkline";
+import { useTranslation } from "@/lib/i18n";
 import type { FundCardData } from "@/types/api";
 
 interface FundCardProps {
@@ -34,6 +35,7 @@ export function FundCard({
   onClick,
   animationDelay = 0,
 }: FundCardProps) {
+  const { t } = useTranslation();
   const rate3m = fund.rate_3m;
   const hasReturn = rate3m !== null && rate3m !== undefined;
   const isPositive = hasReturn && rate3m >= 0;
@@ -45,7 +47,7 @@ export function FundCard({
     <div
       className={cn(
         "group relative cursor-pointer",
-        "bg-white rounded-xl border border-border-light",
+        "bg-background-content rounded-xl border border-border-light",
         "p-4",
         "shadow-soft",
         "transition-all duration-300 ease-out",
@@ -71,7 +73,7 @@ export function FundCard({
           variant="secondary"
           className="absolute top-3 right-3 text-2xs"
         >
-          {formatProductType(fund.product_type)}
+          {getProductTypeLabel(fund.product_type || "", t)}
         </Badge>
       )}
 

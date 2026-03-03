@@ -387,7 +387,7 @@ export const es = {
   "action.continue": "Continuar",
 
   // ── Home ────────────────────────────────────────────────────────────────
-  "home.trending": "Inversores como tú están viendo",
+  "home.trending": "En tendencia",
   "home.recentlyViewed": "Vistos recientemente",
   "home.noFeatured": "No hay instrumentos destacados configurados",
   "home.less": "Menos",
@@ -560,6 +560,8 @@ export const es = {
   // ── Layout ──────────────────────────────────────────────────────────────
   "layout.notifications": "Notificaciones",
   "layout.myAccount": "Mi cuenta",
+  "layout.darkMode": "Modo oscuro",
+  "layout.lightMode": "Modo claro",
 
   // ── Purchase ────────────────────────────────────────────────────────────
   "purchase.backToProduct": "Volver al producto",
@@ -653,4 +655,34 @@ export const es = {
   "admin.deleteConfirm": "¿Estás seguro de que quieres eliminar el perfil {name}? Esta acción no se puede deshacer.",
   "admin.preview": "Vista previa",
   "admin.search": "Buscar",
+  "admin.fonts": "Tipografía",
+  "admin.fontsDefault": "Por defecto (Plus Jakarta Sans / DM Sans)",
+  "admin.fontsCustom": "Personalizada",
+  "admin.fontDisplay": "Fuente display (títulos)",
+  "admin.fontBody": "Fuente body (texto)",
+  "admin.fontDisplayPlaceholder": "Ej: Open Sans, Roboto...",
+  "admin.fontBodyPlaceholder": "Ej: Open Sans, Roboto...",
+  "admin.googleFontsUrl": "URL de Google Fonts",
+  "admin.googleFontsUrlPlaceholder": "https://fonts.googleapis.com/css2?family=...",
+  "admin.fontsHint": "Deja vacío para usar las fuentes por defecto. La URL debe cargar las familias indicadas.",
+
+  // ── Focus Lists ──────────────────────────────────────────────────────────
+  "focusList.title": "Listas Destacadas",
+  "focusList.description": "Gestiona las listas destacadas de fondos.",
+  "focusList.adminCard": "Gestiona las listas destacadas y los fondos incluidos.",
+  "focusList.empty": "No hay listas destacadas",
+  "focusList.emptyHint": "Crea una lista para empezar a organizar tus fondos.",
+  "focusList.create": "Nueva lista",
+  "focusList.createTitle": "Nueva lista destacada",
+  "focusList.namePlaceholder": "Nombre de la lista...",
+  "focusList.instruments": "Instrumentos",
+  "focusList.instrumentCount": "{n} fondos",
+  "focusList.noInstruments": "Esta lista no tiene fondos asignados.",
+  "focusList.removeInstrument": "Quitar",
+  "focusList.deleteTitle": "Eliminar lista",
+  "focusList.deleteConfirm": "¿Estás seguro de que quieres eliminar la lista \"{name}\"? Esta acción no se puede deshacer.",
+  "focusList.selectDetail": "Selecciona una lista para ver sus detalles",
+  "focusList.addToList": "Añadir a lista",
+  "focusList.createAndAdd": "Crear lista y añadir",
+  "focusList.newListName": "Nombre de la nueva lista...",
 } as const;

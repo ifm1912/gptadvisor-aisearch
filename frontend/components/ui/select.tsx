@@ -18,7 +18,7 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-10 w-full items-center justify-between rounded-xl border border-border-medium bg-white px-3 py-2 text-sm",
+      "flex h-10 w-full items-center justify-between rounded-xl border border-border-medium bg-background-content px-3 py-2 text-sm",
       "placeholder:text-text-muted",
       "hover:bg-background-sidebar hover:border-primary",
       "focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2",
@@ -80,7 +80,7 @@ const SelectContent = React.forwardRef<
     <SelectPrimitive.Content
       ref={ref}
       className={cn(
-        "relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-xl border border-border-light bg-white shadow-elevated",
+        "relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-xl border border-border-light bg-background-content shadow-elevated",
         "data-[state=open]:animate-in data-[state=closed]:animate-out",
         "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
         "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",

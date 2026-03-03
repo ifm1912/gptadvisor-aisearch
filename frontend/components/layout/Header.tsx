@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell } from "lucide-react";
+import { Bell, Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ProductSearchBar } from "@/components/product/ProductSearchBar";
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useBrand } from "@/lib/brand";
 import { useTranslation } from "@/lib/i18n";
+import { useTheme } from "@/lib/hooks";
 
 interface HeaderProps {
   className?: string;
@@ -25,6 +26,7 @@ export function Header({ className }: HeaderProps) {
   const isProductPage = pathname.startsWith("/product/");
   const { config } = useBrand();
   const { t } = useTranslation();
+  const { theme, toggleTheme } = useTheme();
 
   return (
     <header
@@ -61,6 +63,22 @@ export function Header({ className }: HeaderProps) {
       {/* Right Section */}
       <div className="flex items-center gap-2 shrink-0">
         <TooltipProvider delayDuration={300}>
+          {/* Dark mode toggle */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" onClick={toggleTheme}>
+                {theme === "dark" ? (
+                  <Sun className="h-5 w-5 text-text-secondary" />
+                ) : (
+                  <Moon className="h-5 w-5 text-text-secondary" />
+                )}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>{theme === "dark" ? t("layout.lightMode") : t("layout.darkMode")}</p>
+            </TooltipContent>
+          </Tooltip>
+
           {/* Notifications */}
           <Tooltip>
             <TooltipTrigger asChild>
