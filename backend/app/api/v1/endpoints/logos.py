@@ -64,18 +64,22 @@ async def get_registry():
 # Admin endpoints
 # --------------------------------------------------------------------------
 
+async def _read_and_process(file: UploadFile) -> tuple[bytes, str]:
+    """Read upload, validate extension and size, resize if needed."""
+    ext = _get_ext(file.filename)
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(400, detail=f"Unsupported file type: {ext}")
+    content = await file.read()
+    return _validate_and_resize(content, ext)
+
+
 @router.post("/logos/company")
 async def upload_company_logo(
     _admin: AdminUser,
     company_name: str = Form(...),
     file: UploadFile = File(...),
 ):
-    ext = _get_ext(file.filename)
-    if ext not in ALLOWED_EXTENSIONS:
-        raise HTTPException(400, detail=f"Unsupported file type: {ext}")
-
-    content = await file.read()
-    content, ext = _validate_and_resize(content, ext)
+    content, ext = await _read_and_process(file)
     url = logo_service.set_company_logo(company_name, content, ext)
     return {"company_name": company_name, "url": url}
 
@@ -86,12 +90,7 @@ async def upload_fund_logo(
     isin: str = Form(...),
     file: UploadFile = File(...),
 ):
-    ext = _get_ext(file.filename)
-    if ext not in ALLOWED_EXTENSIONS:
-        raise HTTPException(400, detail=f"Unsupported file type: {ext}")
-
-    content = await file.read()
-    content, ext = _validate_and_resize(content, ext)
+    content, ext = await _read_and_process(file)
     url = logo_service.set_fund_logo(isin, content, ext)
     return {"isin": isin, "url": url}
 

@@ -5,6 +5,7 @@ import { cn, getInitials } from "@/lib/utils";
 import { useLogoRegistry } from "@/lib/logo-registry";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1";
+const BACKEND_ORIGIN = API_BASE.replace(/\/api\/v1$/, "");
 
 const SIZES = {
   sm: "h-6 w-6 text-[10px]",
@@ -12,43 +13,40 @@ const SIZES = {
   lg: "h-10 w-10 text-sm",
 } as const;
 
+/** Legal suffixes stripped when normalizing company names (shared across functions). */
+const LEGAL_SUFFIXES_RE =
+  /\b(s\.?a\.?u?\.?|a\.?g\.?|ltd\.?|llc|inc\.?|s\.?l\.?|gmbh|plc|n\.?v\.?|s\.?p\.?a\.?|sgiic|sgr|kag|sicav|s\.?c\.?a\.?|se|oy|ab|as|d\.o\.o\.?)\b/gi;
+
+/** Canonical overrides: if the lowercase name contains the keyword, use that key. */
+const CANONICAL_OVERRIDES: [string, string][] = [
+  ["santander", "santander"],
+  ["blackrock", "blackrock"],
+];
+
 /** Map known company names to their canonical form for better domain guessing. */
-const COMPANY_NAME_RULES: { pattern: RegExp; normalized: string }[] = [
-  { pattern: /blackrock/i, normalized: "BlackRock" },
-  { pattern: /\bdws\b/i, normalized: "DWS" },
+const COMPANY_NAME_RULES: [RegExp, string][] = [
+  [/blackrock/i, "BlackRock"],
+  [/\bdws\b/i, "DWS"],
 ];
 
 function normalizeCompanyName(company: string): string {
-  for (const rule of COMPANY_NAME_RULES) {
-    if (rule.pattern.test(company)) return rule.normalized;
+  for (const [pattern, normalized] of COMPANY_NAME_RULES) {
+    if (pattern.test(company)) return normalized;
   }
   return company;
 }
 
-/** Canonical key overrides: if name contains the pattern, use the canonical key. */
-const CANONICAL_OVERRIDES: { pattern: RegExp; key: string }[] = [
-  { pattern: /santander/i, key: "santander" },
-  { pattern: /blackrock/i, key: "blackrock" },
-];
-
 /** Normalize company name to a stable key (mirrors backend normalize_company_key). */
 function normalizeCompanyKey(name: string): string {
-  // Check canonical overrides first
-  for (const { pattern, key } of CANONICAL_OVERRIDES) {
-    if (pattern.test(name)) return key;
+  const lower = name.toLowerCase();
+  for (const [keyword, key] of CANONICAL_OVERRIDES) {
+    if (lower.includes(keyword)) return key;
   }
 
-  let k = name.toLowerCase().trim();
-  // Strip accents
+  let k = lower.trim();
   k = k.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  // Remove legal suffixes
-  k = k.replace(
-    /\b(s\.?a\.?u?\.?|a\.?g\.?|ltd\.?|llc|inc\.?|s\.?l\.?|gmbh|plc|n\.?v\.?|s\.?p\.?a\.?|sgiic|sgr|kag|sicav|s\.?c\.?a\.?|se|oy|ab|as|d\.o\.o\.?)\b/gi,
-    "",
-  );
-  // Remove non-alphanumeric except spaces
+  k = k.replace(LEGAL_SUFFIXES_RE, "");
   k = k.replace(/[^a-z0-9 ]/g, "");
-  // Collapse whitespace and join with hyphens
   k = k.split(/\s+/).filter(Boolean).join("-");
   return k;
 }
@@ -65,7 +63,7 @@ interface InstrumentLogoProps {
 /** Derive a plausible domain from a management company name. */
 function guessDomain(company: string): string | null {
   const cleaned = company
-    .replace(/\b(S\.?A\.?U?\.?|A\.?G\.?|Ltd\.?|LLC|Inc\.?|S\.?L\.?|GmbH|plc|N\.?V\.?|S\.?p\.?A\.?|SGIIC|SGR|KAG|SICAV)\b/gi, "")
+    .replace(LEGAL_SUFFIXES_RE, "")
     .replace(/[^a-zA-Z0-9 ]/g, "")
     .trim()
     .split(/\s+/)
@@ -73,6 +71,11 @@ function guessDomain(company: string): string | null {
     .join("")
     .toLowerCase();
   return cleaned ? `${cleaned}.com` : null;
+}
+
+/** Resolve a registry path (e.g. "/static/uploads/...") to a full URL. */
+function resolveRegistryUrl(path: string): string {
+  return path.startsWith("/") ? `${BACKEND_ORIGIN}${path}` : path;
 }
 
 function buildLogoUrls(
@@ -86,24 +89,18 @@ function buildLogoUrls(
   // 1. Override by ISIN (fund-specific)
   if (isin) {
     const fundUrl = registry.funds[isin.toUpperCase()];
-    if (fundUrl) {
-      urls.push(fundUrl.startsWith("/") ? `${API_BASE.replace(/\/api\/v1$/, "")}${fundUrl}` : fundUrl);
-    }
+    if (fundUrl) urls.push(resolveRegistryUrl(fundUrl));
   }
 
   // 2. Override by management company
   if (managementCompany) {
-    const companyKey = normalizeCompanyKey(managementCompany);
-    const companyUrl = registry.companies[companyKey];
-    if (companyUrl) {
-      urls.push(companyUrl.startsWith("/") ? `${API_BASE.replace(/\/api\/v1$/, "")}${companyUrl}` : companyUrl);
-    }
+    const companyUrl = registry.companies[normalizeCompanyKey(managementCompany)];
+    if (companyUrl) urls.push(resolveRegistryUrl(companyUrl));
   }
 
   // 3. FMP by ticker
   if (ticker) {
-    const baseTicker = ticker.split(" ")[0];
-    urls.push(`https://financialmodelingprep.com/image-stock/${baseTicker}.png`);
+    urls.push(`https://financialmodelingprep.com/image-stock/${ticker.split(" ")[0]}.png`);
   }
 
   // 4. Google Favicons by management company domain

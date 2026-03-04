@@ -8,46 +8,36 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-DATA_DIR = Path(__file__).resolve().parent.parent.parent / "data"
+_BACKEND_ROOT = Path(__file__).resolve().parent.parent.parent
+DATA_DIR = _BACKEND_ROOT / "data"
 LOGOS_JSON = DATA_DIR / "logos.json"
-UPLOADS_DIR = Path(__file__).resolve().parent.parent.parent / "static" / "uploads" / "logos"
+UPLOADS_DIR = _BACKEND_ROOT / "static" / "uploads" / "logos"
 
-# Legal suffixes to strip when normalizing company names
 _LEGAL_SUFFIXES = re.compile(
     r"\b(S\.?A\.?U?\.?|A\.?G\.?|Ltd\.?|LLC|Inc\.?|S\.?L\.?|GmbH|plc|N\.?V\.?"
     r"|S\.?p\.?A\.?|SGIIC|SGR|KAG|SICAV|S\.?C\.?A\.?|SE|Oy|AB|AS|d\.o\.o\.?)\b",
     re.IGNORECASE,
 )
 
-# Canonical key overrides: if the normalized name contains the keyword,
-# collapse to the canonical key. Checked BEFORE the generic normalization.
-_CANONICAL_OVERRIDES: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r"santander", re.IGNORECASE), "santander"),
-    (re.compile(r"blackrock", re.IGNORECASE), "blackrock"),
+# Canonical overrides: if the lowercase name contains the keyword, use that key.
+_CANONICAL_OVERRIDES: list[tuple[str, str]] = [
+    ("santander", "santander"),
+    ("blackrock", "blackrock"),
 ]
 
 
 def normalize_company_key(name: str) -> str:
-    """Normalize a management company name into a stable lookup key.
-
-    Steps: check canonical overrides, then lowercase, strip accents,
-    remove legal suffixes, collapse whitespace, replace spaces with hyphens.
-    """
-    # Check canonical overrides first
-    for pattern, canonical in _CANONICAL_OVERRIDES:
-        if pattern.search(name):
+    """Normalize a management company name into a stable lookup key."""
+    lower = name.lower()
+    for keyword, canonical in _CANONICAL_OVERRIDES:
+        if keyword in lower:
             return canonical
 
-    # Lowercase
-    key = name.lower().strip()
-    # Strip accents
+    key = lower.strip()
     key = unicodedata.normalize("NFD", key)
     key = "".join(c for c in key if unicodedata.category(c) != "Mn")
-    # Remove legal suffixes
     key = _LEGAL_SUFFIXES.sub("", key)
-    # Remove non-alphanumeric except spaces
     key = re.sub(r"[^a-z0-9 ]", "", key)
-    # Collapse whitespace and join with hyphens
     key = "-".join(key.split())
     return key
 
@@ -118,7 +108,7 @@ class LogoService:
 
         # Remove file
         url = registry["companies"][key]
-        file_path = Path(__file__).resolve().parent.parent.parent / url.lstrip("/")
+        file_path = _BACKEND_ROOT / url.lstrip("/")
         if file_path.exists():
             file_path.unlink()
 
@@ -136,7 +126,7 @@ class LogoService:
 
         # Remove file
         url = registry["funds"][isin]
-        file_path = Path(__file__).resolve().parent.parent.parent / url.lstrip("/")
+        file_path = _BACKEND_ROOT / url.lstrip("/")
         if file_path.exists():
             file_path.unlink()
 
