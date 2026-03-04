@@ -1,0 +1,9 @@
+{
+  "_comment": "Manual overrides for instrument fields missing from GPTAdvisor API. Keyed by instrument ID. Only non-null fields are applied (fills gaps, does not overwrite existing data).",
+  "6cd264a1-78ea-4179-a5c9-e79c0c4440c5": {
+    "name": "iShares Gold Trust",
+    "description": "The iShares Gold Trust seeks to reflect the performance of the price of gold bullion. The fund offers exposure to physical gold conveniently and cost-effectively for potential portfolio diversification and inflation protection.",
+    "inception_date": "2005-01-21",
+    "fund_size": 68376500000
+  }
+}

@@ -1,6 +1,8 @@
 """Product endpoints - fund/instrument detail data."""
 
+import json
 import logging
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -28,6 +30,30 @@ from app.services.gptadvisor_api_service import gptadvisor_api_service
 from app.services.translation_service import translation_service
 
 logger = logging.getLogger(__name__)
+
+# Load instrument overrides (manual patches for missing API data)
+_OVERRIDES_PATH = Path(__file__).resolve().parents[4] / "data" / "instrument_overrides.json"
+_instrument_overrides: dict[str, dict[str, Any]] = {}
+if _OVERRIDES_PATH.exists():
+    with open(_OVERRIDES_PATH) as f:
+        _raw = json.load(f)
+        _instrument_overrides = {k: v for k, v in _raw.items() if not k.startswith("_")}
+
+
+def _apply_overrides(instrument: InstrumentInfo) -> InstrumentInfo:
+    """Fill null fields from instrument_overrides.json (does not overwrite existing data)."""
+    overrides = _instrument_overrides.get(instrument.id)
+    if not overrides:
+        return instrument
+    updates = {
+        k: v for k, v in overrides.items()
+        if k != "name" and hasattr(instrument, k) and getattr(instrument, k) is None
+    }
+    if updates:
+        logger.debug(f"Applying overrides for {instrument.id}: {list(updates.keys())}")
+        return instrument.model_copy(update=updates)
+    return instrument
+
 
 router = APIRouter()
 
@@ -136,7 +162,7 @@ def transform_instrument(data: dict[str, Any]) -> InstrumentInfo:
         performance_fee=performance_fee,
         morningstar_category=data.get("morningstarCategory") or data.get("morningstar_category"),
         sfdr_classification=data.get("sfdrClassification") or data.get("sfdr_classification"),
-        fund_size=data.get("fundSize") or data.get("fund_size"),
+        fund_size=data.get("fundSize") or data.get("fund_size") or data.get("netAsset") or data.get("fundNetAsset"),
         fund_size_date=data.get("fundSizeDate") or data.get("fund_size_date"),
         product_type=data.get("productType") or data.get("product_type"),
     )
@@ -490,6 +516,7 @@ async def get_product_detail(
 
         # Transform responses to our schema
         instrument = transform_instrument(raw_data.get("instrument", {}))
+        instrument = _apply_overrides(instrument)
 
         # Get benchmark ID for proper performance transformation
         benchmark_id = instrument.benchmark_id
