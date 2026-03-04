@@ -1,6 +1,6 @@
 "use client";
 
-import { ShoppingCart } from "lucide-react";
+import { ShoppingCart, Star } from "lucide-react";
 import { cn, formatPercent, formatTER, getProductTypeLabel, getAssetTypeLabel } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,9 +37,20 @@ export function FundListCard({ instrument, onClick, onBuyClick, animationDelay =
     >
       {/* Top row: Badge + Buy button */}
       <div className="flex items-center justify-between mb-2">
-        <Badge variant="secondary" className="text-xs">
-          {getProductTypeLabel(instrument.product_type || "", t)}
-        </Badge>
+        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+          <Badge variant="secondary" className="text-xs">
+            {getProductTypeLabel(instrument.product_type || "", t)}
+          </Badge>
+          {instrument.focus_list && (
+            <Badge
+              variant="secondary"
+              className="text-xs bg-yellow-50 text-yellow-700 border border-yellow-200"
+            >
+              <Star className="h-3 w-3 mr-1 fill-yellow-400 text-yellow-400" />
+              {instrument.focus_list}
+            </Badge>
+          )}
+        </div>
         <Button
           size="sm"
           className="h-9 px-3"
@@ -58,6 +69,7 @@ export function FundListCard({ instrument, onClick, onBuyClick, animationDelay =
         <InstrumentLogo
           ticker={instrument.ticker}
           managementCompany={instrument.management_company_name}
+          isin={instrument.isin}
           name={instrument.name}
           size="md"
           className="mt-0.5"

@@ -4,7 +4,7 @@ export interface BrandSeed {
   primaryColor: string;
   secondaryColor: string;
   logo: { src: string; width: number; height: number; alt: string };
-  favicon: string;
+  favicon?: string;
   lang?: string;
   fonts?: BrandFonts;
 }

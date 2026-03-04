@@ -23,6 +23,7 @@ from app.schemas.product import (
     RiskMetrics,
     YearlyReturn,
 )
+from app.services.brand_service import brand_service
 from app.services.gptadvisor_api_service import gptadvisor_api_service
 from app.services.translation_service import translation_service
 
@@ -516,8 +517,9 @@ async def get_product_detail(
             if updates:
                 instrument = instrument.model_copy(update=updates)
 
-        # Translate description to Spanish if it's in English
-        if instrument.description:
+        # Translate description only when the active language is not English
+        profile_lang = brand_service.get_active_profile().get("lang", "es")
+        if instrument.description and profile_lang != "en":
             translated = await translation_service.translate_to_spanish(
                 instrument.description, cache_key=instrument_id
             )

@@ -119,6 +119,12 @@ export function BrandProvider({ defaultBrandId, children }: BrandProviderProps) 
     // Remove any Next.js-injected favicon links (they lack our id)
     document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]:not(#dynamic-favicon)').forEach((el) => el.remove());
 
+    // If no icon configured, remove our link too so the browser shows its default
+    if (!iconHref) {
+      document.getElementById("dynamic-favicon")?.remove();
+      return;
+    }
+
     // Update (or create) our single favicon element
     let link = document.getElementById("dynamic-favicon") as HTMLLinkElement | null;
     if (link) {
@@ -151,7 +157,7 @@ export function BrandProvider({ defaultBrandId, children }: BrandProviderProps) 
 
         const faviconSrc = data.favicon
           ? resolveImageUrl(data.favicon)
-          : defaultBrand?.assets.icon ?? "/img/gptadvisor-icon.png";
+          : defaultBrand?.assets.icon || undefined;
 
         const serverSeed: BrandSeed = {
           id: "server",
@@ -210,7 +216,7 @@ export function BrandProvider({ defaultBrandId, children }: BrandProviderProps) 
         ...seed.logo,
         src: resolveImageUrl(seed.logo.src),
       },
-      favicon: resolveImageUrl(seed.favicon),
+      favicon: seed.favicon ? resolveImageUrl(seed.favicon) : undefined,
     };
     const generated = generateBrand(resolvedSeed);
     setCustomConfig(generated);

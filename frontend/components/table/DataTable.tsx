@@ -2,11 +2,12 @@
 
 import React, { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle, ShoppingCart, ArrowDownUp, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle, ShoppingCart, ArrowDownUp, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { cn, formatPercent, formatTER, getProductTypeLabel, getAssetTypeLabel } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
 import { useSearchQuery, useRecentlyViewed, useIsMobile } from "@/lib/hooks";
 import { useTranslation, type TranslationKey } from "@/lib/i18n";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { InstrumentLogo } from "@/components/ui/instrument-logo";
@@ -19,7 +20,6 @@ const SORT_LABEL_KEYS: Record<string, TranslationKey> = {
   name: "table.name",
   product_type: "table.type",
   asset_type: "table.category",
-  market: "table.market",
   total_expense_ratio: "table.ter",
   ytd_rate_of_return: "table.ytd",
   rate_1y: "table.1y",
@@ -59,11 +59,26 @@ function getColumns(onBuyClick: (instrument: Instrument) => void, t: (key: Trans
           <InstrumentLogo
             ticker={instrument.ticker}
             managementCompany={instrument.management_company_name}
+            isin={instrument.isin}
             name={instrument.name}
             size="sm"
           />
           <div className="min-w-0">
-            <div className="font-medium text-text-primary truncate">{value}</div>
+            <div className="flex items-center gap-1.5">
+              {instrument.focus_list && (
+                <TooltipProvider delayDuration={300}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Star className="h-3.5 w-3.5 shrink-0 fill-yellow-400 text-yellow-400" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>{instrument.focus_list}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+              <span className="font-medium text-text-primary truncate">{value}</span>
+            </div>
             <div className="text-xs text-text-muted truncate">
               {instrument.isin} {instrument.management_company_name && `· ${instrument.management_company_name}`}
             </div>
@@ -87,15 +102,6 @@ function getColumns(onBuyClick: (instrument: Instrument) => void, t: (key: Trans
       width: "w-[130px]",
       render: (value) => (
         <span className="text-sm text-text-secondary">{getAssetTypeLabel(value || "", t)}</span>
-      ),
-    },
-    {
-      key: "market",
-      label: t("table.market"),
-      sortable: true,
-      width: "w-[100px]",
-      render: (value) => (
-        <span className="text-sm text-text-secondary">{value || "-"}</span>
       ),
     },
     {

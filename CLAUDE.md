@@ -229,6 +229,12 @@ Multi-brand theming via CSS variables + React context. See [`docs/frontend/brand
 
 ---
 
+## Custom Instrument Logos
+
+Override de logos para gestoras y fondos individuales via `backend/data/logos.json` (registro JSON) + imágenes en `backend/static/uploads/logos/`. El frontend carga el registro una vez (`GET /logos/registry`) via `LogoRegistryProvider` y `InstrumentLogo` lo consulta como primera opción en su cadena de fallback (override ISIN → override gestora → FMP → Google Favicon → iniciales). Para subir: `POST /admin/logos/company` o `POST /admin/logos/fund`.
+
+---
+
 ## Internationalization (i18n)
 
 Runtime multi-language via dictionaries + React hook. See [`docs/frontend/i18n.md`](docs/frontend/i18n.md) for full details.

@@ -149,7 +149,7 @@ export function generateBrand(seed: BrandSeed): BrandConfig {
 
     assets: {
       logo: seed.logo,
-      icon: seed.favicon,
+      icon: seed.favicon ?? "",
     },
 
     metadata: {

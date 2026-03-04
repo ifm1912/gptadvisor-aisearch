@@ -2,8 +2,9 @@
 
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import admin, auth, brand, filters, focus_list, funds, product, schema, search
+from app.api.v1.endpoints import admin, auth, brand, filters, focus_list, funds, logos, product, schema, search
 from app.api.v1.endpoints.brand import public_router as brand_public_router
+from app.api.v1.endpoints.logos import public_router as logos_public_router
 
 api_router = APIRouter()
 
@@ -35,10 +36,23 @@ api_router.include_router(
     tags=["admin"],
 )
 
+# Logo override endpoints (admin only)
+api_router.include_router(
+    logos.router,
+    prefix="/admin",
+    tags=["admin"],
+)
+
 # Public brand endpoint (no auth)
 api_router.include_router(
     brand_public_router,
     tags=["brand"],
+)
+
+# Public logos registry (no auth)
+api_router.include_router(
+    logos_public_router,
+    tags=["logos"],
 )
 
 # Include endpoint routers

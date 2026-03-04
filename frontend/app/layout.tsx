@@ -4,6 +4,7 @@ import { QueryProvider } from "@/lib/providers/QueryProvider";
 import { AuthProvider } from "@/lib/providers/AuthProvider";
 import { brandConfig, brandToCSSVars, cssVarsToString } from "@/lib/brand";
 import { BrandProvider } from "@/lib/brand";
+import { LogoRegistryProvider } from "@/lib/logo-registry";
 
 const defaultCssVars = cssVarsToString(brandToCSSVars(brandConfig));
 
@@ -27,7 +28,7 @@ export default function RootLayout({
             __html: `(function(){try{var t=localStorage.getItem('gptadvisor-theme');if(t==='dark'||(t==null&&window.matchMedia('(prefers-color-scheme:dark)').matches)){document.documentElement.classList.add('dark')}}catch(e){}})()`,
           }}
         />
-        <link rel="icon" href={brandConfig.assets.icon} id="dynamic-favicon" />
+        {/* Favicon is created dynamically by BrandProvider — no static fallback so crashed tabs show the browser default icon instead of a stale brand icon */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"
@@ -38,9 +39,11 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-background-app antialiased">
         <BrandProvider defaultBrandId={brandConfig.id}>
-          <QueryProvider>
-            <AuthProvider>{children}</AuthProvider>
-          </QueryProvider>
+          <LogoRegistryProvider>
+            <QueryProvider>
+              <AuthProvider>{children}</AuthProvider>
+            </QueryProvider>
+          </LogoRegistryProvider>
         </BrandProvider>
       </body>
     </html>

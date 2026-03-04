@@ -82,6 +82,7 @@ export function FundCard({
         <InstrumentLogo
           ticker={fund.ticker}
           managementCompany={fund.management_company_name}
+          isin={fund.isin}
           name={fund.name}
           size="sm"
           className="mt-0.5"

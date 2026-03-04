@@ -175,6 +175,7 @@ export function ProductHeader({ instrument, onBuyClick }: ProductHeaderProps) {
           <InstrumentLogo
             ticker={instrument.ticker}
             managementCompany={instrument.managementCompanyName}
+            isin={instrument.isin}
             name={instrument.name}
             size="lg"
           />

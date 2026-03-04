@@ -238,6 +238,7 @@ const DEFAULT_COLUMNS = [
   "product_type",
   "asset_type",
   "market",
+  "focus_list",
   "total_expense_ratio",
   "ytd_rate_of_return",
   "rate_1y",
