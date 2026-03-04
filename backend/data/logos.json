@@ -1,6 +1,7 @@
 {
   "companies": {
-    "blackrock": "/static/uploads/logos/companies/blackrock.jpg"
+    "blackrock": "/static/uploads/logos/companies/blackrock.jpg",
+    "fidelity": "/static/uploads/logos/companies/fidelity.png"
   },
   "funds": {}
 }

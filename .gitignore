@@ -87,6 +87,7 @@ Thumbs.db
 
 # Images
 *.png
+!backend/static/uploads/logos/**/*.png
 
 # Temporary files
 *.tmp

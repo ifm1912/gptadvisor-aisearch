@@ -23,6 +23,8 @@ _LEGAL_SUFFIXES = re.compile(
 _CANONICAL_OVERRIDES: list[tuple[str, str]] = [
     ("santander", "santander"),
     ("blackrock", "blackrock"),
+    ("fidelity", "fidelity"),
+    ("fil distributors", "fidelity"),
 ]
 
 
