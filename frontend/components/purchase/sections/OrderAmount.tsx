@@ -23,11 +23,11 @@ export function OrderAmount({
   onFormChange,
   isETF = false,
 }: OrderAmountProps) {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const currency = instrument.currency ?? "EUR";
   const amount = parseFloat(formState.amount) || 0;
   const commission = estimateCommission(instrument.productType, amount);
-  const estimatedDate = getEstimatedDate(instrument.productType);
+  const estimatedDate = getEstimatedDate(instrument.productType, lang);
   const sharesLabel = isETF ? t("purchase.shares") : t("purchase.stocks");
   const nav = instrument.nav ?? 0;
 

@@ -407,6 +407,17 @@ It also supports **minimum weight** filtering: use `exposureField: "weight"`, `o
 
 ---
 
+## DEFAULT SORT
+
+Include `focus_list` as the FIRST sort criterion by default to prioritize client favorites:
+```json
+"sort": [{"column": "focus_list", "direction": "DESC"}, {"column": "ytd_rate_of_return", "direction": "DESC"}]
+```
+
+**OMIT `focus_list` from sort ONLY when the user explicitly asks for a specific ordering** (e.g., "ordena por rentabilidad", "los más baratos", "mayor sharpe ratio", "los más rentables a 3 años"). In that case, use ONLY the user's requested sort.
+
+---
+
 ## EXAMPLES
 
 ### Example 1: Search by company holding
@@ -430,7 +441,7 @@ It also supports **minimum weight** filtering: use `exposureField: "weight"`, `o
     ]
   },
   "columns": ["name", "isin", "asset_type", "ytd_rate_of_return", "focus_list"],
-  "sort": [{"column": "ytd_rate_of_return", "direction": "DESC"}],
+  "sort": [{"column": "focus_list", "direction": "DESC"}, {"column": "ytd_rate_of_return", "direction": "DESC"}],
   "page": 1,
   "pageSize": 25
 }
@@ -459,7 +470,7 @@ It also supports **minimum weight** filtering: use `exposureField: "weight"`, `o
     ]
   },
   "columns": ["name", "isin", "asset_type", "ytd_rate_of_return"],
-  "sort": [{"column": "ytd_rate_of_return", "direction": "DESC"}],
+  "sort": [{"column": "focus_list", "direction": "DESC"}, {"column": "ytd_rate_of_return", "direction": "DESC"}],
   "page": 1,
   "pageSize": 25
 }
@@ -486,7 +497,7 @@ It also supports **minimum weight** filtering: use `exposureField: "weight"`, `o
     ]
   },
   "columns": ["name", "isin", "sector_or_theme", "asset_type", "ytd_rate_of_return", "sharpe_ratio_1y", "focus_list"],
-  "sort": [{"column": "ytd_rate_of_return", "direction": "DESC"}],
+  "sort": [{"column": "focus_list", "direction": "DESC"}, {"column": "ytd_rate_of_return", "direction": "DESC"}],
   "page": 1,
   "pageSize": 25
 }
@@ -547,7 +558,7 @@ It also supports **minimum weight** filtering: use `exposureField: "weight"`, `o
     ]
   },
   "columns": ["name", "isin", "geography", "asset_type", "ytd_rate_of_return"],
-  "sort": [{"column": "ytd_rate_of_return", "direction": "DESC"}],
+  "sort": [{"column": "focus_list", "direction": "DESC"}, {"column": "ytd_rate_of_return", "direction": "DESC"}],
   "page": 1,
   "pageSize": 25
 }
@@ -574,7 +585,7 @@ It also supports **minimum weight** filtering: use `exposureField: "weight"`, `o
     ]
   },
   "columns": ["name", "isin", "asset_type", "ytd_rate_of_return"],
-  "sort": [{"column": "ytd_rate_of_return", "direction": "DESC"}],
+  "sort": [{"column": "focus_list", "direction": "DESC"}, {"column": "ytd_rate_of_return", "direction": "DESC"}],
   "page": 1,
   "pageSize": 25
 }
@@ -608,7 +619,7 @@ It also supports **minimum weight** filtering: use `exposureField: "weight"`, `o
     ]
   },
   "columns": ["name", "isin", "sector_or_theme", "asset_type", "ytd_rate_of_return"],
-  "sort": [{"column": "ytd_rate_of_return", "direction": "DESC"}],
+  "sort": [{"column": "focus_list", "direction": "DESC"}, {"column": "ytd_rate_of_return", "direction": "DESC"}],
   "page": 1,
   "pageSize": 25
 }
@@ -662,7 +673,7 @@ It also supports **minimum weight** filtering: use `exposureField: "weight"`, `o
     ]
   },
   "columns": ["name", "isin", "sector_or_theme", "asset_type", "ytd_rate_of_return"],
-  "sort": [{"column": "ytd_rate_of_return", "direction": "DESC"}],
+  "sort": [{"column": "focus_list", "direction": "DESC"}, {"column": "ytd_rate_of_return", "direction": "DESC"}],
   "page": 1,
   "pageSize": 25
 }
@@ -689,7 +700,7 @@ It also supports **minimum weight** filtering: use `exposureField: "weight"`, `o
     ]
   },
   "columns": ["name", "isin", "geography", "asset_type", "ytd_rate_of_return"],
-  "sort": [{"column": "ytd_rate_of_return", "direction": "DESC"}],
+  "sort": [{"column": "focus_list", "direction": "DESC"}, {"column": "ytd_rate_of_return", "direction": "DESC"}],
   "page": 1,
   "pageSize": 25
 }

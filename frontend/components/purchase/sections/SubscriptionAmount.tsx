@@ -28,11 +28,11 @@ export function SubscriptionAmount({
   formState,
   onFormChange,
 }: SubscriptionAmountProps) {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const currency = instrument.currency ?? "EUR";
   const amount = parseFloat(formState.amount) || 0;
   const commission = estimateCommission(instrument.productType, amount);
-  const estimatedDate = getEstimatedDate(instrument.productType);
+  const estimatedDate = getEstimatedDate(instrument.productType, lang);
 
   return (
     <div className="space-y-6">

@@ -57,12 +57,18 @@ class Settings(BaseSettings):
     )
     nl_search_cache_allowlist: str = Field(
         default=(
+            # Spanish home suggestions
             "Quiero tener exposición a oro,"
-            "Fondos tecnológicos,"
+            "Fondos que inviertan en IA,"
             "Inversión a corto plazo,"
             "Mejores rentabilidades YTD,"
-            "Fondos con bajo TER,"
-            "Renta fija europea"
+            "Renta fija europea,"
+            # English home suggestions
+            "I want exposure to gold,"
+            "Funds investing in AI,"
+            "Short-term investment,"
+            "Best YTD returns,"
+            "European fixed income"
         ),
         description="Comma-separated NL queries eligible for cache (typically home pills)",
     )

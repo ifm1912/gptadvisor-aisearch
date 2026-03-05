@@ -21,6 +21,8 @@ const LEGAL_SUFFIXES_RE =
 const CANONICAL_OVERRIDES: [string, string][] = [
   ["santander", "santander"],
   ["blackrock", "blackrock"],
+  ["fidelity", "fidelity"],
+  ["fil distributors", "fidelity"],
 ];
 
 /** Map known company names to their canonical form for better domain guessing. */

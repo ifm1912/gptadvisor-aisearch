@@ -171,9 +171,17 @@ class QueryCompiler:
 
         # Add sort columns (required for SELECT DISTINCT with ORDER BY)
         for sort in query_spec.sort:
+            if sort.column == "focus_list":
+                continue  # handled as _focus_list_priority below
             if sort.column not in columns_set:
                 columns_set.add(sort.column)
                 columns.append(f"i.{sort.column}")
+
+        # Add focus_list priority expression if sorted by focus_list
+        if any(s.column == "focus_list" for s in query_spec.sort):
+            columns.append(
+                "(CASE WHEN i.focus_list IS NOT NULL THEN 0 ELSE 1 END) AS _focus_list_priority"
+            )
 
         # Add internal relevance score if fuzzy search is active
         # Required for SELECT DISTINCT + ORDER BY relevance
@@ -491,7 +499,10 @@ class QueryCompiler:
 
         # Add user-specified sorting with NULLS LAST to ensure NULLs appear at the end
         for sort in query_spec.sort:
-            order_parts.append(f"i.{sort.column} {sort.direction} NULLS LAST")
+            if sort.column == "focus_list":
+                order_parts.append("_focus_list_priority ASC")
+            else:
+                order_parts.append(f"i.{sort.column} {sort.direction} NULLS LAST")
 
         # Add default sort by name if no user sort (and no fuzzy relevance)
         if not query_spec.sort and not order_parts:

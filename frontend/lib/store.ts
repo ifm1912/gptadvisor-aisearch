@@ -253,7 +253,10 @@ const initialQuerySpec: QuerySpec = {
     children: [],
   },
   columns: DEFAULT_COLUMNS,
-  sort: [{ column: "ytd_rate_of_return", direction: "DESC" }],
+  sort: [
+    { column: "focus_list", direction: "DESC" },
+    { column: "ytd_rate_of_return", direction: "DESC" },
+  ],
   page: 1,
   pageSize: 20,
 };
@@ -308,7 +311,10 @@ export const useSearchStore = create<SearchState>((set, get) => ({
           children: removeSearchTextGroup(state.querySpec.filters.children),
         },
         // Restore default sort when search is cleared
-        sort: [{ column: "ytd_rate_of_return", direction: "DESC" }],
+        sort: [
+          { column: "focus_list", direction: "DESC" },
+          { column: "ytd_rate_of_return", direction: "DESC" },
+        ],
         page: 1,
       },
     })),
@@ -401,13 +407,15 @@ export const useSearchStore = create<SearchState>((set, get) => ({
 
   toggleSort: (column) =>
     set((state) => {
-      const currentSort = state.querySpec.sort[0];
+      // Find the "real" sort (skip focus_list priority)
+      const currentSort = state.querySpec.sort.find(s => s.column !== "focus_list") ?? state.querySpec.sort[0];
       let newDirection: "ASC" | "DESC" = "DESC";
 
       if (currentSort?.column === column) {
         newDirection = currentSort.direction === "DESC" ? "ASC" : "DESC";
       }
 
+      // User explicit sort replaces focus_list priority
       return {
         querySpec: {
           ...state.querySpec,

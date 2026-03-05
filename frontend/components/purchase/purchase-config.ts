@@ -46,7 +46,7 @@ export function getMockAccount(userName: string): AccountInfo {
     accountNumber: "ES91 0049 **** **** **** 1234",
     availableBalance: 25340.75,
     currency: "EUR",
-    holders: [userName || "Usuario Demo"],
+    holders: ["David Andrew"],
   };
 }
 
@@ -73,7 +73,7 @@ export function estimateCommission(
   }
 }
 
-export function getEstimatedDate(productType: string | null | undefined): string {
+export function getEstimatedDate(productType: string | null | undefined, lang: string = "es"): string {
   const daysToAdd = productType === "IF" ? 1 : 2;
   const result = new Date();
   let added = 0;
@@ -82,7 +82,8 @@ export function getEstimatedDate(productType: string | null | undefined): string
     const day = result.getDay();
     if (day !== 0 && day !== 6) added++;
   }
-  return new Intl.DateTimeFormat("es-ES", {
+  const locale = lang === "en" ? "en-US" : "es-ES";
+  return new Intl.DateTimeFormat(locale, {
     year: "numeric",
     month: "long",
     day: "numeric",

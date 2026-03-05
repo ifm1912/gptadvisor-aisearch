@@ -53,7 +53,7 @@ function getColumns(onBuyClick: (instrument: Instrument) => void, t: (key: Trans
       key: "name",
       label: t("table.name"),
       sortable: true,
-      width: "w-[280px]",
+      width: "w-[360px]",
       render: (value, instrument) => (
         <div className="flex items-center gap-2.5">
           <InstrumentLogo
@@ -77,7 +77,16 @@ function getColumns(onBuyClick: (instrument: Instrument) => void, t: (key: Trans
                   </Tooltip>
                 </TooltipProvider>
               )}
-              <span className="font-medium text-text-primary truncate">{value}</span>
+              <TooltipProvider delayDuration={300}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="font-medium text-text-primary truncate">{value}</span>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" align="start" className="max-w-xs">
+                    <p>{value}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </div>
             <div className="text-xs text-text-muted truncate">
               {instrument.isin} {instrument.management_company_name && `· ${instrument.management_company_name}`}
@@ -177,7 +186,8 @@ export function DataTable({ className }: DataTableProps) {
 
   const columns = useMemo(() => getColumns(handleBuyClick, t), [handleBuyClick, t]);
 
-  const currentSort = querySpec.sort[0] || null;
+  // Skip focus_list to determine the visually active sort column
+  const currentSort = querySpec.sort.find(s => s.column !== "focus_list") ?? null;
   const quickSearchTerm = useSearchStore((state) => state.quickSearchTerm);
   const isRelevanceMode = quickSearchTerm.trim().length >= 2 && !currentSort;
 
@@ -340,7 +350,7 @@ export function DataTable({ className }: DataTableProps) {
           {/* Desktop: Table */}
           <div className="rounded-xl border border-border-light overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full table-fixed min-w-[1090px]">
+              <table className="w-full table-fixed min-w-[1170px]">
                 {/* Table Header */}
                 <thead className="bg-background-sidebar">
                   <tr>

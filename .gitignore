@@ -98,6 +98,9 @@ Thumbs.db
 # Docker
 .env.docker
 
+# Playwright MCP
+.playwright-mcp/
+
 # Claude artifacts
 .claude/
 **/.claude/
