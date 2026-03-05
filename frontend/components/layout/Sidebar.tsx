@@ -14,7 +14,7 @@ interface SidebarProps {
 
 const NAV_ITEMS: { id: ActiveView; href: string; icon: typeof Home; labelKey: TranslationKey }[] = [
   { id: "home", href: "/inicio", icon: Home, labelKey: "nav.home" },
-  { id: "explore", href: "/explorar", icon: Zap, labelKey: "nav.explore" },
+  { id: "explore", href: "/explorar/fondos", icon: Zap, labelKey: "nav.explore" },
   { id: "activity", href: "/actividad", icon: CalendarDays, labelKey: "nav.activity" },
 ];
 

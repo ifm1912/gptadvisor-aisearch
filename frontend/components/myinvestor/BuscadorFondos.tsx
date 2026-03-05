@@ -2,7 +2,7 @@
 
 import React, { useCallback, useState, useEffect } from "react";
 import Link from "next/link";
-import { Search, SlidersHorizontal, Loader2, X, RotateCcw } from "lucide-react";
+import { Search, SlidersHorizontal, Loader2, X, RotateCcw, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
 import { useSearchQuery, useZeroResultsAISearch, useNLSearchStream } from "@/lib/hooks";
@@ -15,6 +15,7 @@ import { ActiveFilters } from "@/components/search/ActiveFilters";
 import { DataTable, type TableViewTab } from "@/components/table/DataTable";
 import { SimpleFiltersModal } from "@/components/filters/SimpleFiltersModal";
 import { RetailFiltersModal } from "@/components/filters/RetailFiltersModal";
+import type { SortCriteria } from "@/types";
 
 /* ──────────────────── Constants ──────────────────── */
 
@@ -37,6 +38,34 @@ const VIEW_TABS: ViewTabDef[] = [
   { id: "otros", labelKey: "buscador.tabOtros" },
 ];
 
+/* ──────────────────── Sort Labels ──────────────────── */
+
+const SORT_COLUMN_LABELS: Record<string, string> = {
+  name: "table.name",
+  product_type: "table.type",
+  asset_type: "table.category",
+  market: "table.market",
+  currency: "table.currency",
+  total_expense_ratio: "table.ter",
+  ytd_rate_of_return: "table.ytd",
+  rate_1y: "table.1y",
+  rate_3ya: "table.3y",
+  rate_5ya: "table.5y",
+  risk: "table.riskLevel",
+  management_fee: "table.managementFee",
+  performance_fee: "table.performanceFee",
+  standard_deviation_1y: "table.volatility",
+  sharpe_ratio_1y: "table.sharpe",
+  management_company_name: "table.name",
+  geography: "table.geography",
+  sector_or_theme: "table.sector",
+};
+
+function getSortLabel(sort: SortCriteria, t: (key: string) => string): string {
+  const key = SORT_COLUMN_LABELS[sort.column];
+  return key ? t(key) : sort.column.replace(/_/g, " ");
+}
+
 /* ──────────────────── Component ──────────────────── */
 
 export function BuscadorFondos() {
@@ -54,7 +83,14 @@ export function BuscadorFondos() {
   const searchDescription = useSearchStore((state) => state.searchDescription);
   const clearAllFilters = useSearchStore((state) => state.clearAllFilters);
 
+  const querySpec = useSearchStore((state) => state.querySpec);
+
   const hasAISearch = userQuery !== null || isLoading || conversationHistory.length > 0;
+
+  // Sort indicator data
+  const activeSorts = querySpec.sort.filter(s => s.column !== "focus_list");
+  const isDefaultSort = activeSorts.length === 1 && activeSorts[0].column === "ytd_rate_of_return" && activeSorts[0].direction === "DESC";
+  const showSorts = activeSorts.length > 0 && !isDefaultSort;
 
   /* ── Search hooks ── */
   const { data, isPending } = useSearchQuery();
@@ -271,14 +307,33 @@ export function BuscadorFondos() {
 
         <hr className="border-gray-100" />
 
-        {/* Results count */}
-        <div className="flex items-center gap-3 text-sm">
-          <span className="text-gray-500">
-            {t("buscador.searchResult")}
-          </span>
-          <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-gray-100 text-sm font-semibold text-gray-900">
-            {totalCount.toLocaleString()} {t("buscador.funds")}
-          </span>
+        {/* Results count + Sort */}
+        <div className="flex items-center justify-between text-sm">
+          <div className="flex items-center gap-3">
+            <span className="text-gray-500">
+              {t("buscador.searchResult")}
+            </span>
+            <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-gray-100 text-sm font-semibold text-gray-900">
+              {totalCount.toLocaleString()} {t("buscador.funds")}
+            </span>
+          </div>
+
+          {showSorts && (
+            <span className="inline-flex items-center gap-1.5 text-xs text-text-muted whitespace-nowrap">
+              <ArrowUpDown className="h-3 w-3 flex-shrink-0" />
+              {activeSorts.map((sort, i) => (
+                <span key={`sort-${sort.column}-${i}`} className="inline-flex items-center gap-0.5">
+                  {i > 0 && <span className="text-border-medium">,</span>}
+                  {sort.direction === "ASC" ? (
+                    <ArrowUp className="h-3 w-3" />
+                  ) : (
+                    <ArrowDown className="h-3 w-3" />
+                  )}
+                  {getSortLabel(sort, t as (k: string) => string)}
+                </span>
+              ))}
+            </span>
+          )}
         </div>
 
         {/* View tabs */}
