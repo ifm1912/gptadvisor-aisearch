@@ -1,3 +1,4 @@
 import { brands } from "./brands";
 
-export const brandConfig = brands.santander;
+const brandId = process.env.NEXT_PUBLIC_BRAND ?? "santander";
+export const brandConfig = brands[brandId] ?? brands.santander;

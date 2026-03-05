@@ -1,0 +1,43 @@
+export const mockPortfolio = {
+  totalValue: 12450.32,
+  cash: 3200.0,
+  investments: 9250.32,
+  cashPercent: 25.7,
+  investmentPercent: 74.3,
+  account: {
+    name: "Mi Cuenta MyInvestor",
+    holder: "DAVID ANDREU ROQUETA",
+    initials: "DA",
+    balance: 3200.0,
+    accountNumber: "2587903",
+  },
+  holdings: [
+    {
+      isin: "IE00BYX5MX67",
+      name: "Fidelity S&P 500 Index Fund P-ACC-EUR",
+      shares: 320.5,
+      currentValue: 4647.25,
+      costBasis: 4200.0,
+      return1y: 8.43,
+      returnTotal: 10.65,
+    },
+    {
+      isin: "IE0032620787",
+      name: "Vanguard U.S. 500 Stock Index Fund",
+      shares: 45.2,
+      currentValue: 3173.76,
+      costBasis: 2800.0,
+      return1y: 8.39,
+      returnTotal: 13.35,
+    },
+    {
+      isin: "ES0168033001",
+      name: "Panza Corto Plazo FI",
+      shares: 88.1,
+      currentValue: 1429.31,
+      costBasis: 1400.0,
+      return1y: 1.81,
+      returnTotal: 2.09,
+    },
+  ],
+};

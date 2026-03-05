@@ -38,14 +38,14 @@
       "primaryColor": "#0046de",
       "secondaryColor": "#9506A7",
       "logo": {
-        "src": "/static/uploads/brand/myinvestor/logo.png",
-        "width": 490,
-        "height": 103
+        "src": "/static/uploads/brand/myinvestor/logo.svg",
+        "width": 172,
+        "height": 36
       },
       "favicon": "/static/uploads/brand/myinvestor/favicon.png",
       "entity": "MyInvestor",
       "createdAt": "2026-02-27T12:28:02.693522+00:00",
-      "updatedAt": "2026-03-03T10:07:16.315407+00:00",
+      "updatedAt": "2026-03-05T12:01:03.962022+00:00",
       "lang": "en",
       "fonts": {
         "display": [

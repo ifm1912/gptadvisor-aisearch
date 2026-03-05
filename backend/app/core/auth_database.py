@@ -39,15 +39,18 @@ auth_session_maker = async_sessionmaker(
 
 async def get_auth_db() -> AsyncGenerator[AsyncSession, None]:
     """Dependency that provides an async auth database session."""
-    async with auth_session_maker() as session:
+    session = auth_session_maker()
+    try:
+        yield session
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        raise
+    finally:
         try:
-            yield session
-            await session.commit()
-        except Exception:
-            await session.rollback()
-            raise
-        finally:
             await session.close()
+        except Exception:
+            pass
 
 
 AuthDatabaseSession = Annotated[AsyncSession, Depends(get_auth_db)]

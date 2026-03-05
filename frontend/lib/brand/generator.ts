@@ -115,7 +115,7 @@ export function generateBrand(seed: BrandSeed): BrandConfig {
         dark: adjustLightness(seed.secondaryColor, 0.15),
       },
       background: {
-        app: "#F5F5F7",
+        app: "#FAFAFA",
         content: "#FFFFFF",
         sidebar: "#FAFAFA",
         header: "#FFFFFF",

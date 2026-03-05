@@ -36,15 +36,14 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
         async def get_items(db: AsyncSession = Depends(get_db)):
             ...
     """
-    async with async_session_maker() as session:
+    session = async_session_maker()
+    try:
+        yield session
+    finally:
         try:
-            yield session
-            await session.commit()
-        except Exception:
-            await session.rollback()
-            raise
-        finally:
             await session.close()
+        except Exception:
+            pass
 
 
 # Type alias for dependency injection

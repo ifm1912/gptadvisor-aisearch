@@ -40,6 +40,7 @@ function resolveImageUrl(path: string): string {
   return path;
 }
 
+
 // ---------------------------------------------------------------------------
 // localStorage helpers (sync read for instant first-frame)
 // ---------------------------------------------------------------------------

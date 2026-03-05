@@ -372,6 +372,7 @@ export const aiSuggestionKeys: TranslationKey[] = [
   "search.suggestion5",
 ];
 
+
 /** @deprecated Use aiSuggestionKeys with useTranslation() instead */
 export const aiSuggestions = [
   "Quiero tener exposición a oro",
