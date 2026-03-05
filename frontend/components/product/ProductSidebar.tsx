@@ -1,101 +1,243 @@
 "use client";
 
-import { useState } from "react";
-import type { InstrumentInfo } from "@/types/product";
+import { useState, useMemo } from "react";
+import type { InstrumentInfo, PerformanceData, PerformancePoint } from "@/types/product";
 import { useTranslation } from "@/lib/i18n";
-import { Button } from "@/components/ui/button";
-import { formatDate, langToLocale } from "@/lib/utils";
+import { cn, langToLocale } from "@/lib/utils";
+import { ArrowRight, CalendarPlus, RefreshCw } from "lucide-react";
+import { PerformanceLineChart } from "./charts/PerformanceLineChart";
 
 interface ProductSidebarProps {
   instrument: InstrumentInfo;
   description: string | null | undefined;
+  performance?: PerformanceData | null;
 }
 
-interface InfoRowProps {
-  label: string;
-  value: React.ReactNode;
-}
+type PeriodKey = "1M" | "3M" | "6M" | "YTD" | "1A" | "Todo";
 
-function InfoRow({ label, value }: InfoRowProps) {
-  if (!value) return null;
-  return (
-    <div className="flex justify-between items-start py-2 px-3 even:bg-gray-50/50 rounded-md text-sm">
-      <span className="text-text-secondary">{label}</span>
-      <span className="text-text-primary font-medium text-right">{value}</span>
-    </div>
-  );
-}
+function filterSeriesToPeriod(
+  series: PerformancePoint[],
+  period: PeriodKey
+): PerformancePoint[] {
+  if (!series.length) return series;
+  if (period === "Todo") return rebaseSeries(series);
 
-function FundDescription({ description }: { description: string | null | undefined }) {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const { t } = useTranslation();
+  const now = new Date();
+  let cutoff: Date;
 
-  if (!description) {
-    return (
-      <div className="p-4 border rounded-xl bg-gray-50/50">
-        <h4 className="font-semibold text-text-primary mb-2">{t("product.description")}</h4>
-        <p className="text-sm text-text-secondary italic">{t("product.noDescription")}</p>
-      </div>
-    );
+  switch (period) {
+    case "1M":
+      cutoff = new Date(now);
+      cutoff.setMonth(cutoff.getMonth() - 1);
+      break;
+    case "3M":
+      cutoff = new Date(now);
+      cutoff.setMonth(cutoff.getMonth() - 3);
+      break;
+    case "6M":
+      cutoff = new Date(now);
+      cutoff.setMonth(cutoff.getMonth() - 6);
+      break;
+    case "YTD":
+      cutoff = new Date(now.getFullYear(), 0, 1);
+      break;
+    case "1A":
+      cutoff = new Date(now);
+      cutoff.setFullYear(cutoff.getFullYear() - 1);
+      break;
+    default:
+      return rebaseSeries(series);
   }
 
-  const isLongText = description.length > 200; // Arbitrary length to determine if text needs truncating
-  const displayText = isExpanded ? description : `${description.slice(0, 200)}${isLongText ? "..." : ""}`;
+  const filtered = series.filter((p) => new Date(p.date) >= cutoff);
+  return rebaseSeries(filtered);
+}
+
+/** Rebase series so the first point starts at 0% */
+function rebaseSeries(series: PerformancePoint[]): PerformancePoint[] {
+  if (!series.length) return series;
+  const baseValue = series[0].value;
+  const baseBenchmark = series[0].benchmark;
+  return series.map((p) => ({
+    ...p,
+    value: p.value - baseValue,
+    benchmark:
+      p.benchmark != null && baseBenchmark != null
+        ? p.benchmark - baseBenchmark
+        : p.benchmark,
+  }));
+}
+
+function EvolutionCard({
+  instrument,
+  performance,
+}: {
+  instrument: InstrumentInfo;
+  performance: PerformanceData | null | undefined;
+}) {
+  const { t, lang } = useTranslation();
+  const locale = langToLocale(lang);
+  const [activePeriod, setActivePeriod] = useState<PeriodKey>("6M");
+
+  const periods: PeriodKey[] = ["1M", "3M", "6M", "YTD", "1A", "Todo"];
+
+  const displayLabel = (p: PeriodKey) => {
+    if (p === "YTD") return "2026";
+    if (p === "Todo") return "Todo";
+    return p;
+  };
+
+  const filteredSeries = useMemo(() => {
+    if (!performance?.series) return [];
+    return filterSeriesToPeriod(performance.series, activePeriod);
+  }, [performance?.series, activePeriod]);
+
+  const todayStr = new Intl.DateTimeFormat(locale, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date());
 
   return (
-    <div className="p-4 border rounded-xl">
-      <h4 className="font-semibold text-text-primary mb-2">{t("product.description")}</h4>
-      <p className="text-sm text-text-secondary whitespace-pre-line">
-        {displayText}
+    <div className="bg-white rounded-xl p-6 border border-gray-100">
+      <div className="flex items-center justify-between mb-1">
+        <h3 className="text-lg font-bold text-gray-900">
+          {t("product.fundEvolution")}
+        </h3>
+        <button className="text-gray-400 hover:text-gray-600">
+          <RefreshCw className="h-4 w-4" />
+        </button>
+      </div>
+      <p className="text-xs text-gray-500 mb-4">
+        {t("product.evolutionSubtitle")
+          .replace("{currency}", instrument.currency || "EUR")
+          .replace("{date}", todayStr)}
       </p>
-      {isLongText && (
-        <Button
-          variant="link"
-          className="px-0 h-auto text-primary text-sm mt-2"
-          onClick={() => setIsExpanded(!isExpanded)}
-        >
-          {isExpanded ? t("action.showLess") : t("action.showMore")}
-        </Button>
+
+      {/* Period tabs */}
+      <div className="flex items-center gap-1 mb-4">
+        {periods.map((p) => (
+          <button
+            key={p}
+            onClick={() => setActivePeriod(p)}
+            className={cn(
+              "px-3 py-1.5 text-xs font-medium rounded-full transition-colors",
+              activePeriod === p
+                ? "bg-gray-900 text-white"
+                : "text-gray-500 hover:bg-gray-100"
+            )}
+          >
+            {displayLabel(p)}
+          </button>
+        ))}
+      </div>
+
+      {/* Chart */}
+      {filteredSeries.length > 0 ? (
+        <div className="overflow-hidden">
+          <PerformanceLineChart
+            series={filteredSeries}
+            fundName={instrument.name}
+            benchmarkName={instrument.benchmarkName}
+            compact
+          />
+        </div>
+      ) : (
+        <div className="h-48 flex items-center justify-center text-sm text-gray-400">
+          {t("chart.noData")}
+        </div>
       )}
     </div>
   );
 }
 
+function ActionsCard({ onBuyClick }: { onBuyClick?: () => void }) {
+  const { t } = useTranslation();
 
-export function ProductSidebar({ instrument, description }: ProductSidebarProps) {
-  const { t, lang } = useTranslation();
-  const locale = langToLocale(lang);
+  return (
+    <div className="bg-white rounded-xl p-6 border border-gray-100">
+      <h3 className="text-lg font-bold text-gray-900 mb-4 text-center">
+        {t("product.whatToDo")}
+      </h3>
+      <div className="grid grid-cols-2 gap-4">
+        <button
+          onClick={onBuyClick}
+          className="flex flex-col items-center gap-2 p-4 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors"
+        >
+          <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center">
+            <ArrowRight className="h-5 w-5 text-blue-600" />
+          </div>
+          <span className="text-sm font-medium text-gray-900">
+            {t("action.buy")}
+          </span>
+        </button>
+        <button className="flex flex-col items-center gap-2 p-4 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors">
+          <div className="w-12 h-12 rounded-full bg-orange-50 flex items-center justify-center">
+            <CalendarPlus className="h-5 w-5 text-orange-600" />
+          </div>
+          <span className="text-sm font-medium text-gray-900">
+            {t("product.scheduleContribution")}
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+}
 
-  const infoRows = [
-    { label: "ISIN", value: instrument.isin },
-    { label: t("product.inceptionDate"), value: formatDate(instrument.inceptionDate, locale, "long") },
-    { label: t("product.manager"), value: instrument.managementCompanyName },
-    { label: t("product.assetType"), value: instrument.assetType },
-    { label: t("product.legalStructure"), value: instrument.legalStructure },
-    { label: t("product.domicile"), value: instrument.domicile },
-    { label: t("product.sfdr"), value: instrument.sfdrClassification },
-    { label: t("product.sriRisk"), value: instrument.sriRisk ? `${instrument.sriRisk}/7` : 'N/A' },
-  ];
+function RiskCard({ sriRisk }: { sriRisk: number | null }) {
+  const { t } = useTranslation();
+  const level = sriRisk ?? 4;
+
+  return (
+    <div className="bg-white rounded-xl p-6 border border-gray-100">
+      <h3 className="text-lg font-bold text-gray-900 mb-3">
+        {t("product.riskCategory")}
+      </h3>
+
+      {/* Risk scale 1-7 */}
+      <div className="flex items-center gap-1 mb-3">
+        {Array.from({ length: 7 }, (_, i) => {
+          const n = i + 1;
+          const isActive = n === level;
+          return (
+            <div
+              key={n}
+              className={cn(
+                "flex-1 h-8 rounded flex items-center justify-center text-xs font-bold transition-all",
+                isActive
+                  ? "bg-gray-900 text-white scale-110"
+                  : n <= level
+                    ? "bg-gray-300 text-gray-600"
+                    : "bg-gray-100 text-gray-400"
+              )}
+            >
+              {n}
+            </div>
+          );
+        })}
+      </div>
+
+      <p className="text-xs text-gray-500 leading-relaxed">
+        {t("product.riskDisclaimer").replace("{level}", String(level))}
+      </p>
+    </div>
+  );
+}
+
+export function ProductSidebar({
+  instrument,
+  description,
+  performance,
+}: ProductSidebarProps) {
+  const router_onBuyClick = () => {
+    window.location.href = `/product/${instrument.id}/purchase`;
+  };
 
   return (
     <div className="space-y-6">
-      <div className="p-4 border rounded-xl">
-        <h4 className="font-semibold text-text-primary mb-2 px-3">{t("product.fundInfo")}</h4>
-        <div className="space-y-1">
-          {infoRows.map(row => (
-            <InfoRow key={row.label} label={row.label} value={row.value} />
-          ))}
-        </div>
-      </div>
-      
-      <FundDescription description={description} />
-
-      {instrument.benchmarkName && (
-        <div className="p-4 border rounded-xl">
-           <h4 className="font-semibold text-text-primary mb-2">{t("product.benchmark")}</h4>
-           <p className="text-sm text-text-secondary">{instrument.benchmarkName}</p>
-        </div>
-      )}
+      <EvolutionCard instrument={instrument} performance={performance} />
+      <ActionsCard onBuyClick={router_onBuyClick} />
+      <RiskCard sriRisk={instrument.sriRisk} />
     </div>
   );
 }

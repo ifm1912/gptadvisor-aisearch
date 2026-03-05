@@ -181,6 +181,25 @@ export function truncate(str: string, maxLen: number): string {
 /**
  * Translate product_type code to user-friendly Spanish label
  */
+/**
+ * Format a return value for ES locale: 0.0783 -> "7,83", -0.0153 -> "-1,53", null -> "-"
+ * No sign prefix, no % suffix.
+ */
+export function formatReturnES(value: number | null | undefined): string {
+  if (value == null) return "-";
+  const percent = value * 100;
+  return percent.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/**
+ * Format TER for ES locale: 0.0006 -> "0,06", null -> "-"
+ */
+export function formatTERES(value: number | null | undefined): string {
+  if (value == null) return "-";
+  const percent = value * 100;
+  return percent.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 export function formatProductType(value: string | null | undefined): string {
   if (!value) return "-";
   return PRODUCT_TYPE_LABELS[value] || value;

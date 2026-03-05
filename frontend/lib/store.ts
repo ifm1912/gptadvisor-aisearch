@@ -229,20 +229,32 @@ interface SearchState {
   setSelectedFundId: (fundId: string | null) => void;
 }
 
-// Default columns for instruments
+// Default columns for instruments — includes ALL fields any tab may need
 const DEFAULT_COLUMNS = [
-  "name",
-  "isin",
-  "ticker",
-  "management_company_name",
-  "product_type",
-  "asset_type",
-  "market",
-  "focus_list",
-  "total_expense_ratio",
-  "ytd_rate_of_return",
-  "rate_1y",
-  "rate_3ya",
+  // General
+  "name", "isin", "ticker", "management_company_name",
+  "product_type", "asset_type", "market", "focus_list",
+  "currency", "risk",
+  // Returns
+  "ytd_rate_of_return", "rate_1y", "rate_3ya", "rate_5ya",
+  "performance_2022", "performance_2023", "performance_2024", "performance_2025",
+  // Fees
+  "total_expense_ratio", "management_fee", "performance_fee",
+  // Market
+  "market_code", "geography", "sector_or_theme",
+  // Operativa
+  "transferable", "ucit_iic_indicator", "complexity_indicator",
+  "fund_of_funds_indicator", "nav_hedge_indicator",
+  "fund_closing_status", "distribution_type",
+  // Ratios
+  "standard_deviation_1y", "standard_deviation_3y",
+  "drawdown_1y", "drawdown_3y",
+  "sharpe_ratio_1y", "sharpe_ratio_3y",
+  "alpha_1y", "alpha_3y", "beta_1y",
+  // Otros
+  "management_type", "market_capitalisation",
+  "sustainability_article", "distributes_dividends",
+  "fixed_income_term", "fixed_income_type", "fixed_income_credit_quality",
 ];
 
 const initialQuerySpec: QuerySpec = {

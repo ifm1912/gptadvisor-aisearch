@@ -34,7 +34,7 @@ export function ProductTabs({ data }: ProductTabsProps) {
             <TabsTrigger
               key={tab.value}
               value={tab.value}
-              className="text-sm rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-text-primary data-[state=active]:shadow-none text-text-secondary hover:text-text-primary px-4 py-3 data-[state=active]:font-semibold"
+              className="text-sm rounded-none border-b-2 border-transparent data-[state=active]:border-transparent data-[state=active]:text-gray-900 data-[state=active]:shadow-none data-[state=active]:font-bold text-[#1a3bdf] hover:text-[#1a3bdf]/80 px-4 py-3"
             >
               {t(tab.key)}
             </TabsTrigger>

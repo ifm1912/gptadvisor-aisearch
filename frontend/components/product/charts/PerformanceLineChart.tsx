@@ -18,6 +18,7 @@ interface PerformanceLineChartProps {
   series: PerformancePoint[];
   fundName: string;
   benchmarkName: string | null | undefined;
+  compact?: boolean;
 }
 
 function formatTooltipDate(dateStr: string, locale: string = "es-ES"): string {
@@ -109,14 +110,17 @@ export function PerformanceLineChart({
   series,
   fundName,
   benchmarkName,
+  compact = false,
 }: PerformanceLineChartProps) {
   const { config } = useBrand();
   const { t, lang } = useTranslation();
   const locale = langToLocale(lang);
 
+  const chartHeight = compact ? "h-48" : "h-80";
+
   if (!series || series.length === 0) {
     return (
-      <div className="h-80 flex items-center justify-center text-text-muted">
+      <div className={`${chartHeight} flex items-center justify-center text-text-muted`}>
         {t("chart.noData")}
       </div>
     );
@@ -170,7 +174,7 @@ export function PerformanceLineChart({
 
   return (
     <div className="space-y-3">
-      <div className="h-80">
+      <div className={chartHeight}>
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={dataPoints}
@@ -273,26 +277,28 @@ export function PerformanceLineChart({
       </div>
 
       {/* Custom legend */}
-      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 px-4">
-        <div className="flex items-center gap-2">
-          <span
-            className="inline-block w-3 h-3 rounded-full"
-            style={{ backgroundColor: fundColor }}
-          />
-          <span className="text-xs text-text-secondary">{displayFundName}</span>
-        </div>
-        {hasBenchmark && (
+      {!compact && (
+        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 px-4">
           <div className="flex items-center gap-2">
             <span
               className="inline-block w-3 h-3 rounded-full"
-              style={{ backgroundColor: benchmarkColor }}
+              style={{ backgroundColor: fundColor }}
             />
-            <span className="text-xs text-text-secondary">
-              {displayBenchmarkName}
-            </span>
+            <span className="text-xs text-text-secondary">{displayFundName}</span>
           </div>
-        )}
-      </div>
+          {hasBenchmark && (
+            <div className="flex items-center gap-2">
+              <span
+                className="inline-block w-3 h-3 rounded-full"
+                style={{ backgroundColor: benchmarkColor }}
+              />
+              <span className="text-xs text-text-secondary">
+                {displayBenchmarkName}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

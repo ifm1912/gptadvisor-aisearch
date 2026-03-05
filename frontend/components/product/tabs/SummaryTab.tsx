@@ -63,32 +63,22 @@ export function SummaryTab({ data }: SummaryTabProps) {
       )}
 
       {/* Fund Information */}
-      <div className="grid md:grid-cols-2 gap-6">
-        <div className="bg-background-sidebar/30 rounded-lg p-4">
-          <h3 className="text-sm font-medium text-text-primary mb-4">
-            {t("product.fundInfo")}
-          </h3>
+      <div className="bg-background-sidebar/30 rounded-lg p-4">
+        <h3 className="text-sm font-medium text-text-primary mb-4">
+          {t("product.fundInfo")}
+        </h3>
+        <div className="grid md:grid-cols-2 gap-x-8">
           <div className="space-y-0">
             <InfoRow label="ISIN" value={instrument.isin} />
             <InfoRow label={t("product.manager")} value={instrument.managementCompanyName} />
             <InfoRow label={t("product.assetType")} value={instrument.assetType} />
             <InfoRow label={t("product.currency")} value={instrument.currency} />
-            <InfoRow label={t("product.geography")} value={instrument.geography} />
-            <InfoRow label={t("product.startDate")} value={formatDate(instrument.inceptionDate, locale, "long")} />
           </div>
-        </div>
-
-        <div className="bg-background-sidebar/30 rounded-lg p-4">
-          <h3 className="text-sm font-medium text-text-primary mb-4">
-            {t("product.classification")}
-          </h3>
           <div className="space-y-0">
-            <InfoRow label={t("product.morningstarCategory")} value={instrument.morningstarCategory} />
-            <InfoRow label={t("product.legalStructure")} value={instrument.legalStructure} />
-            <InfoRow label={t("product.domicile")} value={instrument.domicile} />
-            <InfoRow label={t("product.sfdrClassification")} value={instrument.sfdrClassification} />
+            <InfoRow label={t("product.geography")} value={instrument.geography} />
+            <InfoRow label={t("product.startDate")} value={instrument.inceptionDate ? formatDate(instrument.inceptionDate, locale, "long") : undefined} />
             <InfoRow label={t("product.sriRisk")} value={instrument.sriRisk ? `${instrument.sriRisk}/7` : undefined} />
-            <InfoRow label={t("product.patrimony")} value={formatMoney(instrument.fundSize, locale)} />
+            <InfoRow label={t("product.patrimony")} value={instrument.fundSize ? formatMoney(instrument.fundSize, locale) : undefined} />
           </div>
         </div>
       </div>

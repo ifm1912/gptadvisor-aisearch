@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle, ShoppingCart, ArrowDownUp, ChevronLeft, ChevronRight, Star } from "lucide-react";
-import { cn, formatPercent, formatTER, getProductTypeLabel, getAssetTypeLabel } from "@/lib/utils";
+import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { ArrowUpDown, ArrowUp, ArrowDown, AlertCircle, ArrowDownUp, ChevronLeft, ChevronRight, Star, MoreVertical, Copy, Check, Eye, ShoppingCart, GitCompare } from "lucide-react";
+import { cn, formatReturnES, formatTERES, getProductTypeLabel, getAssetTypeLabel } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
 import { useSearchQuery, useRecentlyViewed, useIsMobile } from "@/lib/hooks";
 import { useTranslation, type TranslationKey } from "@/lib/i18n";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { InstrumentLogo } from "@/components/ui/instrument-logo";
@@ -16,15 +18,9 @@ import { FundListCardSkeletonList } from "./FundListCardSkeleton";
 import { MobileSortDrawer } from "./MobileSortDrawer";
 import type { Instrument } from "@/types/api";
 
-const SORT_LABEL_KEYS: Record<string, TranslationKey> = {
-  name: "table.name",
-  product_type: "table.type",
-  asset_type: "table.category",
-  total_expense_ratio: "table.ter",
-  ytd_rate_of_return: "table.ytd",
-  rate_1y: "table.1y",
-  rate_3ya: "table.3y",
-};
+// ── Types ────────────────────────────────────────────────────────────────────
+
+export type TableViewTab = "general" | "rentabilidades" | "comisiones" | "mercado" | "operativa" | "ratios" | "otros";
 
 interface Column {
   key: keyof Instrument | "actions";
@@ -34,6 +30,73 @@ interface Column {
   render?: (value: any, instrument: Instrument) => React.ReactNode;
 }
 
+interface GroupedHeader {
+  keys: Set<string>;
+  label: TranslationKey;
+}
+
+// ── Sort label keys (for mobile sort drawer) ─────────────────────────────────
+
+const SORT_LABEL_KEYS: Record<string, TranslationKey> = {
+  name: "table.name",
+  product_type: "table.type",
+  currency: "table.currency",
+  asset_type: "table.category",
+  ytd_rate_of_return: "table.ytd",
+  rate_1y: "table.1y",
+  rate_3ya: "table.3y",
+  rate_5ya: "table.5y",
+  total_expense_ratio: "table.ter",
+  risk: "table.riskLevel",
+  management_fee: "table.managementFee",
+  performance_fee: "table.performanceFee",
+  subscription_fee: "table.subscriptionFee",
+  redemption_fee: "table.redemptionFee",
+  geography: "table.geography",
+  sector_or_theme: "table.sector",
+  standard_deviation_1y: "table.volatility",
+  sharpe_ratio_1y: "table.sharpe",
+  drawdown_1y: "table.drawdown",
+  alpha_1y: "risk.alpha",
+  beta_1y: "risk.beta",
+};
+
+// ── Grouped headers per tab ──────────────────────────────────────────────────
+
+const GROUPED_HEADERS: Record<TableViewTab, GroupedHeader[]> = {
+  general: [
+    { keys: new Set(["ytd_rate_of_return", "rate_1y", "rate_3ya", "rate_5ya", "total_expense_ratio"]), label: "table.annualizedReturn" },
+  ],
+  rentabilidades: [
+    { keys: new Set(["ytd_rate_of_return", "rate_1y", "rate_3ya", "rate_5ya"]), label: "table.annualizedReturn" },
+    { keys: new Set(["performance_2025", "performance_2024", "performance_2023", "performance_2022"]), label: "table.annualReturn" },
+  ],
+  comisiones: [],
+  mercado: [],
+  operativa: [],
+  ratios: [
+    { keys: new Set(["standard_deviation_1y", "standard_deviation_3y"]), label: "table.volatility" },
+    { keys: new Set(["drawdown_1y", "drawdown_3y"]), label: "table.drawdown" },
+    { keys: new Set(["sharpe_ratio_1y", "sharpe_ratio_3y"]), label: "table.sharpe" },
+    { keys: new Set(["alpha_1y", "alpha_3y", "beta_1y"]), label: "table.alphaBeta" },
+  ],
+  otros: [],
+};
+
+// ── Min-width per tab ────────────────────────────────────────────────────────
+
+const TAB_MIN_WIDTH: Record<TableViewTab, string> = {
+  general: "min-w-[1080px]",
+  rentabilidades: "min-w-[1100px]",
+  comisiones: "min-w-[900px]",
+  mercado: "min-w-[950px]",
+  operativa: "min-w-[1000px]",
+  ratios: "min-w-[1150px]",
+  otros: "min-w-[1050px]",
+};
+
+// ── Render helpers ───────────────────────────────────────────────────────────
+
 function returnColorClass(value: number | null | undefined): string {
   if (value == null) return "text-text-muted";
   return value >= 0 ? "text-positive" : "text-negative";
@@ -42,135 +105,333 @@ function returnColorClass(value: number | null | undefined): string {
 function renderReturn(value: number | null | undefined): React.ReactNode {
   return (
     <span className={cn("text-sm font-medium tabular-nums", returnColorClass(value))}>
-      {value != null ? formatPercent(value) : "-"}
+      {formatReturnES(value)}
     </span>
   );
 }
 
-function getColumns(onBuyClick: (instrument: Instrument) => void, t: (key: TranslationKey) => string): Column[] {
-  return [
-    {
-      key: "name",
-      label: t("table.name"),
-      sortable: true,
-      width: "w-[360px]",
-      render: (value, instrument) => (
-        <div className="flex items-center gap-2.5">
-          <InstrumentLogo
-            ticker={instrument.ticker}
-            managementCompany={instrument.management_company_name}
-            isin={instrument.isin}
-            name={instrument.name}
-            size="sm"
-          />
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              {instrument.focus_list && (
-                <TooltipProvider delayDuration={300}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Star className="h-3.5 w-3.5 shrink-0 fill-yellow-400 text-yellow-400" />
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>{instrument.focus_list}</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              )}
+function renderPercent(value: number | null | undefined): React.ReactNode {
+  return (
+    <span className={cn("text-sm tabular-nums", returnColorClass(value))}>
+      {formatReturnES(value)}
+    </span>
+  );
+}
+
+function renderRatio(value: number | null | undefined): React.ReactNode {
+  if (value == null) return <span className="text-sm text-text-muted">-</span>;
+  return (
+    <span className={cn("text-sm tabular-nums", value >= 0 ? "text-positive" : "text-negative")}>
+      {value.toFixed(2)}
+    </span>
+  );
+}
+
+function renderText(value: string | null | undefined): React.ReactNode {
+  return <span className="text-sm text-text-secondary">{value || "-"}</span>;
+}
+
+function renderIndicator(value: string | null | undefined): React.ReactNode {
+  if (!value) return <span className="text-sm text-text-muted">-</span>;
+  const isYes = value === "S" || value === "Si" || value === "Sí";
+  return <span className={cn("text-sm font-medium", isYes ? "text-positive" : "text-text-muted")}>{value}</span>;
+}
+
+// ── Sub-components ──────────────────────────────────────────────────────────
+
+function TableCopyIsin({ isin }: { isin: string | null }) {
+  const [copied, setCopied] = useState(false);
+  if (!isin) return null;
+
+  const handleCopy = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(isin);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-text-primary transition-colors"
+    >
+      <span className="font-mono">{isin}</span>
+      {copied ? (
+        <Check className="h-3 w-3 text-positive" />
+      ) : (
+        <Copy className="h-3 w-3 opacity-0 group-hover/row:opacity-60" />
+      )}
+    </button>
+  );
+}
+
+
+function RowActionsMenu({
+  instrument,
+  router,
+  t,
+}: {
+  instrument: Instrument;
+  router: AppRouterInstance;
+  t: (key: TranslationKey) => string;
+}) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          onClick={(e) => e.stopPropagation()}
+          className="p-1 rounded hover:bg-gray-100 transition-colors"
+          aria-label={t("table.moreOptions")}
+        >
+          <MoreVertical className="h-4 w-4 text-text-muted" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-44 p-1" onClick={(e) => e.stopPropagation()}>
+        <button
+          className="flex items-center gap-2 w-full px-3 py-2 text-sm text-text-primary hover:bg-gray-50 rounded"
+          onClick={(e) => { e.stopPropagation(); router.push(`/product/${instrument.id}`); }}
+        >
+          <Eye className="h-4 w-4" />
+          {t("table.viewDetail")}
+        </button>
+        <button
+          className="flex items-center gap-2 w-full px-3 py-2 text-sm text-text-primary hover:bg-gray-50 rounded"
+          onClick={(e) => { e.stopPropagation(); router.push(`/product/${instrument.id}/purchase`); }}
+        >
+          <ShoppingCart className="h-4 w-4" />
+          {t("action.buy")}
+        </button>
+        <button
+          className="flex items-center gap-2 w-full px-3 py-2 text-sm text-text-muted cursor-not-allowed rounded"
+          disabled
+          onClick={(e) => e.stopPropagation()}
+        >
+          <GitCompare className="h-4 w-4" />
+          {t("table.compare")}
+        </button>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+// ── Reusable column factories ────────────────────────────────────────────────
+
+function nameColumn(t: (key: TranslationKey) => string): Column {
+  return {
+    key: "name",
+    label: t("table.name"),
+    sortable: true,
+    width: "w-[300px]",
+    render: (value, instrument) => (
+      <div className="flex items-center gap-2.5">
+        <InstrumentLogo
+          ticker={instrument.ticker}
+          managementCompany={instrument.management_company_name}
+          isin={instrument.isin}
+          name={instrument.name}
+          size="sm"
+        />
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            {instrument.focus_list && (
               <TooltipProvider delayDuration={300}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <span className="font-medium text-text-primary truncate">{value}</span>
+                    <Star className="h-3.5 w-3.5 shrink-0 fill-yellow-400 text-yellow-400" />
                   </TooltipTrigger>
-                  <TooltipContent side="bottom" align="start" className="max-w-xs">
-                    <p>{value}</p>
+                  <TooltipContent>
+                    <p>{instrument.focus_list}</p>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
-            </div>
-            <div className="text-xs text-text-muted truncate">
-              {instrument.isin} {instrument.management_company_name && `· ${instrument.management_company_name}`}
-            </div>
+            )}
+            <TooltipProvider delayDuration={300}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="font-medium text-[#1a3bdf] hover:underline truncate">{value}</span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" align="start" className="max-w-xs">
+                  <p>{value}</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+          <div className="text-xs text-text-muted truncate flex items-center gap-1">
+            <TableCopyIsin isin={instrument.isin} />
+            {instrument.management_company_name && <span>· {instrument.management_company_name}</span>}
           </div>
         </div>
-      ),
-    },
-    {
-      key: "product_type",
-      label: t("table.productType"),
-      sortable: true,
-      width: "w-[130px]",
-      render: (value) => (
-        <span className="text-sm text-text-secondary">{getProductTypeLabel(value || "", t)}</span>
-      ),
-    },
-    {
-      key: "asset_type",
-      label: t("table.category"),
-      sortable: true,
-      width: "w-[130px]",
-      render: (value) => (
-        <span className="text-sm text-text-secondary">{getAssetTypeLabel(value || "", t)}</span>
-      ),
-    },
-    {
-      key: "total_expense_ratio",
-      label: t("table.ter"),
-      sortable: true,
-      width: "w-[80px]",
-      render: (value) => (
-        <span className="text-sm text-text-secondary tabular-nums">
-          {value != null ? formatTER(value) : "-"}
-        </span>
-      ),
-    },
-    {
-      key: "ytd_rate_of_return",
-      label: t("table.ytd"),
-      sortable: true,
-      width: "w-[90px]",
-      render: (value) => renderReturn(value),
-    },
-    {
-      key: "rate_1y",
-      label: t("table.1y"),
-      sortable: true,
-      width: "w-[90px]",
-      render: (value) => renderReturn(value),
-    },
-    {
-      key: "rate_3ya",
-      label: t("table.3y"),
-      sortable: true,
-      width: "w-[90px]",
-      render: (value) => renderReturn(value),
-    },
-    {
-      key: "actions",
-      label: "",
-      sortable: false,
-      width: "w-[110px]",
-      render: (_value, instrument) => (
-        <Button
-          size="sm"
-          onClick={(e) => {
-            e.stopPropagation();
-            onBuyClick(instrument);
-          }}
-        >
-          <ShoppingCart className="h-3.5 w-3.5 mr-1.5" />
-          {t("action.buy")}
-        </Button>
-      ),
-    },
-  ];
+      </div>
+    ),
+  };
 }
+
+function actionsColumn(t: (key: TranslationKey) => string, router: AppRouterInstance): Column {
+  return {
+    key: "actions",
+    label: "",
+    sortable: false,
+    width: "w-[40px]",
+    render: (_value, instrument) => (
+      <RowActionsMenu instrument={instrument} router={router} t={t} />
+    ),
+  };
+}
+
+// ── Column definitions per tab ───────────────────────────────────────────────
+
+function getColumns(t: (key: TranslationKey) => string, router: AppRouterInstance, viewTab: TableViewTab): Column[] {
+  const name = nameColumn(t);
+  const actions = actionsColumn(t, router);
+
+  switch (viewTab) {
+    case "general":
+      return [
+        name,
+        { key: "product_type", label: t("table.type"), sortable: true, width: "w-[90px]", render: (v) => <span className="text-sm text-text-secondary">{getProductTypeLabel(v || "", t)}</span> },
+        { key: "currency", label: t("table.currency"), sortable: true, width: "w-[50px]", render: (v) => renderText(v) },
+        { key: "asset_type", label: t("table.category"), sortable: true, width: "w-[110px]", render: (v) => <span className="text-sm text-text-secondary">{getAssetTypeLabel(v || "", t)}</span> },
+        { key: "risk", label: t("table.riskLevel"), sortable: true, width: "w-[60px]", render: (v) => <span className="text-sm text-text-secondary tabular-nums">{v != null ? `${v}/7` : "-"}</span> },
+        { key: "ytd_rate_of_return", label: new Date().getFullYear().toString(), sortable: true, width: "w-[70px]", render: (v) => renderReturn(v) },
+        { key: "rate_1y", label: "1A", sortable: true, width: "w-[60px]", render: (v) => renderReturn(v) },
+        { key: "rate_3ya", label: "3A", sortable: true, width: "w-[60px]", render: (v) => renderReturn(v) },
+        { key: "rate_5ya", label: "5A", sortable: true, width: "w-[60px]", render: (v) => renderReturn(v) },
+        { key: "total_expense_ratio", label: t("table.ter"), sortable: true, width: "w-[65px]", render: (v) => <span className="text-sm text-text-secondary tabular-nums">{formatTERES(v)}</span> },
+        actions,
+      ];
+
+    case "rentabilidades":
+      return [
+        name,
+        // Annualized
+        { key: "ytd_rate_of_return", label: new Date().getFullYear().toString(), sortable: true, width: "w-[70px]", render: (v) => renderReturn(v) },
+        { key: "rate_1y", label: "1A", sortable: true, width: "w-[60px]", render: (v) => renderReturn(v) },
+        { key: "rate_3ya", label: "3A", sortable: true, width: "w-[60px]", render: (v) => renderReturn(v) },
+        { key: "rate_5ya", label: "5A", sortable: true, width: "w-[60px]", render: (v) => renderReturn(v) },
+        // Yearly
+        { key: "performance_2025", label: "2025", sortable: true, width: "w-[70px]", render: (v) => renderReturn(v) },
+        { key: "performance_2024", label: "2024", sortable: true, width: "w-[70px]", render: (v) => renderReturn(v) },
+        { key: "performance_2023", label: "2023", sortable: true, width: "w-[70px]", render: (v) => renderReturn(v) },
+        { key: "performance_2022", label: "2022", sortable: true, width: "w-[70px]", render: (v) => renderReturn(v) },
+        actions,
+      ];
+
+    case "comisiones":
+      return [
+        name,
+        { key: "total_expense_ratio", label: t("table.ter"), sortable: true, width: "w-[100px]", render: (v) => <span className="text-sm text-text-secondary tabular-nums">{formatTERES(v)}</span> },
+        { key: "management_fee", label: t("table.managementFee"), sortable: true, width: "w-[120px]", render: (v) => <span className="text-sm text-text-secondary tabular-nums">{formatTERES(v)}</span> },
+        { key: "performance_fee", label: t("table.performanceFee"), sortable: true, width: "w-[120px]", render: (v) => <span className="text-sm text-text-secondary tabular-nums">{formatTERES(v)}</span> },
+        actions,
+      ];
+
+    case "mercado":
+      return [
+        name,
+        { key: "product_type", label: t("table.type"), sortable: true, width: "w-[90px]", render: (v) => <span className="text-sm text-text-secondary">{getProductTypeLabel(v || "", t)}</span> },
+        { key: "currency", label: t("table.currency"), sortable: true, width: "w-[50px]", render: (v) => renderText(v) },
+        { key: "market", label: t("table.market"), sortable: true, width: "w-[100px]", render: (v) => renderText(v) },
+        { key: "market_code", label: t("table.marketCode"), sortable: true, width: "w-[100px]", render: (v) => renderText(v) },
+        { key: "geography", label: t("table.geography"), sortable: true, width: "w-[110px]", render: (v) => renderText(v) },
+        { key: "sector_or_theme", label: t("table.sector"), sortable: true, width: "w-[120px]", render: (v) => renderText(v) },
+        actions,
+      ];
+
+    case "operativa":
+      return [
+        name,
+        { key: "transferable", label: t("table.transferable"), sortable: true, width: "w-[90px]", render: (v) => renderIndicator(v) },
+        { key: "ucit_iic_indicator", label: t("table.ucits"), sortable: true, width: "w-[70px]", render: (v) => renderIndicator(v) },
+        { key: "complexity_indicator", label: t("table.complex"), sortable: true, width: "w-[80px]", render: (v) => renderIndicator(v) },
+        { key: "fund_of_funds_indicator", label: t("table.fundOfFunds"), sortable: true, width: "w-[95px]", render: (v) => renderIndicator(v) },
+        { key: "nav_hedge_indicator", label: t("table.navHedge"), sortable: true, width: "w-[95px]", render: (v) => renderIndicator(v) },
+        { key: "fund_closing_status", label: t("table.closingStatus"), sortable: true, width: "w-[80px]", render: (v) => renderText(v) },
+        { key: "distribution_type", label: t("table.distributionType"), sortable: true, width: "w-[100px]", render: (v) => renderText(v) },
+        actions,
+      ];
+
+    case "ratios":
+      return [
+        name,
+        // Volatility
+        { key: "standard_deviation_1y", label: "1A", sortable: true, width: "w-[60px]", render: (v) => renderPercent(v) },
+        { key: "standard_deviation_3y", label: "3A", sortable: true, width: "w-[60px]", render: (v) => renderPercent(v) },
+        // Drawdown
+        { key: "drawdown_1y", label: "1A", sortable: true, width: "w-[60px]", render: (v) => renderPercent(v) },
+        { key: "drawdown_3y", label: "3A", sortable: true, width: "w-[60px]", render: (v) => renderPercent(v) },
+        // Sharpe
+        { key: "sharpe_ratio_1y", label: "1A", sortable: true, width: "w-[60px]", render: (v) => renderRatio(v) },
+        { key: "sharpe_ratio_3y", label: "3A", sortable: true, width: "w-[60px]", render: (v) => renderRatio(v) },
+        // Alpha / Beta
+        { key: "alpha_1y", label: "α 1A", sortable: true, width: "w-[65px]", render: (v) => renderRatio(v) },
+        { key: "alpha_3y", label: "α 3A", sortable: true, width: "w-[65px]", render: (v) => renderRatio(v) },
+        { key: "beta_1y", label: "β 1A", sortable: true, width: "w-[65px]", render: (v) => renderRatio(v) },
+        actions,
+      ];
+
+    case "otros":
+      return [
+        name,
+        { key: "management_type", label: t("table.managementType"), sortable: true, width: "w-[100px]", render: (v) => renderText(v) },
+        { key: "market_capitalisation", label: t("table.marketCap"), sortable: true, width: "w-[110px]", render: (v) => renderText(v) },
+        { key: "risk", label: t("table.riskLevel"), sortable: true, width: "w-[60px]", render: (v) => <span className="text-sm text-text-secondary tabular-nums">{v != null ? `${v}/7` : "-"}</span> },
+        { key: "sustainability_article", label: t("table.sfdrArticle"), sortable: true, width: "w-[80px]", render: (v) => renderText(v) },
+        { key: "distributes_dividends", label: t("table.dividends"), sortable: true, width: "w-[90px]", render: (v) => renderIndicator(v) },
+        { key: "fixed_income_term", label: t("table.fiTerm"), sortable: true, width: "w-[90px]", render: (v) => renderText(v) },
+        { key: "fixed_income_type", label: t("table.fiType"), sortable: true, width: "w-[90px]", render: (v) => renderText(v) },
+        { key: "fixed_income_credit_quality", label: t("table.fiCreditQuality"), sortable: true, width: "w-[90px]", render: (v) => renderText(v) },
+        actions,
+      ];
+  }
+}
+
+// ── Grouped header row builder ───────────────────────────────────────────────
+
+function buildGroupedHeaderRow(
+  columns: Column[],
+  groups: GroupedHeader[],
+  t: (key: TranslationKey) => string
+): React.ReactNode[] {
+  const cells: React.ReactNode[] = [];
+  let i = 0;
+
+  while (i < columns.length) {
+    const col = columns[i];
+    // Check if this column belongs to any group
+    const group = groups.find((g) => g.keys.has(col.key));
+
+    if (group) {
+      // Count consecutive columns in this group
+      let span = 0;
+      while (i + span < columns.length && group.keys.has(columns[i + span].key)) span++;
+      cells.push(
+        <th
+          key={`group-${col.key}`}
+          colSpan={span}
+          className="px-3 pt-2.5 pb-0 text-center text-xs font-medium text-text-muted border-b-0"
+        >
+          {t(group.label)}
+        </th>
+      );
+      i += span;
+    } else {
+      cells.push(
+        <th key={col.key} className={cn("px-3 pt-2.5 pb-0", col.width)} />
+      );
+      i++;
+    }
+  }
+  return cells;
+}
+
+// ── Main DataTable component ─────────────────────────────────────────────────
 
 interface DataTableProps {
   className?: string;
+  viewTab?: TableViewTab;
 }
 
-export function DataTable({ className }: DataTableProps) {
+export function DataTable({ className, viewTab = "general" }: DataTableProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const { querySpec, toggleSort, setPage } = useSearchStore();
@@ -180,11 +441,9 @@ export function DataTable({ className }: DataTableProps) {
   const isMobile = useIsMobile();
   const [sortDrawerOpen, setSortDrawerOpen] = useState(false);
 
-  const handleBuyClick = useCallback((instrument: Instrument) => {
-    router.push(`/product/${instrument.id}/purchase`);
-  }, [router]);
-
-  const columns = useMemo(() => getColumns(handleBuyClick, t), [handleBuyClick, t]);
+  const columns = useMemo(() => getColumns(t, router, viewTab), [t, router, viewTab]);
+  const groups = GROUPED_HEADERS[viewTab];
+  const hasGroups = groups.length > 0;
 
   // Skip focus_list to determine the visually active sort column
   const currentSort = querySpec.sort.find(s => s.column !== "focus_list") ?? null;
@@ -228,7 +487,7 @@ export function DataTable({ className }: DataTableProps) {
             <thead className="bg-background-sidebar">
               <tr>
                 {columns.map((col) => (
-                  <th key={col.key} className={cn("px-4 py-3", col.width)}>
+                  <th key={col.key} className={cn("px-3 py-2", col.width)}>
                     <Skeleton className="h-4 w-full" />
                   </th>
                 ))}
@@ -238,7 +497,7 @@ export function DataTable({ className }: DataTableProps) {
               {Array.from({ length: 10 }).map((_, i) => (
                 <tr key={i}>
                   {columns.map((col) => (
-                    <td key={col.key} className={cn("px-4 py-4", col.width)}>
+                    <td key={col.key} className={cn("px-3 py-3", col.width)}>
                       <Skeleton className="h-6 w-full" />
                     </td>
                   ))}
@@ -350,22 +609,29 @@ export function DataTable({ className }: DataTableProps) {
           {/* Desktop: Table */}
           <div className="rounded-xl border border-border-light overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full table-fixed min-w-[1170px]">
+              <table className={cn("w-full table-fixed", TAB_MIN_WIDTH[viewTab])}>
                 {/* Table Header */}
                 <thead className="bg-background-sidebar">
+                  {/* Grouped header row (only if tab has groups) */}
+                  {hasGroups && (
+                    <tr>
+                      {buildGroupedHeaderRow(columns, groups, t)}
+                    </tr>
+                  )}
+                  {/* Column headers */}
                   <tr>
                     {columns.map((column) => (
                       <th
                         key={column.key}
                         className={cn(
-                          "px-4 py-3 text-left text-xs font-semibold text-text-secondary uppercase tracking-wider",
+                          "px-3 py-2 text-left text-xs font-semibold text-text-secondary tracking-wider",
                           column.width,
                           column.sortable &&
                             "cursor-pointer select-none hover:text-text-primary transition-colors"
                         )}
                         onClick={() => column.sortable && toggleSort(column.key)}
                       >
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
                           <span>{column.label}</span>
                           {column.sortable && getSortIcon(column.key)}
                         </div>
@@ -407,11 +673,11 @@ export function DataTable({ className }: DataTableProps) {
                         className={cn(
                           "transition-all duration-200",
                           "hover:bg-primary/[0.03]",
-                          "cursor-pointer",
-                          "opacity-0 animate-row-in"
+                          "cursor-pointer group/row",
+                          "opacity-0 animate-drop-in"
                         )}
                         style={{
-                          animationDelay: `${Math.min(index * 25, 500)}ms`,
+                          animationDelay: `${Math.min(index * 20, 400)}ms`,
                           animationFillMode: "forwards"
                         }}
                         onClick={() => handleRowClick(instrument)}
@@ -419,7 +685,7 @@ export function DataTable({ className }: DataTableProps) {
                         {columns.map((column) => (
                           <td
                             key={column.key}
-                            className={cn("px-4 py-4", column.width)}
+                            className={cn("px-3 py-3", column.width)}
                           >
                             {column.render
                               ? column.render(

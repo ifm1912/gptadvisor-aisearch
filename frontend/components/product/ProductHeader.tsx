@@ -1,240 +1,271 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
-import { InstrumentLogo } from "@/components/ui/instrument-logo";
+import { useState } from "react";
 import type { InstrumentInfo } from "@/types/product";
-import {
-  ShoppingCart,
-  Share2,
-  Bell,
-  ArrowUpRight,
-  ArrowDownRight,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { FocusListSelector } from "@/components/product/FocusListSelector";
+import { Copy, Check } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
-import { cn, langToLocale } from "@/lib/utils";
+import { cn, langToLocale, getAssetTypeLabel } from "@/lib/utils";
 
 interface ProductHeaderProps {
   instrument: InstrumentInfo;
   onBuyClick?: () => void;
 }
 
-function toNumber(value: number | string): number {
-  return typeof value === "string" ? parseFloat(value) : value;
+function getInitialsFromName(name: string): string {
+  const words = name.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "??";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
 }
 
-function formatValue(
-  value: number | string | null | undefined,
-  type: "currency" | "percent" | "number" | "string",
-  options: { currency?: string; decimals?: number; locale?: string } = {}
-): string {
-  if (value === null || value === undefined) return "N/A";
+function CopyIsinButton({ isin }: { isin: string }) {
+  const [copied, setCopied] = useState(false);
+  const { t } = useTranslation();
 
-  const { currency = "EUR", decimals = 2, locale = "es-ES" } = options;
-
-  if (type === "string") return String(value);
-
-  const num = toNumber(value);
-  if (isNaN(num)) return "N/A";
-
-  switch (type) {
-    case "percent":
-      return `${num.toFixed(decimals)}%`;
-
-    case "currency":
-      return new Intl.NumberFormat(locale, {
-        style: "currency",
-        currency: currency || "EUR",
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 4,
-      }).format(num);
-
-    case "number":
-      return new Intl.NumberFormat(locale, {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
-      }).format(num);
-  }
-}
-
-function formatMillion(value: number | null | undefined, locale?: string): string {
-  if (value == null) return "N/A";
-  return `${formatValue(value / 1_000_000, "number", { locale })}M`;
-}
-
-interface MetricItemProps {
-  label: string;
-  value: React.ReactNode;
-  isReturn?: boolean;
-}
-
-function MetricItem({ label, value, isReturn = false }: MetricItemProps) {
-  let displayValue = value;
-  let colorClass = "text-text-primary";
-  let Icon = null;
-
-  if (isReturn && typeof value === 'string') {
-    const num = parseFloat(value.replace('%', '').replace(',', '.'));
-    if (!isNaN(num)) {
-      if (num > 0) {
-        colorClass = "text-green-600";
-        Icon = ArrowUpRight;
-        displayValue = `+${value}`;
-      } else if (num < 0) {
-        colorClass = "text-red-600";
-        Icon = ArrowDownRight;
-      }
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(isin);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Fallback
     }
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className="inline-flex items-center gap-1 text-gray-600 hover:text-gray-900 transition-colors"
+      title={copied ? t("product.isinCopied") : t("product.copyIsin")}
+    >
+      <span className="text-sm text-gray-700">{isin}</span>
+      {copied ? (
+        <Check className="h-4 w-4 text-green-500" />
+      ) : (
+        <Copy className="h-4 w-4" />
+      )}
+    </button>
+  );
+}
+
+
+function FundDetailsGrid({ instrument }: { instrument: InstrumentInfo }) {
+  const { t, lang } = useTranslation();
+  const locale = langToLocale(lang);
+
+  const formatDateShort = (dateStr: string | null | undefined): string => {
+    if (!dateStr) return "N/A";
+    try {
+      return new Intl.DateTimeFormat(locale, {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      }).format(new Date(dateStr));
+    } catch {
+      return dateStr;
+    }
+  };
+
+  const formatMoney = (
+    value: number | null | undefined,
+    currency: string = "EUR"
+  ): string => {
+    if (value == null) return "N/A";
+    const millions = value / 1_000_000;
+    return `${new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(millions)}M${currency ? currency : ""}`;
+  };
+
+  const allItems: { label: string; value: string | null | undefined }[] = [
+    {
+      label: t("product.assetType"),
+      value: instrument.assetType
+        ? getAssetTypeLabel(instrument.assetType, t)
+        : null,
+    },
+    { label: t("product.manager"), value: instrument.managementCompanyName },
+    { label: t("product.geography"), value: instrument.geography },
+    {
+      label: t("product.launch"),
+      value: formatDateShort(instrument.inceptionDate),
+    },
+    {
+      label: t("product.currency"),
+      value: instrument.currency,
+    },
+    {
+      label: t("product.sriRisk"),
+      value: instrument.sriRisk ? `${instrument.sriRisk}/7` : null,
+    },
+    {
+      label: t("product.patrimony"),
+      value: instrument.fundSize
+        ? formatMoney(instrument.fundSize, instrument.currency || "EUR")
+        : null,
+    },
+  ];
+
+  // Only show items that have a value
+  const visibleItems = allItems.filter(
+    (item) => item.value && item.value !== "N/A"
+  );
+
+  // Arrange in rows of 2
+  const rows: { label: string; value: string | null | undefined }[][] = [];
+  for (let i = 0; i < visibleItems.length; i += 2) {
+    rows.push(visibleItems.slice(i, i + 2));
   }
 
   return (
-    <div className="flex items-baseline justify-between">
-      <span className="text-sm text-text-secondary">{label}</span>
-      <div className={cn("flex items-center gap-1 font-semibold", colorClass)}>
-        {Icon && <Icon className="h-3.5 w-3.5" />}
-        <span>{displayValue}</span>
+    <div className="bg-white rounded-xl p-6 border border-gray-100">
+      <h3 className="text-lg font-bold text-gray-900 mb-4">
+        {t("product.fundDetails")}
+      </h3>
+      <div className="space-y-4">
+        {rows.map((row, rowIdx) => (
+          <div key={rowIdx} className="grid grid-cols-2 gap-8">
+            {row.map((item, colIdx) => (
+              <div key={colIdx}>
+                <p className="text-sm text-gray-500">{item.label}</p>
+                <p className="text-sm font-semibold text-gray-900">
+                  {item.value}
+                </p>
+              </div>
+            ))}
+          </div>
+        ))}
       </div>
     </div>
   );
 }
 
+function AnnualizedReturnTable({ instrument }: { instrument: InstrumentInfo }) {
+  const { t } = useTranslation();
 
-function MetricGrid({ instrument }: { instrument: InstrumentInfo }) {
-  const { t, lang } = useTranslation();
-  const locale = langToLocale(lang);
+  const formatReturn = (value: number | null | undefined): string => {
+    if (value == null) return "-";
+    return `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
+  };
 
-  const metrics = [
-    {
-      label: "NAV",
-      value: formatValue(instrument.nav, "currency", {
-        currency: instrument.currency ?? undefined,
-        locale,
-      }),
-    },
-    {
-      label: "YTD",
-      value: formatValue(instrument.ytdRateOfReturn, "percent"),
-      isReturn: true,
-    },
-    {
-      label: t("product.1yLabel"),
-      value: formatValue(instrument.rate1Y, "percent"),
-      isReturn: true,
-    },
-    {
-      label: t("product.3yAnnual"),
-      value: formatValue(instrument.rate3Ya, "percent"),
-      isReturn: true,
-    },
-    {
-      label: t("product.5yAnnual"),
-      value: formatValue(instrument.rate5Ya, "percent"),
-      isReturn: true,
-    },
-    instrument.totalExpenseRatio != null
-      ? {
-          label: "TER",
-          value: formatValue(instrument.totalExpenseRatio * 100, "percent"),
-        }
-      : null,
-    { label: t("product.currency"), value: instrument.currency || "N/A" },
-    instrument.sriRisk != null
-      ? { label: t("product.sriRisk"), value: `${instrument.sriRisk}/7` }
-      : null,
-    {
-      label: t("product.patrimony"),
-      value: `${formatMillion(instrument.fundSize, locale)} ${instrument.currency || ''}`,
-    },
-  ].filter((m): m is NonNullable<typeof m> => m !== null);
+  const returnColor = (value: number | null | undefined): string => {
+    if (value == null) return "text-gray-400";
+    return value >= 0 ? "text-green-600" : "text-red-600";
+  };
+
+  const columns = [
+    { label: "2026", value: instrument.ytdRateOfReturn },
+    { label: "1A", value: instrument.rate1Y },
+    { label: "3A", value: instrument.rate3Ya },
+    { label: "5A", value: instrument.rate5Ya },
+  ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-3 border-t border-b py-4">
-      {metrics.map((metric, index) => (
-        <MetricItem key={index} {...metric} />
-      ))}
+    <div className="bg-white rounded-xl p-6 border border-gray-100">
+      <h3 className="text-lg font-bold text-gray-900 mb-4">
+        {t("product.annualizedReturn")}
+      </h3>
+      <div className="grid grid-cols-4 gap-4">
+        {columns.map((col) => (
+          <div key={col.label} className="text-center">
+            <p className="text-sm text-gray-500 mb-1">{col.label}</p>
+            <p className={cn("text-sm font-semibold", returnColor(col.value))}>
+              {formatReturn(col.value)}
+            </p>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
 
 export function ProductHeader({ instrument, onBuyClick }: ProductHeaderProps) {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
+  const locale = langToLocale(lang);
 
-  const metaItems = [
-    instrument.isin,
-    instrument.assetType,
-    instrument.geography,
-    instrument.currency,
-  ].filter(Boolean);
+  const formatNav = (value: number | null | undefined): string => {
+    if (value == null) return "N/A";
+    return new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 4,
+      maximumFractionDigits: 4,
+    }).format(value);
+  };
+
+  const formatNavDate = (dateStr: string | null | undefined): string => {
+    if (!dateStr) return "";
+    try {
+      return new Intl.DateTimeFormat(locale, {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      }).format(new Date(dateStr));
+    } catch {
+      return dateStr;
+    }
+  };
+
+  const assetLabel = instrument.assetType
+    ? getAssetTypeLabel(instrument.assetType, t)
+    : null;
+
 
   return (
-    <div className="space-y-4">
-      {/* Fund Name, Metadata, and Actions */}
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex-1 min-w-0 flex items-center gap-3">
-          <InstrumentLogo
-            ticker={instrument.ticker}
-            managementCompany={instrument.managementCompanyName}
-            isin={instrument.isin}
-            name={instrument.name}
-            size="lg"
-          />
-          <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-text-primary truncate">
-            {instrument.name}
-          </h1>
-          <div className="text-sm text-text-secondary mt-1">
-            {metaItems.join(" · ")}
+    <div className="space-y-6">
+      {/* Header card */}
+      <div className="bg-white rounded-xl p-6 border border-gray-100">
+        <div className="flex items-start gap-4">
+          {/* Avatar with initials */}
+          <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
+            <span className="text-sm font-semibold text-gray-500">
+              {getInitialsFromName(instrument.name)}
+            </span>
           </div>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-xl font-bold text-gray-900">
+              {instrument.name}
+            </h1>
+            {/* Badges */}
+            <div className="flex flex-wrap items-center gap-2 mt-2">
+              {assetLabel && (
+                <span className="bg-gray-100 text-gray-700 text-xs font-medium px-3 py-1 rounded-md">
+                  {assetLabel}
+                </span>
+              )}
+              {instrument.currency && (
+                <span className="bg-gray-100 text-gray-700 text-xs font-medium px-3 py-1 rounded-md">
+                  {instrument.currency}
+                </span>
+              )}
+              {instrument.isin && <CopyIsinButton isin={instrument.isin} />}
+            </div>
+
+            {/* NAV */}
+            <div className="mt-4">
+              <p className="text-xs text-gray-500">
+                {t("product.navLabel")}
+              </p>
+              <div className="flex items-baseline gap-2">
+                <span className="text-lg font-bold text-gray-900">
+                  {formatNav(instrument.nav)}{" "}
+                  {instrument.currency === "EUR" ? "EUR" : instrument.currency}
+                </span>
+                {instrument.navDate && (
+                  <span className="text-xs text-gray-400">
+                    {formatNavDate(instrument.navDate)}
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Button variant="outline" size="icon" aria-label={t("product.notifications")}>
-            <Bell className="h-4 w-4" />
-          </Button>
-          <Button variant="outline" size="icon" aria-label={t("product.share")}>
-            <Share2 className="h-4 w-4" />
-          </Button>
-          {instrument.id && <FocusListSelector instrumentId={instrument.id} />}
-          <Button
-            size="default"
-            className="bg-primary hover:bg-primary/90"
-            onClick={(e) => {
-              e.stopPropagation();
-              onBuyClick?.();
-            }}
-          >
-            <ShoppingCart className="h-4 w-4 mr-2" />
-            {t("action.buy")}
-          </Button>
         </div>
       </div>
 
-      {/* Tags */}
-      <div className="flex flex-wrap gap-2">
-        {instrument.morningstarCategory && (
-          <Badge variant="secondary">{instrument.morningstarCategory}</Badge>
-        )}
-        {instrument.sfdrClassification && (
-          <Badge
-            variant="outline"
-            className="bg-green-50 text-green-700 border-green-200"
-          >
-            {instrument.sfdrClassification}
-          </Badge>
-        )}
-         {instrument.sriRisk && (
-          <Badge variant="secondary">{t("product.sriRisk")}: {instrument.sriRisk}/7</Badge>
-        )}
-        {instrument.focusList && (
-          <Badge variant="default" className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/20">
-            {instrument.focusList}
-          </Badge>
-        )}
-      </div>
+      {/* Fund Details Grid */}
+      <FundDetailsGrid instrument={instrument} />
 
-      {/* Key Metrics Grid */}
-      <MetricGrid instrument={instrument} />
+      {/* Annualized Return */}
+      <AnnualizedReturnTable instrument={instrument} />
     </div>
   );
 }

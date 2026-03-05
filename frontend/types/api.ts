@@ -38,16 +38,54 @@ export interface Instrument {
   rate_1y: number | null;
   rate_3ya: number | null;
   rate_5ya: number | null;
+  // Fees (additional)
+  performance_fee: number | null;
+  // Returns (historical by year)
+  performance_2019: number | null;
+  performance_2020: number | null;
+  performance_2021: number | null;
+  performance_2022: number | null;
+  performance_2023: number | null;
+  performance_2024: number | null;
+  performance_2025: number | null;
   // Risk
+  risk: number | null;
   standard_deviation_1y: number | null;
+  standard_deviation_3y: number | null;
+  standard_deviation_5y: number | null;
   sharpe_ratio_1y: number | null;
+  sharpe_ratio_3y: number | null;
+  sharpe_ratio_5y: number | null;
   drawdown_1y: number | null;
+  drawdown_3y: number | null;
+  drawdown_5y: number | null;
+  alpha_1y: number | null;
+  alpha_3y: number | null;
+  alpha_5y: number | null;
+  beta_1y: number | null;
+  beta_3y: number | null;
+  beta_5y: number | null;
   // Manager
   management_company_name: string | null;
   focus_list: string | null;
+  // Market
+  market_code: string | null;
+  distribution_type: string | null;
   // Indicators
   ethic_fund_indicator: string | null;
   transferable: string | null;
+  ucit_iic_indicator: string | null;
+  nav_hedge_indicator: string | null;
+  fund_of_funds_indicator: string | null;
+  complexity_indicator: string | null;
+  fund_closing_status: string | null;
+  // Other
+  sustainability_article: string | null;
+  distributes_dividends: string | null;
+  fund_group_code: string | null;
+  fixed_income_term: string | null;
+  fixed_income_type: string | null;
+  fixed_income_credit_quality: string | null;
 }
 
 // ============================================================================

@@ -1,7 +1,8 @@
 "use client";
 
-import { ShoppingCart, Star } from "lucide-react";
-import { cn, formatPercent, formatTER, getProductTypeLabel, getAssetTypeLabel } from "@/lib/utils";
+import { useState } from "react";
+import { ShoppingCart, Star, Copy, Check } from "lucide-react";
+import { cn, formatReturnES, formatTERES, getProductTypeLabel, getAssetTypeLabel } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InstrumentLogo } from "@/components/ui/instrument-logo";
@@ -13,6 +14,32 @@ interface FundListCardProps {
   onClick: () => void;
   onBuyClick?: (id: number) => void;
   animationDelay?: number;
+}
+
+function CardCopyIsin({ isin }: { isin: string | null }) {
+  const [copied, setCopied] = useState(false);
+  if (!isin) return null;
+
+  const handleCopy = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(isin);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-text-primary transition-colors"
+    >
+      <span className="font-mono">{isin}</span>
+      {copied ? (
+        <Check className="h-3 w-3 text-positive" />
+      ) : (
+        <Copy className="h-3 w-3" />
+      )}
+    </button>
+  );
 }
 
 export function FundListCard({ instrument, onClick, onBuyClick, animationDelay = 0 }: FundListCardProps) {
@@ -27,7 +54,7 @@ export function FundListCard({ instrument, onClick, onBuyClick, animationDelay =
         "shadow-soft hover:shadow-card",
         "transition-all duration-200",
         "cursor-pointer active:scale-[0.99]",
-        "opacity-0 animate-row-in"
+        "opacity-0 animate-drop-in"
       )}
       style={{
         animationDelay: `${animationDelay}ms`,
@@ -41,6 +68,11 @@ export function FundListCard({ instrument, onClick, onBuyClick, animationDelay =
           <Badge variant="secondary" className="text-xs">
             {getProductTypeLabel(instrument.product_type || "", t)}
           </Badge>
+          {instrument.risk != null && (
+            <Badge variant="secondary" className="text-xs">
+              Riesgo {instrument.risk}/7
+            </Badge>
+          )}
           {instrument.focus_list && (
             <Badge
               variant="secondary"
@@ -74,16 +106,16 @@ export function FundListCard({ instrument, onClick, onBuyClick, animationDelay =
           size="md"
           className="mt-0.5"
         />
-        <h3 className="font-medium text-text-primary text-base leading-snug line-clamp-2 min-w-0">
+        <h3 className="font-medium text-[#1a3bdf] text-base leading-snug line-clamp-2 min-w-0">
           {instrument.name}
         </h3>
       </div>
 
       {/* ISIN and management company */}
-      <p className="text-xs text-text-muted mb-3">
-        {instrument.isin}
-        {instrument.management_company_name && ` · ${instrument.management_company_name}`}
-      </p>
+      <div className="text-xs text-text-muted mb-3 flex items-center gap-1">
+        <CardCopyIsin isin={instrument.isin} />
+        {instrument.management_company_name && <span>· {instrument.management_company_name}</span>}
+      </div>
 
       {/* Bottom row: Category, Market, YTD, TER */}
       <div className="flex items-center justify-between">
@@ -107,7 +139,7 @@ export function FundListCard({ instrument, onClick, onBuyClick, animationDelay =
                 ytd == null ? "text-text-muted" : ytd >= 0 ? "text-positive" : "text-negative"
               )}
             >
-              {ytd != null ? formatPercent(ytd) : "-"}
+              {formatReturnES(ytd)}
             </span>
           </div>
 
@@ -115,7 +147,7 @@ export function FundListCard({ instrument, onClick, onBuyClick, animationDelay =
           {ter != null && (
             <div className="text-right text-text-secondary">
               <span className="text-xs text-text-muted mr-1">TER</span>
-              <span className="tabular-nums">{formatTER(ter)}</span>
+              <span className="tabular-nums">{formatTERES(ter)}</span>
             </div>
           )}
         </div>

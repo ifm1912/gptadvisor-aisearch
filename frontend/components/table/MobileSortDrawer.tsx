@@ -19,13 +19,15 @@ interface SortOption {
 
 const sortOptions: SortOption[] = [
   { column: "name", labelKey: "table.name" },
-  { column: "product_type", labelKey: "table.productType" },
+  { column: "product_type", labelKey: "table.type" },
+  { column: "currency", labelKey: "table.currency" },
   { column: "asset_type", labelKey: "table.category" },
-  { column: "market", labelKey: "table.market" },
-  { column: "total_expense_ratio", labelKey: "table.ter" },
   { column: "ytd_rate_of_return", labelKey: "table.ytd" },
   { column: "rate_1y", labelKey: "table.1y" },
   { column: "rate_3ya", labelKey: "table.3y" },
+  { column: "rate_5ya", labelKey: "table.5y" },
+  { column: "total_expense_ratio", labelKey: "table.ter" },
+  { column: "risk", labelKey: "table.riskLevel" },
 ];
 
 interface MobileSortDrawerProps {
