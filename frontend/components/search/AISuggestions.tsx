@@ -1,13 +1,31 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Loader2, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  Loader2,
+  ChevronDown,
+  ChevronUp,
+  CircleDollarSign,
+  Cpu,
+  Clock,
+  TrendingUp,
+  Landmark,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
 import { useNLSearchStream, useIsMobile } from "@/lib/hooks";
 import { useTranslation } from "@/lib/i18n";
 import { useBrand } from "@/lib/brand";
 import { aiSuggestionKeys } from "@/data/mockFunds";
+
+const SUGGESTION_ICONS: LucideIcon[] = [
+  CircleDollarSign,
+  Cpu,
+  Clock,
+  TrendingUp,
+  Landmark,
+];
 
 interface AISuggestionsProps {
   className?: string;
@@ -53,6 +71,8 @@ export function AISuggestions({ className }: AISuggestionsProps) {
           const label = t(key);
           const isActive = activeSuggestion === label && isSearching;
           const isOtherActive = activeSuggestion !== null && activeSuggestion !== label && isSearching;
+          const origIndex = aiSuggestionKeys.indexOf(key);
+          const Icon = SUGGESTION_ICONS[origIndex] ?? null;
 
           return (
             <button
@@ -66,7 +86,7 @@ export function AISuggestions({ className }: AISuggestionsProps) {
                 "backdrop-blur-sm",
                 "shadow-sm",
                 "transition-all duration-200",
-                "opacity-0 animate-chip-in",
+                "opacity-0 animate-curtain-reveal",
                 "group",
                 "min-h-[44px] md:min-h-0", // 44px touch target on mobile
                 // Estado activo (sugerencia clicada durante la carga)
@@ -85,14 +105,16 @@ export function AISuggestions({ className }: AISuggestionsProps) {
                 isOtherActive && "opacity-40 cursor-not-allowed hover:translate-y-0 hover:border-border-light hover:bg-background-content/80 hover:text-text-secondary"
               )}
               style={{
-                animationDelay: `${200 + index * 60}ms`,
+                animationDelay: `${200 + index * 80}ms`,
                 animationFillMode: "forwards"
               }}
             >
               <span className="flex items-center gap-2">
-                {isActive && (
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                )}
+                {isActive ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : Icon ? (
+                  <Icon className="h-3.5 w-3.5 opacity-50" />
+                ) : null}
                 {label}
               </span>
             </button>
@@ -111,10 +133,10 @@ export function AISuggestions({ className }: AISuggestionsProps) {
               "transition-all duration-200",
               "flex items-center gap-1",
               "min-h-[44px]",
-              "opacity-0 animate-chip-in"
+              "opacity-0 animate-curtain-reveal"
             )}
             style={{
-              animationDelay: `${200 + MOBILE_VISIBLE_COUNT * 60}ms`,
+              animationDelay: `${200 + MOBILE_VISIBLE_COUNT * 80}ms`,
               animationFillMode: "forwards"
             }}
           >

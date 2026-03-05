@@ -4,11 +4,11 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from "react"
 import {
   ChevronDown,
   ChevronUp,
+  ChevronRight,
   Loader2,
-  Sparkles,
   Search,
   Send,
-  RotateCcw,
+  Telescope,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
@@ -49,9 +49,31 @@ function ThinkingIndicator({ resultCount, t }: { resultCount?: number | null; t:
     : t(keys[messageIndex]);
 
   return (
-    <span className="text-sm text-text-secondary animate-fade-in" key={messageIndex}>
-      {message}
-    </span>
+    <div className="flex flex-col gap-2 flex-1">
+      {/* Progress bar */}
+      <div className="h-0.5 w-full bg-primary/10 rounded-full overflow-hidden">
+        <div className="h-full bg-primary/60 rounded-full animate-progress-slide" />
+      </div>
+      {/* Dots + message */}
+      <div className="flex items-center gap-2">
+        <span className="flex gap-1">
+          {[0, 1, 2].map((i) => (
+            <span
+              key={i}
+              className="h-1.5 w-1.5 rounded-full bg-primary animate-dot-pulse"
+              style={{ animationDelay: `${i * 160}ms` }}
+            />
+          ))}
+        </span>
+        <span
+          className="text-sm text-text-secondary animate-fade-in transition-transform duration-200"
+          style={{ transform: "translateY(0)" }}
+          key={messageIndex}
+        >
+          {message}
+        </span>
+      </div>
+    </div>
   );
 }
 
@@ -107,143 +129,65 @@ function parseMarkdownText(text: string): React.ReactNode[] {
   return elements;
 }
 
-function TypewriterText({
+function SentenceReveal({
   text,
   onComplete,
 }: {
   text: string;
   onComplete?: () => void;
 }) {
-  const [displayedText, setDisplayedText] = useState("");
-  const [isComplete, setIsComplete] = useState(false);
-  const indexRef = useRef(0);
+  const [visibleCount, setVisibleCount] = useState(0);
   const textRef = useRef(text);
 
-  const { speed, charsPerTick } = useMemo(() => {
-    const length = text.length;
-    if (length > 300) return { speed: 3, charsPerTick: 5 };
-    if (length > 150) return { speed: 4, charsPerTick: 3 };
-    return { speed: 5, charsPerTick: 2 };
-  }, [text.length]);
+  const sentences = useMemo(() => {
+    // Split by sentence-ending punctuation or newlines, keeping non-empty parts
+    return text.split(/(?<=[.!?])\s+|\n+/).filter((s) => s.trim().length > 0);
+  }, [text]);
 
   useEffect(() => {
     if (textRef.current !== text) {
-      setDisplayedText("");
-      indexRef.current = 0;
-      setIsComplete(false);
+      setVisibleCount(0);
       textRef.current = text;
     }
 
-    const interval = setInterval(() => {
-      if (indexRef.current < text.length) {
-        const charsToAdd = Math.min(charsPerTick, text.length - indexRef.current);
-        indexRef.current += charsToAdd;
-        setDisplayedText(text.slice(0, indexRef.current));
-      } else {
-        clearInterval(interval);
-        if (!isComplete) {
-          setIsComplete(true);
-          onComplete?.();
-        }
-      }
-    }, speed);
+    if (visibleCount >= sentences.length) {
+      onComplete?.();
+      return;
+    }
 
-    return () => clearInterval(interval);
-  }, [text, speed, charsPerTick, onComplete, isComplete]);
-
-  const parsedContent = useMemo(() => {
-    return parseMarkdownText(displayedText);
-  }, [displayedText]);
+    const timer = setTimeout(
+      () => setVisibleCount((c) => c + 1),
+      visibleCount === 0 ? 50 : 120
+    );
+    return () => clearTimeout(timer);
+  }, [text, visibleCount, sentences.length, onComplete]);
 
   return (
     <span>
-      {parsedContent}
-      {!isComplete && (
-        <span className="inline-block w-0.5 h-4 bg-primary ml-0.5 animate-pulse align-middle" />
-      )}
+      {sentences.map((sentence, i) => {
+        if (i >= visibleCount) return null;
+        const parsed = parseMarkdownText(sentence);
+        return (
+          <span
+            key={`s-${i}`}
+            className="inline opacity-0 animate-sentence-reveal"
+            style={{ animationDelay: `${i * 120}ms`, animationFillMode: "forwards" }}
+          >
+            {parsed}
+            {i < sentences.length - 1 ? " " : ""}
+          </span>
+        );
+      })}
     </span>
   );
 }
 
 // ─── Sub-components ──────────────────────────────────────────────────────────
 
-function AISearchHeader({
-  lastQuery,
-  searchDescription,
-  previousCount,
-  historyExpanded,
-  onToggleHistory,
-  onNewSearch,
-  isMobile,
-  t,
-}: {
-  lastQuery: string;
-  searchDescription: string | null;
-  previousCount: number;
-  historyExpanded: boolean;
-  onToggleHistory: () => void;
-  onNewSearch: () => void;
-  isMobile: boolean;
-  t: (key: TranslationKey) => string;
-}) {
-  const displayText = searchDescription || `"${lastQuery}"`;
-
+function AIBadge({ className }: { className?: string }) {
   return (
-    <div className="flex items-center gap-3 px-4 py-3">
-      {/* Search icon */}
-      <div className="flex-shrink-0">
-        <div className="h-8 w-8 rounded-full flex items-center justify-center bg-gray-200">
-          <Search className="h-4 w-4 text-gray-600" />
-        </div>
-      </div>
-
-      {/* Search description or last query with label */}
-      <p
-        className={cn(
-          "flex-1 min-w-0 text-sm",
-          isMobile ? "line-clamp-2" : "truncate"
-        )}
-        title={searchDescription || lastQuery}
-      >
-        <span className="text-text-secondary hidden md:inline">{t("search.yourSearch")} </span>
-        <span className="font-medium text-text-primary">
-          {displayText}
-        </span>
-      </p>
-
-      {/* Previous turns badge */}
-      {previousCount > 0 && (
-        <button
-          onClick={onToggleHistory}
-          className={cn(
-            "flex items-center gap-1 px-2 py-1 rounded-md",
-            "text-xs font-medium text-text-secondary",
-            "hover:bg-gray-200 transition-colors",
-            "whitespace-nowrap"
-          )}
-        >
-          {previousCount} {previousCount === 1 ? t("search.previous_one") : t("search.previous_other")}
-          {historyExpanded ? (
-            <ChevronUp className="h-3 w-3" />
-          ) : (
-            <ChevronDown className="h-3 w-3" />
-          )}
-        </button>
-      )}
-
-      {/* New search button */}
-      <button
-        onClick={onNewSearch}
-        className={cn(
-          "flex items-center gap-1.5 px-3 py-1.5 rounded-lg",
-          "text-xs font-medium text-text-secondary",
-          "hover:bg-gray-200 hover:text-text-primary transition-colors",
-          "whitespace-nowrap"
-        )}
-      >
-        <RotateCcw className="h-3.5 w-3.5" />
-        {!isMobile && <span>{t("search.newSearch")}</span>}
-      </button>
+    <div className={cn("h-8 w-8 rounded-full flex items-center justify-center bg-primary/10", className)}>
+      <span className="text-[10px] font-bold text-primary leading-none tracking-tight">AI</span>
     </div>
   );
 }
@@ -264,9 +208,7 @@ function ExpandedHistory({ turns }: { turns: ConversationTurn[] }) {
           </div>
           {/* AI response (truncated) */}
           <div className="flex items-start gap-2">
-            <div className="h-6 w-6 rounded-full flex items-center justify-center bg-primary/20 flex-shrink-0">
-              <Sparkles className="h-3 w-3 text-primary" />
-            </div>
+            <AIBadge className="h-6 w-6 flex-shrink-0" />
             <p className="text-xs text-text-secondary line-clamp-2 pt-0.5">
               {parseMarkdownText(turn.aiResponse)}
             </p>
@@ -327,9 +269,9 @@ function SuggestionChipsContent({
         </p>
       )}
 
-      {/* Chips */}
+      {/* Follow-up list (vertical, Perplexity-style) */}
       {followUps.length > 0 && (
-        <div className="flex flex-wrap gap-2 md:gap-2 overflow-x-auto pb-2 px-4">
+        <div className="flex flex-col gap-0.5 px-4 pb-2">
           {followUps.map((followUp, index) => {
             const isActive = activeFollowUp?.fullQuery === followUp.fullQuery && isSearching;
             const isOtherActive = activeFollowUp !== null && activeFollowUp.fullQuery !== followUp.fullQuery && isSearching;
@@ -341,27 +283,26 @@ function SuggestionChipsContent({
                 disabled={isSearching}
                 title={followUp.fullQuery}
                 className={cn(
-                  "flex items-center gap-1.5 px-3 py-2 rounded-lg",
-                  "text-sm whitespace-nowrap",
+                  "flex items-center gap-2 px-3 py-2 rounded-lg",
+                  "text-sm text-left",
                   "transition-all duration-200",
-                  "animate-chip-in",
+                  "opacity-0 animate-slide-in",
                   isActive
-                    ? "bg-primary/10 border border-primary/50 text-primary"
+                    ? "bg-primary/10 text-primary"
                     : [
-                        "bg-gray-50 border border-gray-300",
                         "text-text-secondary",
-                        "hover:bg-background-content hover:border-primary/50 hover:text-primary hover:shadow-soft",
+                        "hover:bg-primary/5 hover:text-primary",
                       ],
                   isOtherActive && "opacity-40 cursor-not-allowed"
                 )}
-                style={{ animationDelay: `${index * 60}ms` }}
+                style={{ animationDelay: `${index * 60}ms`, animationFillMode: "forwards" }}
               >
                 {isActive ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin flex-shrink-0" />
                 ) : (
-                  <Sparkles className="h-3 w-3 opacity-60" />
+                  <ChevronRight className="h-3.5 w-3.5 flex-shrink-0 opacity-40" />
                 )}
-                {followUp.displayText}
+                <span className="line-clamp-1">{followUp.displayText}</span>
               </button>
             );
           })}
@@ -429,9 +370,7 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
     userQuery,
     conversationHistory,
     aiSuggestionsExpanded,
-    searchDescription,
     lastResultCount,
-    clearAllFilters,
     setAISuggestionsExpanded,
     setUserQuery,
     setQuerySpec,
@@ -510,66 +449,56 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
   const lastTurn = hasHistory ? conversationHistory[conversationHistory.length - 1] : null;
   const previousTurns = hasPreviousTurns ? conversationHistory.slice(0, -1) : [];
 
-  // During loading, show the query being processed; otherwise show the last completed turn's query
-  const lastQuery = isSearching ? (userQuery || "") : (lastTurn?.userQuery || userQuery || "");
-
   if (!userQuery && !hasHistory) return null;
 
   return (
     <div
       className={cn(
-        "w-full space-y-3 animate-fade-in-up",
+        "w-full space-y-3 animate-border-draw",
         className
       )}
     >
-      {/* Block 1: Tu búsqueda - Gray background */}
-      <div className="rounded-xl bg-gray-100 border border-gray-200 overflow-hidden">
-        {/* Header: last query + history badge + new search */}
-        <AISearchHeader
-          lastQuery={lastQuery}
-          searchDescription={searchDescription}
-          previousCount={previousTurns.length}
-          historyExpanded={historyExpanded}
-          onToggleHistory={() => setHistoryExpanded(!historyExpanded)}
-          onNewSearch={clearAllFilters}
-          isMobile={isMobile}
-          t={t}
-        />
+      {/* Previous turns history (collapsible) */}
+      {hasPreviousTurns && (
+        <div className="animate-content-reveal" style={{ animationDelay: "0.25s", animationFillMode: "both" }}>
+          <button
+            onClick={() => setHistoryExpanded(!historyExpanded)}
+            className={cn(
+              "flex items-center gap-1 px-2 py-1 rounded-md",
+              "text-xs font-medium text-text-secondary",
+              "hover:bg-gray-200 transition-colors"
+            )}
+          >
+            {previousTurns.length} {previousTurns.length === 1 ? t("search.previous_one") : t("search.previous_other")}
+            {historyExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+          </button>
+          {historyExpanded && (
+            <div className="mt-2 rounded-xl bg-gray-100 border border-gray-200 overflow-hidden">
+              <ExpandedHistory turns={previousTurns} />
+            </div>
+          )}
+        </div>
+      )}
 
-        {/* Expanded history (previous turns) */}
-        {historyExpanded && previousTurns.length > 0 && (
-          <ExpandedHistory turns={previousTurns} />
-        )}
-      </div>
-
-      {/* Block 2: AI Response - No container, just logo and text */}
+      {/* AI Response or loading state */}
       {(isSearching || lastTurn) && (
         <>
-          {/* Current response OR loading state */}
           {isSearching ? (
             <div className="flex items-center gap-3 px-4">
-              <div className="flex-shrink-0">
-                <div className="h-8 w-8 rounded-full flex items-center justify-center bg-primary/20">
-                  <Loader2 className="h-3.5 w-3.5 text-primary animate-spin" />
-                </div>
-              </div>
+              <AIBadge />
               <ThinkingIndicator resultCount={isAnalyzing ? lastResultCount : null} t={t} />
             </div>
           ) : lastTurn ? (
             <>
               <div className="px-4">
                 <div className="flex items-start gap-3">
-                  {/* Left: Icon + Response */}
+                  {/* Left: AI badge + Response */}
                   <div className="flex gap-3 flex-1 min-w-0">
-                    <div className="flex-shrink-0">
-                      <div className="h-8 w-8 rounded-full flex items-center justify-center bg-primary/20">
-                        <Sparkles className="h-3.5 w-3.5 text-primary" />
-                      </div>
-                    </div>
+                    <AIBadge className="flex-shrink-0" />
                     <div className="flex-1 min-w-0 pt-1">
                       <div className="text-sm text-text-primary leading-relaxed">
-                        <TypewriterText
-                          key={`typewriter-${conversationHistory.length}`}
+                        <SentenceReveal
+                          key={`reveal-${conversationHistory.length}`}
                           text={lastTurn.aiResponse}
                           onComplete={handleTypewriterComplete}
                         />
@@ -577,7 +506,7 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
                     </div>
                   </div>
 
-                  {/* Right: Refinar con IA button */}
+                  {/* Right: Deep dive button */}
                   {showFollowUps && (
                     <button
                       onClick={handleToggleSuggestions}
@@ -591,7 +520,7 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
                           : "text-text-secondary hover:bg-primary/5 hover:text-primary"
                       )}
                     >
-                      <Sparkles className="h-3.5 w-3.5" />
+                      <Telescope className="h-3.5 w-3.5" />
                       {!isMobile && <span>{t("search.refineWithAI")}</span>}
                       {aiSuggestionsExpanded ? (
                         <ChevronUp className="h-3.5 w-3.5" />

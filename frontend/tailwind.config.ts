@@ -91,8 +91,16 @@ const config: Config = {
         "glow-pulse": "glowPulse 2s ease-in-out infinite",
         "text-reveal": "textReveal 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards",
         "chip-in": "chipIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards",
+        "curtain-reveal": "curtainReveal 0.4s cubic-bezier(0.33, 1, 0.68, 1) forwards",
         "row-in": "rowIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards",
+        "drop-in": "dropIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards",
         "thinking-dots": "thinkingDots 1.4s ease-in-out infinite",
+        "dot-pulse": "dotPulse 1.4s ease-in-out infinite",
+        "progress-slide": "progressSlide 1.8s ease-in-out infinite",
+        "sentence-reveal": "sentenceReveal 0.35s ease-out forwards",
+        "border-draw": "borderDraw 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards",
+        "content-reveal": "contentReveal 0.3s ease-out forwards",
+        "filter-pop-in": "filterPopIn 0.25s ease-out forwards",
         "skeleton-pulse": "skeletonPulse 1.5s ease-in-out infinite",
         "skeleton-shimmer": "skeletonShimmer 2s linear infinite",
         "suggestion-active": "suggestionActive 0.3s ease-out forwards",
@@ -156,13 +164,47 @@ const config: Config = {
           "0%": { opacity: "0", transform: "scale(0.8) translateY(8px)" },
           "100%": { opacity: "1", transform: "scale(1) translateY(0)" },
         },
+        curtainReveal: {
+          "0%": { opacity: "0", clipPath: "inset(0 100% 0 0)", transform: "translateX(-12px)" },
+          "100%": { opacity: "1", clipPath: "inset(0 0 0 0)", transform: "translateX(0)" },
+        },
         rowIn: {
           "0%": { opacity: "0", transform: "translateX(-8px)" },
           "100%": { opacity: "1", transform: "translateX(0)" },
         },
+        dropIn: {
+          "0%": { opacity: "0", clipPath: "inset(0 0 100% 0)", transform: "translateY(-6px)" },
+          "100%": { opacity: "1", clipPath: "inset(0 0 0 0)", transform: "translateY(0)" },
+        },
         thinkingDots: {
           "0%, 80%, 100%": { opacity: "0.4" },
           "40%": { opacity: "1" },
+        },
+        dotPulse: {
+          "0%, 80%, 100%": { transform: "scale(0.6)", opacity: "0.3" },
+          "40%": { transform: "scale(1)", opacity: "1" },
+        },
+        progressSlide: {
+          "0%": { transform: "translateX(-100%)", width: "40%" },
+          "50%": { transform: "translateX(80%)", width: "60%" },
+          "100%": { transform: "translateX(350%)", width: "40%" },
+        },
+        sentenceReveal: {
+          "0%": { opacity: "0", filter: "blur(3px)", transform: "translateY(2px)" },
+          "100%": { opacity: "1", filter: "blur(0)", transform: "translateY(0)" },
+        },
+        borderDraw: {
+          "0%": { clipPath: "polygon(0 0, 0 0, 0 0, 0 0)" },
+          "50%": { clipPath: "polygon(0 0, 100% 0, 100% 0, 0 0)" },
+          "100%": { clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 100%)" },
+        },
+        contentReveal: {
+          "0%": { opacity: "0", filter: "blur(4px)" },
+          "100%": { opacity: "1", filter: "blur(0)" },
+        },
+        filterPopIn: {
+          "0%": { opacity: "0", transform: "scaleY(0.9) translateY(-4px)" },
+          "100%": { opacity: "1", transform: "scaleY(1) translateY(0)" },
         },
         skeletonPulse: {
           "0%, 100%": { opacity: "0.4" },
