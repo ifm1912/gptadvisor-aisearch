@@ -164,6 +164,32 @@
   }
 }
 
+/* AI Orb gradient */
+.ai-orb {
+  background: conic-gradient(
+    from 0deg,
+    rgb(var(--color-primary) / 0.5) 0%,
+    rgb(var(--color-accent) / 0.3) 40%,
+    rgb(var(--color-primary-300) / 0.4) 70%,
+    rgb(var(--color-primary) / 0.5) 100%
+  );
+}
+
+.ai-orb-inner {
+  background: radial-gradient(
+    circle,
+    rgb(var(--color-bg-content) / 0.85) 0%,
+    rgb(var(--color-bg-content) / 0.75) 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-orb,
+  [class*="animate-orb-"] {
+    animation: none !important;
+  }
+}
+
 /* Override Radix UI defaults */
 [data-radix-scroll-area-viewport] {
   overscroll-behavior: contain;

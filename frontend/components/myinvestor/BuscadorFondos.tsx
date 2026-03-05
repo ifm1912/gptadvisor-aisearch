@@ -12,9 +12,9 @@ import { useBrand } from "@/lib/brand";
 import { AISearchPanel } from "@/components/search/AISearchPanel";
 import { AISuggestions } from "@/components/search/AISuggestions";
 import { ActiveFilters } from "@/components/search/ActiveFilters";
-import { QuickFilters } from "@/components/search/QuickFilters";
 import { DataTable, type TableViewTab } from "@/components/table/DataTable";
 import { SimpleFiltersModal } from "@/components/filters/SimpleFiltersModal";
+import { RetailFiltersModal } from "@/components/filters/RetailFiltersModal";
 
 /* ──────────────────── Constants ──────────────────── */
 
@@ -47,7 +47,6 @@ export function BuscadorFondos() {
   const quickSearchTerm = useSearchStore((state) => state.quickSearchTerm);
   const setQuickSearchTerm = useSearchStore((state) => state.setQuickSearchTerm);
   const clearQuickSearch = useSearchStore((state) => state.clearQuickSearch);
-  const setAdvancedFiltersOpen = useSearchStore((state) => state.setAdvancedFiltersOpen);
   const userQuery = useSearchStore((state) => state.userQuery);
   const isLoading = useSearchStore((state) => state.isLoading);
   const isAIThinking = useSearchStore((state) => state.isAIThinking);
@@ -67,7 +66,7 @@ export function BuscadorFondos() {
   const [inputValue, setInputValue] = useState(quickSearchTerm);
   const [pendingAISearch, setPendingAISearch] = useState(false);
   const [activeViewTab, setActiveViewTab] = useState<TableViewTab>("general");
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [retailFiltersOpen, setRetailFiltersOpen] = useState(false);
 
   const totalCount = data?.pagination?.totalCount ?? 0;
 
@@ -240,9 +239,9 @@ export function BuscadorFondos() {
             </form>
           )}
 
-          {/* Advanced filters button */}
+          {/* Filters button */}
           <button
-            onClick={() => setAdvancedFiltersOpen(true)}
+            onClick={() => setRetailFiltersOpen(true)}
             className={cn(
               "flex items-center gap-2 px-3 py-2.5 rounded-lg",
               "text-sm font-medium text-[#1a3bdf]",
@@ -267,16 +266,8 @@ export function BuscadorFondos() {
           </section>
         )}
 
-        {/* Active filters bar + QuickFilters */}
-        <ActiveFilters
-          filtersOpen={filtersOpen}
-          onToggleFilters={() => setFiltersOpen(!filtersOpen)}
-        />
-        {filtersOpen && (
-          <div className="animate-in fade-in slide-in-from-top-1 duration-200">
-            <QuickFilters />
-          </div>
-        )}
+        {/* Active filters bar */}
+        <ActiveFilters />
 
         <hr className="border-gray-100" />
 
@@ -317,6 +308,9 @@ export function BuscadorFondos() {
         {/* Data Table */}
         <DataTable viewTab={activeViewTab} />
       </div>
+
+      {/* Retail filters modal */}
+      <RetailFiltersModal open={retailFiltersOpen} onOpenChange={setRetailFiltersOpen} />
 
       {/* SimpleFiltersModal (reads open state from store) */}
       <SimpleFiltersModal />

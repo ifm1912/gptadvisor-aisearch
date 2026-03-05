@@ -138,6 +138,19 @@ export const es = {
   "filters.unknownField": "Campo de filtro desconocido",
   "filters.operatorNotSupported": "Operador \"{op}\" no soportado en la UI",
 
+  // ── Retail Filters Modal ────────────────────────────────────────────────
+  "filters.retailTitle": "Encuentra tu fondo",
+  "filters.retailSubtitle": "Selecciona los criterios que te interesen",
+  "filters.retailApplyCount": "Aplicar ({n})",
+  "filters.retailGoAdvanced": "Filtros avanzados",
+  "filters.retailProductType": "Tipo de producto",
+  "filters.retailCategory": "Categoría",
+  "filters.retailCurrency": "Divisa",
+  "filters.retailRisk": "Nivel de riesgo",
+  "filters.retailManager": "Gestora",
+  "filters.retailSearchManager": "Buscar gestora...",
+  "filters.retailShowMore": "+{n} más",
+
   // ── Filter Categories ──────────────────────────────────────────────────
   "filterCat.identification": "Identificación",
   "filterCat.fees": "Comisiones",
@@ -827,7 +840,7 @@ export const es = {
   "buscador.breadcrumbBuscador": "Buscador de fondos",
   "buscador.title": "Buscador de fondos",
   "buscador.searchPlaceholder": "Escribe el nombre del fondo o ISIN",
-  "buscador.advancedFilters": "Filtros avanzados",
+  "buscador.advancedFilters": "Filtros",
   "buscador.searchResult": "Resultado de búsqueda:",
   "buscador.funds": "fondos",
   "buscador.tabGeneral": "General",

@@ -106,7 +106,8 @@ export function useNLSearchStream(lang?: string) {
             case "ai_message": {
               receivedAIMessage = event.data as string;
               setAIMessage(receivedAIMessage);
-              setAIThinking(false);
+              // NOTE: Do NOT setAIThinking(false) here — wait until "done"
+              // so that conversationHistory turn exists when isSearching→false
               break;
             }
             case "explanation": {
@@ -134,6 +135,8 @@ export function useNLSearchStream(lang?: string) {
                   appliedQuerySpec: receivedQuerySpec,
                 });
               }
+              // Clear thinking AFTER turn is added so lastTurn exists when isSearching→false
+              setAIThinking(false);
               break;
             }
             case "error": {

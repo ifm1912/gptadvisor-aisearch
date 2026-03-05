@@ -105,6 +105,9 @@ const config: Config = {
         "skeleton-shimmer": "skeletonShimmer 2s linear infinite",
         "suggestion-active": "suggestionActive 0.3s ease-out forwards",
         "loading-bar": "loadingBar 2s ease-in-out infinite",
+        "orb-pulse": "orbPulse 2.4s ease-in-out infinite",
+        "orb-spin": "orbSpin 12s linear infinite",
+        "orb-glow": "orbGlow 2s ease-in-out infinite",
       },
       keyframes: {
         fadeIn: {
@@ -222,6 +225,18 @@ const config: Config = {
           "0%": { width: "0%", marginLeft: "0%" },
           "50%": { width: "60%", marginLeft: "20%" },
           "100%": { width: "0%", marginLeft: "100%" },
+        },
+        orbPulse: {
+          "0%, 100%": { transform: "scale(1)" },
+          "50%": { transform: "scale(1.08)" },
+        },
+        orbSpin: {
+          "0%": { transform: "rotate(0deg)" },
+          "100%": { transform: "rotate(360deg)" },
+        },
+        orbGlow: {
+          "0%, 100%": { boxShadow: "0 0 8px 1px rgb(var(--color-primary) / 0.1)" },
+          "50%": { boxShadow: "0 0 16px 4px rgb(var(--color-primary) / 0.18)" },
         },
       },
       transitionDuration: {

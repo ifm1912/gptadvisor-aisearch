@@ -634,6 +634,8 @@ export const api = {
     const decoder = new TextDecoder();
     let buffer = "";
 
+    let currentEvent: SSEEventType | null = null;
+
     try {
       while (true) {
         const { done, value } = await reader.read();
@@ -644,8 +646,6 @@ export const api = {
         // Parse SSE events from buffer
         const lines = buffer.split("\n");
         buffer = lines.pop() || ""; // Keep incomplete last line in buffer
-
-        let currentEvent: SSEEventType | null = null;
 
         for (const line of lines) {
           if (line.startsWith("event: ")) {

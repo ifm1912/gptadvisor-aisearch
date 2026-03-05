@@ -140,6 +140,19 @@ export const en: Record<keyof typeof es, string> = {
   "filters.unknownField": "Unknown filter field",
   "filters.operatorNotSupported": "Operator \"{op}\" not supported in UI",
 
+  // ── Retail Filters Modal ────────────────────────────────────────────────
+  "filters.retailTitle": "Find your fund",
+  "filters.retailSubtitle": "Select the criteria that interest you",
+  "filters.retailApplyCount": "Apply ({n})",
+  "filters.retailGoAdvanced": "Advanced filters",
+  "filters.retailProductType": "Product type",
+  "filters.retailCategory": "Category",
+  "filters.retailCurrency": "Currency",
+  "filters.retailRisk": "Risk level",
+  "filters.retailManager": "Manager",
+  "filters.retailSearchManager": "Search manager...",
+  "filters.retailShowMore": "+{n} more",
+
   // ── Filter Categories ──────────────────────────────────────────────────
   "filterCat.identification": "Identification",
   "filterCat.fees": "Fees",
@@ -829,7 +842,7 @@ export const en: Record<keyof typeof es, string> = {
   "buscador.breadcrumbBuscador": "Fund search",
   "buscador.title": "Fund search",
   "buscador.searchPlaceholder": "Enter fund name or ISIN",
-  "buscador.advancedFilters": "Advanced filters",
+  "buscador.advancedFilters": "Filters",
   "buscador.searchResult": "Search results:",
   "buscador.funds": "funds",
   "buscador.tabGeneral": "General",

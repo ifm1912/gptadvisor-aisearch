@@ -33,41 +33,85 @@ const THINKING_COUNT_KEYS: TranslationKey[] = [
   "ai.thinkingCount.4",
 ];
 
-function ThinkingIndicator({ resultCount, t }: { resultCount?: number | null; t: (key: TranslationKey) => string }) {
+function AIOrb({
+  isActive,
+  resultCount,
+  t,
+}: {
+  isActive: boolean;
+  resultCount?: number | null;
+  t: (key: TranslationKey) => string;
+}) {
   const [messageIndex, setMessageIndex] = useState(0);
   const keys = resultCount && resultCount > 0 ? THINKING_COUNT_KEYS : THINKING_KEYS;
 
   useEffect(() => {
+    if (!isActive) return;
     const interval = setInterval(() => {
       setMessageIndex((prev) => (prev + 1) % keys.length);
     }, 3000);
     return () => clearInterval(interval);
-  }, [keys.length]);
+  }, [isActive, keys.length]);
 
-  const message = resultCount && resultCount > 0
-    ? t(keys[messageIndex]).replace("{count}", resultCount.toString())
-    : t(keys[messageIndex]);
+  const message =
+    resultCount && resultCount > 0
+      ? t(keys[messageIndex]).replace("{count}", resultCount.toString())
+      : t(keys[messageIndex]);
 
   return (
-    <div className="flex flex-col gap-2 flex-1">
-      {/* Progress bar */}
-      <div className="h-0.5 w-full bg-primary/10 rounded-full overflow-hidden">
-        <div className="h-full bg-primary/60 rounded-full animate-progress-slide" />
+    <div className="flex items-center gap-3">
+      {/* Orb / Badge container — same DOM node, CSS transitions morph it */}
+      <div
+        className={cn(
+          "relative flex-shrink-0 flex items-center justify-center rounded-full transition-all duration-500 ease-out",
+          isActive ? "h-11 w-11" : "h-8 w-8"
+        )}
+      >
+        {/* Spinning gradient ring */}
+        <div
+          className={cn(
+            "absolute inset-0 rounded-full ai-orb transition-opacity duration-500",
+            isActive ? "opacity-100 animate-orb-spin" : "opacity-0"
+          )}
+        />
+        {/* Inner circle */}
+        <div
+          className={cn(
+            "absolute rounded-full transition-all duration-500",
+            isActive
+              ? "inset-[3px] ai-orb-inner"
+              : "inset-0 bg-primary/10"
+          )}
+        />
+        {/* Pulse wrapper */}
+        <div
+          className={cn(
+            "relative z-10 flex items-center justify-center",
+            isActive && "animate-orb-pulse"
+          )}
+        >
+          <span
+            className={cn(
+              "font-bold text-primary leading-none tracking-tight transition-all duration-500",
+              isActive ? "text-xs" : "text-[10px]"
+            )}
+          >
+            AI
+          </span>
+        </div>
       </div>
-      {/* Dots + message */}
-      <div className="flex items-center gap-2">
-        <span className="flex gap-1">
-          {[0, 1, 2].map((i) => (
-            <span
-              key={i}
-              className="h-1.5 w-1.5 rounded-full bg-primary animate-dot-pulse"
-              style={{ animationDelay: `${i * 160}ms` }}
-            />
-          ))}
-        </span>
+
+      {/* Status text — only when active */}
+      <div
+        className={cn(
+          "flex flex-col gap-1.5 flex-1 transition-all duration-400",
+          isActive
+            ? "opacity-100 translate-x-0"
+            : "opacity-0 -translate-x-2 pointer-events-none absolute"
+        )}
+      >
         <span
-          className="text-sm text-text-secondary animate-fade-in transition-transform duration-200"
-          style={{ transform: "translateY(0)" }}
+          className="text-sm text-text-secondary animate-fade-in"
           key={messageIndex}
         >
           {message}
@@ -480,74 +524,71 @@ export function AISearchPanel({ className }: AISearchPanelProps) {
         </div>
       )}
 
-      {/* AI Response or loading state */}
+      {/* AI Orb (always mounted) + Response */}
       {(isSearching || lastTurn) && (
         <>
-          {isSearching ? (
-            <div className="flex items-center gap-3 px-4">
-              <AIBadge />
-              <ThinkingIndicator resultCount={isAnalyzing ? lastResultCount : null} t={t} />
-            </div>
-          ) : lastTurn ? (
-            <>
-              <div className="px-4">
-                <div className="flex items-start gap-3">
-                  {/* Left: AI badge + Response */}
-                  <div className="flex gap-3 flex-1 min-w-0">
-                    <AIBadge className="flex-shrink-0" />
-                    <div className="flex-1 min-w-0 pt-1">
-                      <div className="text-sm text-text-primary leading-relaxed">
-                        <SentenceReveal
-                          key={`reveal-${conversationHistory.length}`}
-                          text={lastTurn.aiResponse}
-                          onComplete={handleTypewriterComplete}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right: Deep dive button */}
-                  {showFollowUps && (
-                    <button
-                      onClick={handleToggleSuggestions}
-                      className={cn(
-                        "flex items-center gap-1.5 px-3 py-1.5 rounded-lg flex-shrink-0",
-                        "text-xs font-medium",
-                        "transition-all duration-200",
-                        "whitespace-nowrap",
-                        aiSuggestionsExpanded
-                          ? "bg-primary/10 text-primary"
-                          : "text-text-secondary hover:bg-primary/5 hover:text-primary"
-                      )}
-                    >
-                      <Telescope className="h-3.5 w-3.5" />
-                      {!isMobile && <span>{t("search.refineWithAI")}</span>}
-                      {aiSuggestionsExpanded ? (
-                        <ChevronUp className="h-3.5 w-3.5" />
-                      ) : (
-                        <ChevronDown className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Expandable chips + input */}
-              {showFollowUps && (
-                <SuggestionChipsContent
-                  followUps={followUps}
-                  explanation={lastTurn?.explanation || null}
-                  expanded={aiSuggestionsExpanded}
-                  onChipClick={handleFollowUpClick}
-                  onSubmit={handleRefinementSubmit}
-                  isSearching={isSearching}
-                  activeFollowUp={activeFollowUp}
-                  isMobile={isMobile}
+          <div className="px-4">
+            <div className="flex items-start gap-3">
+              {/* Left: Orb + Response */}
+              <div className="flex gap-3 flex-1 min-w-0">
+                <AIOrb
+                  isActive={isSearching}
+                  resultCount={isAnalyzing ? lastResultCount : null}
                   t={t}
                 />
+                {!isSearching && lastTurn && (
+                  <div className="flex-1 min-w-0 pt-1">
+                    <div className="text-sm text-text-primary leading-relaxed">
+                      <SentenceReveal
+                        key={`reveal-${conversationHistory.length}`}
+                        text={lastTurn.aiResponse}
+                        onComplete={handleTypewriterComplete}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Right: Deep dive button */}
+              {!isSearching && showFollowUps && (
+                <button
+                  onClick={handleToggleSuggestions}
+                  className={cn(
+                    "flex items-center gap-1.5 px-3 py-1.5 rounded-lg flex-shrink-0",
+                    "text-xs font-medium",
+                    "transition-all duration-200",
+                    "whitespace-nowrap",
+                    aiSuggestionsExpanded
+                      ? "bg-primary/10 text-primary"
+                      : "text-text-secondary hover:bg-primary/5 hover:text-primary"
+                  )}
+                >
+                  <Telescope className="h-3.5 w-3.5" />
+                  {!isMobile && <span>{t("search.refineWithAI")}</span>}
+                  {aiSuggestionsExpanded ? (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  )}
+                </button>
               )}
-            </>
-          ) : null}
+            </div>
+          </div>
+
+          {/* Expandable chips + input */}
+          {!isSearching && showFollowUps && (
+            <SuggestionChipsContent
+              followUps={followUps}
+              explanation={lastTurn?.explanation || null}
+              expanded={aiSuggestionsExpanded}
+              onChipClick={handleFollowUpClick}
+              onSubmit={handleRefinementSubmit}
+              isSearching={isSearching}
+              activeFollowUp={activeFollowUp}
+              isMobile={isMobile}
+              t={t}
+            />
+          )}
         </>
       )}
     </div>

@@ -23,7 +23,7 @@ export function Sidebar({ activeView }: SidebarProps) {
 
   return (
     <nav className="w-[200px] shrink-0 hidden lg:block sticky top-[92px] self-start">
-      <div className="bg-white rounded-2xl py-2 px-2 shadow-sm">
+      <div className="bg-white rounded-2xl py-2 px-2 shadow-sm space-y-2">
         {NAV_ITEMS.map(({ id, href, icon: Icon, labelKey }) => {
           const isActive = activeView === id;
           return (
@@ -34,7 +34,7 @@ export function Sidebar({ activeView }: SidebarProps) {
                 "flex items-center gap-3 w-full px-4 py-3 rounded-xl text-sm transition-all",
                 "hover:bg-gray-50",
                 isActive
-                  ? "bg-white shadow-md font-semibold text-gray-900"
+                  ? "bg-[#f5f5f5] font-semibold text-gray-900"
                   : "text-gray-600 font-medium"
               )}
             >
