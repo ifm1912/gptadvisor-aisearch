@@ -216,7 +216,6 @@ export function ProductHeader({ instrument, onBuyClick }: ProductHeaderProps) {
             isin={instrument.isin}
             name={instrument.name}
             size="lg"
-            className="rounded-full"
           />
           <div className="flex-1 min-w-0">
             <h1 className="text-xl font-bold text-gray-900">

@@ -8,6 +8,7 @@ import { useTranslation } from "@/lib/i18n";
 import { InstrumentLogo } from "@/components/ui/instrument-logo";
 import { Sparkline } from "@/components/home/Sparkline";
 import { Button } from "@/components/ui/button";
+import { useProductPerformance, getDateRangeForPeriod } from "@/lib/hooks";
 import type { ProductDetailResponse } from "@/types/product";
 
 interface CompareStickyBarProps {
@@ -38,16 +39,30 @@ export function CompareStickyBar({ funds, headerRef }: CompareStickyBarProps) {
     return `${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(v)} ${ccy || "EUR"}`;
   };
 
-  // Extract sparkline data (last 60 points) for each fund
+  // Fetch 1Y performance for each fund (TanStack Query caches shared with ComparePerformanceChart)
+  const { startDate, endDate } = useMemo(() => getDateRangeForPeriod("1Y"), []);
+  const fundIds = funds.map((f) => f?.instrument?.id || null);
+  const perf0 = useProductPerformance(fundIds[0] || null, startDate, endDate, !!fundIds[0]);
+  const perf1 = useProductPerformance(fundIds[1] || null, startDate, endDate, !!fundIds[1]);
+  const perf2 = useProductPerformance(fundIds[2] || null, startDate, endDate, !!fundIds[2]);
+  const allPerfs = [perf0, perf1, perf2].slice(0, funds.length);
+
+  // Extract sparkline data from 1Y performance series
   const sparklineData = useMemo(
     () =>
-      funds.map((fund) => {
-        const series = fund?.performance?.series;
+      allPerfs.map((p) => {
+        const series = p.data?.performance?.series;
         if (!series || series.length < 2) return null;
-        const tail = series.slice(-60);
-        return tail.map((p) => p.value);
+        // Sample down to ~60 points for the sparkline
+        if (series.length > 60) {
+          const step = Math.ceil(series.length / 60);
+          const sampled = series.filter((_, i) => i % step === 0 || i === series.length - 1);
+          return sampled.map((pt) => pt.value);
+        }
+        return series.map((pt) => pt.value);
       }),
-    [funds]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allPerfs[0]?.data, allPerfs[1]?.data, allPerfs[2]?.data]
   );
 
   return (
@@ -55,8 +70,7 @@ export function CompareStickyBar({ funds, headerRef }: CompareStickyBarProps) {
       className={cn(
         "sticky top-[68px] z-30 transition-all duration-300",
         "bg-white/95 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-100",
-        "py-4 px-5",
-        visible ? "translate-y-0 opacity-100" : "-translate-y-4 opacity-0 pointer-events-none"
+        visible ? "py-4 px-5 translate-y-0 opacity-100" : "h-0 overflow-hidden opacity-0 pointer-events-none"
       )}
     >
       <div
@@ -94,6 +108,7 @@ export function CompareStickyBar({ funds, headerRef }: CompareStickyBarProps) {
                     width={48}
                     height={16}
                     color={pct != null ? (pct >= 0 ? "#10B981" : "#EF4444") : undefined}
+                    gradient
                   />
                 )}
                 {pct != null && (

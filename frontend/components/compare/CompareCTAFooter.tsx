@@ -37,7 +37,7 @@ export function CompareCTAFooter({ instruments }: CompareCTAFooterProps) {
                 isin={inst.isin}
                 name={inst.name}
                 size="lg"
-                className="rounded-full"
+                className=""
               />
               <p className="text-sm font-semibold text-gray-900 line-clamp-2">{inst.name}</p>
               <p className="text-sm text-gray-600">{formatNav(inst.nav, inst.currency)}</p>

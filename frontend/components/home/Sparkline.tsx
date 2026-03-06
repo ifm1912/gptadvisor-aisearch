@@ -12,6 +12,8 @@ interface SparklineProps {
   height?: number;
   /** Override the automatic color detection */
   color?: string;
+  /** Show a gradient fill below the line */
+  gradient?: boolean;
   /** Additional CSS classes */
   className?: string;
 }
@@ -29,6 +31,7 @@ export function Sparkline({
   width = 80,
   height = 32,
   color,
+  gradient = false,
   className,
 }: SparklineProps) {
   // Don't render if no data
@@ -58,6 +61,13 @@ export function Sparkline({
   const trend = data[data.length - 1] - data[0];
   const strokeColor = color || (trend >= 0 ? "#10B981" : "#EF4444"); // positive/negative colors from tailwind config
 
+  // Build closed polygon for gradient fill (line + bottom edge)
+  const fillPoints = gradient
+    ? `0,${height} ${points} ${width},${height}`
+    : undefined;
+
+  const gradId = `spark-grad-${React.useId().replace(/:/g, "")}`;
+
   return (
     <svg
       width={width}
@@ -66,6 +76,20 @@ export function Sparkline({
       aria-label="Sparkline chart"
       role="img"
     >
+      {gradient && (
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={strokeColor} stopOpacity={0.25} />
+            <stop offset="100%" stopColor={strokeColor} stopOpacity={0} />
+          </linearGradient>
+        </defs>
+      )}
+      {gradient && fillPoints && (
+        <polygon
+          fill={`url(#${gradId})`}
+          points={fillPoints}
+        />
+      )}
       <polyline
         fill="none"
         stroke={strokeColor}

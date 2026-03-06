@@ -18,8 +18,8 @@ export function CompareHeader({ instruments, onRemove, onAddClick, headerRef }: 
   const { t } = useTranslation();
 
   return (
-    <header ref={headerRef} className="py-8">
-      <h1 className="text-2xl font-bold text-gray-900 text-center mb-8">
+    <header ref={headerRef} className="pt-4 pb-6">
+      <h1 className="text-2xl font-bold text-gray-900 text-center mb-5">
         {t("compare.title")}
       </h1>
 
@@ -47,7 +47,7 @@ export function CompareHeader({ instruments, onRemove, onAddClick, headerRef }: 
                 isin={inst.isin}
                 name={inst.name}
                 size="lg"
-                className="rounded-full mb-3"
+                className="mb-3"
               />
               <p className="text-sm font-semibold text-gray-900 line-clamp-2 mb-1">
                 {inst.name}
