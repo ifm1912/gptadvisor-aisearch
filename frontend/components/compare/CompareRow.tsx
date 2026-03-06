@@ -16,9 +16,9 @@ interface CompareRowProps {
 export function CompareRow({ label, values, bestIndex = -1, align = "center", className }: CompareRowProps) {
   return (
     <div className={cn("grid items-center border-b border-gray-100 py-3", className)}
-      style={{ gridTemplateColumns: `180px repeat(${values.length}, 1fr)` }}
+      style={{ gridTemplateColumns: `var(--compare-label-w, 180px) repeat(${values.length}, 1fr)` }}
     >
-      <span className="text-sm text-gray-500 pr-4">{label}</span>
+      <span className="text-xs md:text-sm text-gray-500 pr-4">{label}</span>
       {values.map((val, i) => (
         <div
           key={i}

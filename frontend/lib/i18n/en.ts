@@ -467,6 +467,8 @@ export const en: Record<keyof typeof es, string> = {
   "product.morningstarCategory": "Morningstar Category",
   "product.sfdrClassification": "SFDR Classification",
   "product.investmentObjective": "Investment objective",
+  "product.readMore": "Read more",
+  "product.readLess": "Read less",
   "product.navEvolution": "NAV evolution",
   "product.3yAnnual": "3Y (Annual)",
   "product.5yAnnual": "5Y (Annual)",

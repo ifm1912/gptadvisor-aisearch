@@ -45,7 +45,7 @@ export function ProductDetailPage({ fundId }: ProductDetailPageProps) {
       {isLoading && <ProductDetailSkeleton />}
       {error && <ProductDetailError error={error} />}
       {data && (
-        <div className="max-w-6xl mx-auto px-6 py-6">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 py-4 md:py-6">
           <Breadcrumb fundName={data.instrument.name} />
           <div className="flex gap-8">
             <div className="flex-1 min-w-0 space-y-8">

@@ -337,27 +337,30 @@ export function BuscadorFondos() {
         </div>
 
         {/* View tabs */}
-        <div className="flex items-center gap-6 border-b border-gray-100">
-          {VIEW_TABS.map(({ id, labelKey }) => {
-            const isActive = activeViewTab === id;
-            return (
-              <button
-                key={id}
-                onClick={() => setActiveViewTab(id)}
-                className={cn(
-                  "relative pb-3 text-sm font-medium transition-colors",
-                  isActive
-                    ? "text-[#1a3bdf]"
-                    : "text-gray-500 hover:text-gray-700"
-                )}
-              >
-                {t(labelKey as any)}
-                {isActive && (
-                  <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#1a3bdf]" />
-                )}
-              </button>
-            );
-          })}
+        <div className="relative">
+          <div className="flex items-center gap-4 md:gap-6 border-b border-gray-100 overflow-x-auto scrollbar-hide">
+            {VIEW_TABS.map(({ id, labelKey }) => {
+              const isActive = activeViewTab === id;
+              return (
+                <button
+                  key={id}
+                  onClick={() => setActiveViewTab(id)}
+                  className={cn(
+                    "relative pb-3 text-sm font-medium transition-colors whitespace-nowrap",
+                    isActive
+                      ? "text-[#1a3bdf]"
+                      : "text-gray-500 hover:text-gray-700"
+                  )}
+                >
+                  {t(labelKey as any)}
+                  {isActive && (
+                    <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#1a3bdf]" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent pointer-events-none md:hidden" />
         </div>
 
         {/* Data Table */}

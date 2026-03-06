@@ -65,7 +65,7 @@ function CompareTooltip({ active, payload, label, fundNames, colors, locale }: C
   };
 
   return (
-    <div className="bg-white/95 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 px-4 py-3">
+    <div className="bg-white/95 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 px-2.5 py-2 md:px-4 md:py-3 max-w-[200px] md:max-w-none">
       <div className="text-xs font-medium text-gray-400 mb-2 uppercase tracking-wide">
         {label && formatTooltipDate(label)}
       </div>
@@ -75,14 +75,14 @@ function CompareTooltip({ active, payload, label, fundNames, colors, locale }: C
         return (
           <div
             key={entry.dataKey}
-            className="flex items-center justify-between gap-4 text-sm py-0.5"
+            className="flex items-center justify-between gap-2 md:gap-4 text-sm py-0.5"
           >
             <div className="flex items-center gap-2">
               <div
                 className="w-2.5 h-2.5 rounded-full"
                 style={{ backgroundColor: colors[idx] }}
               />
-              <span className="text-gray-500 text-xs max-w-[160px] truncate">
+              <span className="text-gray-500 text-xs max-w-[100px] md:max-w-[160px] truncate">
                 {fundNames[idx] || `Fund ${idx + 1}`}
               </span>
             </div>
@@ -197,15 +197,15 @@ export function ComparePerformanceChart({ fundIds, fundNames }: ComparePerforman
   return (
     <div className="bg-white rounded-xl border border-gray-100 p-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between mb-4">
         <h2 className="text-lg font-bold text-gray-900">{t("compare.performance")}</h2>
-        <div className="flex gap-1 bg-gray-100 rounded-lg p-0.5">
+        <div className="flex gap-1 bg-gray-100 rounded-lg p-0.5 self-start md:self-auto">
           {PERIODS.map((p) => (
             <button
               key={p.key}
               onClick={() => setPeriod(p.key)}
               className={cn(
-                "px-3 py-1.5 text-xs font-medium rounded-md transition-all",
+                "px-2.5 md:px-3 py-1.5 text-xs font-medium rounded-md transition-all",
                 period === p.key
                   ? "bg-white text-gray-900 shadow-sm"
                   : "text-gray-500 hover:text-gray-700"

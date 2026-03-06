@@ -24,7 +24,7 @@ export function CompareHeader({ instruments, onRemove, onAddClick, headerRef }: 
       </h1>
 
       <div
-        className="grid gap-6"
+        className="grid gap-3 md:gap-6"
         style={{ gridTemplateColumns: `repeat(${instruments.filter(Boolean).length + (instruments.length < 3 ? 1 : 0)}, 1fr)` }}
       >
         {instruments.map((inst, idx) => {
@@ -32,7 +32,7 @@ export function CompareHeader({ instruments, onRemove, onAddClick, headerRef }: 
           return (
             <div
               key={inst.id}
-              className="flex flex-col items-center text-center bg-white rounded-xl border border-gray-100 p-4 relative group"
+              className="flex flex-col items-center text-center bg-white rounded-xl border border-gray-100 p-3 md:p-4 relative group"
             >
               <button
                 onClick={() => onRemove(inst.id)}

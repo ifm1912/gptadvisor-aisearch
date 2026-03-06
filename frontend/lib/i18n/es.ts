@@ -465,6 +465,8 @@ export const es = {
   "product.morningstarCategory": "Categoría Morningstar",
   "product.sfdrClassification": "Clasificación SFDR",
   "product.investmentObjective": "Objetivo de inversión",
+  "product.readMore": "Leer más",
+  "product.readLess": "Ver menos",
   "product.navEvolution": "Evolución del valor liquidativo",
   "product.3yAnnual": "3A (Anual)",
   "product.5yAnnual": "5A (Anual)",

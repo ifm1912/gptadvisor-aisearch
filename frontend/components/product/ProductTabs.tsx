@@ -29,17 +29,20 @@ export function ProductTabs({ data }: ProductTabsProps) {
   return (
     <Tabs defaultValue="summary" className="w-full">
       <div className="sticky top-0 z-10 bg-background-content/95 backdrop-blur-sm -mx-6 px-6">
-        <TabsList className="h-auto bg-transparent p-0 border-b rounded-none justify-start">
-          {tabItems.map((tab) => (
-            <TabsTrigger
-              key={tab.value}
-              value={tab.value}
-              className="text-sm rounded-none border-b-2 border-transparent data-[state=active]:border-transparent data-[state=active]:text-gray-900 data-[state=active]:shadow-none data-[state=active]:font-bold text-[#1a3bdf] hover:text-[#1a3bdf]/80 px-4 py-3"
-            >
-              {t(tab.key)}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <div className="relative">
+          <TabsList className="h-auto bg-transparent p-0 border-b rounded-none justify-start overflow-x-auto scrollbar-hide">
+            {tabItems.map((tab) => (
+              <TabsTrigger
+                key={tab.value}
+                value={tab.value}
+                className="text-sm rounded-none border-b-2 border-transparent data-[state=active]:border-transparent data-[state=active]:text-gray-900 data-[state=active]:shadow-none data-[state=active]:font-bold text-[#1a3bdf] hover:text-[#1a3bdf]/80 px-3 md:px-4 py-3 whitespace-nowrap shrink-0"
+              >
+                {t(tab.key)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-background-content to-transparent pointer-events-none md:hidden" />
+        </div>
       </div>
 
       <div className="mt-6">

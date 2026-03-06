@@ -94,13 +94,13 @@ function ExposureMiniBar({ items }: { items: ExposureItem[] }) {
     <div className="space-y-2 w-full px-1">
       {top3.map((item, idx) => (
         <div key={item.name}>
-          <div className="flex justify-between text-[11px] mb-0.5">
+          <div className="flex justify-between text-xs mb-0.5">
             <span className="text-gray-600 truncate mr-2">{item.name}</span>
             <span className="text-gray-400 tabular-nums whitespace-nowrap">
               {(item.weight * 100).toFixed(1)}%
             </span>
           </div>
-          <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+          <div className="h-2 md:h-1.5 bg-gray-100 rounded-full overflow-hidden">
             <div
               className="h-full rounded-full"
               style={{
@@ -204,7 +204,7 @@ export function ComparePage() {
   const numFunds = instruments.filter(Boolean).length;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 pb-8">
+    <div className="max-w-7xl mx-auto px-4 pb-8 [--compare-label-w:110px] md:[--compare-label-w:180px]">
       {/* Sticky Bar (appears on scroll) */}
       <CompareStickyBar funds={funds} headerRef={headerRef} />
 
@@ -227,7 +227,7 @@ export function ComparePage() {
         {/* Hero 1Y return */}
         <div
           className="grid gap-4 mb-6"
-          style={{ gridTemplateColumns: `180px repeat(${numFunds}, 1fr)` }}
+          style={{ gridTemplateColumns: `var(--compare-label-w, 180px) repeat(${numFunds}, 1fr)` }}
         >
           <div />
           {instruments.map((inst, idx) => (

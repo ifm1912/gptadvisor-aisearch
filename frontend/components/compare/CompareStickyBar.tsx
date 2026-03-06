@@ -75,7 +75,7 @@ export function CompareStickyBar({ funds, headerRef }: CompareStickyBarProps) {
     >
       <div
         className="grid gap-4 items-start"
-        style={{ gridTemplateColumns: `180px repeat(${funds.length}, 1fr)` }}
+        style={{ gridTemplateColumns: `var(--compare-label-w, 180px) repeat(${funds.length}, 1fr)` }}
       >
         <div />
         {funds.map((fund, idx) => {

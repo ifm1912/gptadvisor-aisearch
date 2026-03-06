@@ -116,7 +116,7 @@ export function PerformanceLineChart({
   const { t, lang } = useTranslation();
   const locale = langToLocale(lang);
 
-  const chartHeight = compact ? "h-48" : "h-80";
+  const chartHeight = compact ? "h-48" : "h-56 md:h-80";
 
   if (!series || series.length === 0) {
     return (
@@ -174,7 +174,7 @@ export function PerformanceLineChart({
 
   return (
     <div className="space-y-3">
-      <div className={chartHeight}>
+      <div className={`${chartHeight} min-h-0 w-full`}>
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={dataPoints}

@@ -1,9 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import type { ProductDetailResponse } from "@/types/product";
 import { PerformanceLineChart } from "../charts/PerformanceLineChart";
 import { useTranslation } from "@/lib/i18n";
-import { formatDate, langToLocale } from "@/lib/utils";
+import { cn, formatDate, langToLocale } from "@/lib/utils";
 
 interface SummaryTabProps {
   data: ProductDetailResponse;
@@ -29,6 +30,29 @@ function formatMoney(value: number | null | undefined, locale: string = "es-ES")
   }).format(value);
 }
 
+function DescriptionBlock({ title, text }: { title: string; text: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const { t } = useTranslation();
+  return (
+    <div className="bg-background-sidebar/30 rounded-lg p-4 border-l-4 border-primary">
+      <h3 className="text-sm font-medium text-text-primary mb-2">{title}</h3>
+      <p className={cn(
+        "text-sm text-text-secondary leading-relaxed",
+        !expanded && "line-clamp-3 md:line-clamp-none"
+      )}>
+        {text}
+      </p>
+      <button
+        onClick={() => setExpanded(!expanded)}
+        className="text-sm font-medium text-primary mt-1 md:hidden"
+        style={{ display: text.length <= 200 ? "none" : undefined }}
+      >
+        {expanded ? t("product.readLess") : t("product.readMore")}
+      </button>
+    </div>
+  );
+}
+
 export function SummaryTab({ data }: SummaryTabProps) {
   const { t, lang } = useTranslation();
   const locale = langToLocale(lang);
@@ -38,14 +62,7 @@ export function SummaryTab({ data }: SummaryTabProps) {
     <div className="space-y-6">
       {/* Fund Description */}
       {instrument.description && (
-        <div className="bg-background-sidebar/30 rounded-lg p-4 border-l-4 border-primary">
-          <h3 className="text-sm font-medium text-text-primary mb-2">
-            {t("product.investmentObjective")}
-          </h3>
-          <p className="text-sm text-text-secondary leading-relaxed">
-            {instrument.description}
-          </p>
-        </div>
+        <DescriptionBlock title={t("product.investmentObjective")} text={instrument.description} />
       )}
 
       {/* Performance Chart */}

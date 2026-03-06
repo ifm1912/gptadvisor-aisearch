@@ -76,7 +76,7 @@ export function FundListCard({ instrument, onClick, onBuyClick, animationDelay =
           {instrument.focus_list && (
             <Badge
               variant="secondary"
-              className="text-xs bg-yellow-50 text-yellow-700 border border-yellow-200"
+              className="text-xs bg-yellow-50 text-yellow-700 border border-yellow-200 max-w-[140px] truncate"
             >
               <Star className="h-3 w-3 mr-1 fill-yellow-400 text-yellow-400" />
               {instrument.focus_list}
@@ -85,7 +85,7 @@ export function FundListCard({ instrument, onClick, onBuyClick, animationDelay =
         </div>
         <Button
           size="sm"
-          className="h-9 px-3"
+          className="h-9 px-3 shrink-0"
           onClick={(e) => {
             e.stopPropagation();
             onBuyClick?.(instrument.id);
