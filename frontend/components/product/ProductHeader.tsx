@@ -5,17 +5,11 @@ import type { InstrumentInfo } from "@/types/product";
 import { Copy, Check } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { cn, langToLocale, getAssetTypeLabel } from "@/lib/utils";
+import { InstrumentLogo } from "@/components/ui/instrument-logo";
 
 interface ProductHeaderProps {
   instrument: InstrumentInfo;
   onBuyClick?: () => void;
-}
-
-function getInitialsFromName(name: string): string {
-  const words = name.split(/\s+/).filter(Boolean);
-  if (words.length === 0) return "??";
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return (words[0][0] + words[1][0]).toUpperCase();
 }
 
 function CopyIsinButton({ isin }: { isin: string }) {
@@ -215,12 +209,15 @@ export function ProductHeader({ instrument, onBuyClick }: ProductHeaderProps) {
       {/* Header card */}
       <div className="bg-white rounded-xl p-6 border border-gray-100">
         <div className="flex items-start gap-4">
-          {/* Avatar with initials */}
-          <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
-            <span className="text-sm font-semibold text-gray-500">
-              {getInitialsFromName(instrument.name)}
-            </span>
-          </div>
+          {/* Fund logo */}
+          <InstrumentLogo
+            ticker={instrument.ticker}
+            managementCompany={instrument.managementCompanyName}
+            isin={instrument.isin}
+            name={instrument.name}
+            size="lg"
+            className="rounded-full"
+          />
           <div className="flex-1 min-w-0">
             <h1 className="text-xl font-bold text-gray-900">
               {instrument.name}

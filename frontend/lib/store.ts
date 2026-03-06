@@ -178,6 +178,9 @@ interface SearchState {
   // Product Detail State
   selectedFundId: string | null; // ID of fund for product detail modal
 
+  // Comparison State
+  comparisonIds: string[]; // max 3 fund IDs
+
   // Actions
   setSearchQuery: (query: string) => void;
   setQuickSearchTerm: (term: string) => void;
@@ -227,6 +230,11 @@ interface SearchState {
 
   // Product Detail Actions
   setSelectedFundId: (fundId: string | null) => void;
+
+  // Comparison Actions
+  addToComparison: (id: string) => void;
+  removeFromComparison: (id: string) => void;
+  clearComparison: () => void;
 }
 
 // Default columns for instruments — includes ALL fields any tab may need
@@ -289,6 +297,7 @@ export const useSearchStore = create<SearchState>((set, get) => ({
   lastResultCount: null,
   searchDescription: null,
   selectedFundId: null,
+  comparisonIds: [],
 
   // Basic Actions
   setSearchQuery: (query) => set({ searchQuery: query }),
@@ -498,4 +507,19 @@ export const useSearchStore = create<SearchState>((set, get) => ({
 
   // Product Detail Actions
   setSelectedFundId: (fundId) => set({ selectedFundId: fundId }),
+
+  // Comparison Actions
+  addToComparison: (id) =>
+    set((state) => {
+      if (state.comparisonIds.length >= 3) return state;
+      if (state.comparisonIds.includes(id)) return state;
+      return { comparisonIds: [...state.comparisonIds, id] };
+    }),
+
+  removeFromComparison: (id) =>
+    set((state) => ({
+      comparisonIds: state.comparisonIds.filter((cid) => cid !== id),
+    })),
+
+  clearComparison: () => set({ comparisonIds: [] }),
 }));

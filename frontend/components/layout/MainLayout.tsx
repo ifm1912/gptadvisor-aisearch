@@ -18,7 +18,7 @@ const VIEW_COLORS: Record<ActiveView, string> = {
 const MAIN_ROUTES = new Set(["/inicio", "/explorar", "/actividad"]);
 
 /** Routes where right sidebar (QuickActions) is hidden so content goes full-width */
-const WIDE_CONTENT_PREFIXES = ["/explorar/fondos", "/product/"];
+const WIDE_CONTENT_PREFIXES = ["/explorar/fondos", "/product/", "/comparar"];
 
 function getActiveView(pathname: string): ActiveView {
   if (pathname.startsWith("/inicio")) return "home";

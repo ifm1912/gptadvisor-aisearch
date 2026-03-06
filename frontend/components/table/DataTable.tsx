@@ -23,7 +23,7 @@ import type { Instrument } from "@/types/api";
 export type TableViewTab = "general" | "rentabilidades" | "comisiones" | "mercado" | "operativa" | "ratios" | "otros";
 
 interface Column {
-  key: keyof Instrument | "actions";
+  key: keyof Instrument | "actions" | "buy";
   label: string;
   sortable?: boolean;
   width: string;
@@ -166,6 +166,45 @@ function TableCopyIsin({ isin }: { isin: string | null }) {
 }
 
 
+function CompareMenuItem({
+  instrument,
+  t,
+}: {
+  instrument: Instrument;
+  t: (key: TranslationKey) => string;
+}) {
+  const comparisonIds = useSearchStore((s) => s.comparisonIds);
+  const addToComparison = useSearchStore((s) => s.addToComparison);
+  const removeFromComparison = useSearchStore((s) => s.removeFromComparison);
+  const isInComparison = comparisonIds.includes(String(instrument.id));
+  const isFull = comparisonIds.length >= 3;
+
+  return (
+    <button
+      className={cn(
+        "flex items-center gap-2 w-full px-3 py-2 text-sm rounded",
+        isInComparison
+          ? "text-primary font-medium hover:bg-gray-50"
+          : isFull
+            ? "text-text-muted cursor-not-allowed"
+            : "text-text-primary hover:bg-gray-50"
+      )}
+      disabled={!isInComparison && isFull}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (isInComparison) {
+          removeFromComparison(String(instrument.id));
+        } else {
+          addToComparison(String(instrument.id));
+        }
+      }}
+    >
+      <GitCompare className="h-4 w-4" />
+      {isInComparison ? t("compare.removeFund") : t("table.compare")}
+    </button>
+  );
+}
+
 function RowActionsMenu({
   instrument,
   router,
@@ -201,14 +240,7 @@ function RowActionsMenu({
           <ShoppingCart className="h-4 w-4" />
           {t("action.buy")}
         </button>
-        <button
-          className="flex items-center gap-2 w-full px-3 py-2 text-sm text-text-muted cursor-not-allowed rounded"
-          disabled
-          onClick={(e) => e.stopPropagation()}
-        >
-          <GitCompare className="h-4 w-4" />
-          {t("table.compare")}
-        </button>
+        <CompareMenuItem instrument={instrument} t={t} />
       </PopoverContent>
     </Popover>
   );
@@ -278,11 +310,34 @@ function actionsColumn(t: (key: TranslationKey) => string, router: AppRouterInst
   };
 }
 
+function buyColumn(t: (key: TranslationKey) => string, router: AppRouterInstance): Column {
+  return {
+    key: "buy",
+    label: "",
+    sortable: false,
+    width: "w-[110px]",
+    render: (_value, instrument) => (
+      <Button
+        size="sm"
+        className="h-8 gap-1.5 bg-primary text-white hover:bg-primary/90"
+        onClick={(e) => {
+          e.stopPropagation();
+          router.push(`/product/${instrument.id}/purchase`);
+        }}
+      >
+        <ShoppingCart className="h-3.5 w-3.5" />
+        {t("action.buy")}
+      </Button>
+    ),
+  };
+}
+
 // ── Column definitions per tab ───────────────────────────────────────────────
 
 function getColumns(t: (key: TranslationKey) => string, router: AppRouterInstance, viewTab: TableViewTab): Column[] {
   const name = nameColumn(t);
   const actions = actionsColumn(t, router);
+  const buy = buyColumn(t, router);
 
   switch (viewTab) {
     case "general":
@@ -298,6 +353,7 @@ function getColumns(t: (key: TranslationKey) => string, router: AppRouterInstanc
         { key: "rate_5ya", label: "5A", sortable: true, width: "w-[60px]", render: (v) => renderReturn(v) },
         { key: "total_expense_ratio", label: t("table.ter"), sortable: true, width: "w-[65px]", render: (v) => <span className="text-sm text-text-secondary tabular-nums">{formatTERES(v)}</span> },
         actions,
+        buy,
       ];
 
     case "rentabilidades":
@@ -314,6 +370,7 @@ function getColumns(t: (key: TranslationKey) => string, router: AppRouterInstanc
         { key: "performance_2023", label: "2023", sortable: true, width: "w-[70px]", render: (v) => renderReturn(v) },
         { key: "performance_2022", label: "2022", sortable: true, width: "w-[70px]", render: (v) => renderReturn(v) },
         actions,
+        buy,
       ];
 
     case "comisiones":
@@ -323,6 +380,7 @@ function getColumns(t: (key: TranslationKey) => string, router: AppRouterInstanc
         { key: "management_fee", label: t("table.managementFee"), sortable: true, width: "w-[120px]", render: (v) => <span className="text-sm text-text-secondary tabular-nums">{formatTERES(v)}</span> },
         { key: "performance_fee", label: t("table.performanceFee"), sortable: true, width: "w-[120px]", render: (v) => <span className="text-sm text-text-secondary tabular-nums">{formatTERES(v)}</span> },
         actions,
+        buy,
       ];
 
     case "mercado":
@@ -335,6 +393,7 @@ function getColumns(t: (key: TranslationKey) => string, router: AppRouterInstanc
         { key: "geography", label: t("table.geography"), sortable: true, width: "w-[110px]", render: (v) => renderText(v) },
         { key: "sector_or_theme", label: t("table.sector"), sortable: true, width: "w-[120px]", render: (v) => renderText(v) },
         actions,
+        buy,
       ];
 
     case "operativa":
@@ -348,6 +407,7 @@ function getColumns(t: (key: TranslationKey) => string, router: AppRouterInstanc
         { key: "fund_closing_status", label: t("table.closingStatus"), sortable: true, width: "w-[80px]", render: (v) => renderText(v) },
         { key: "distribution_type", label: t("table.distributionType"), sortable: true, width: "w-[100px]", render: (v) => renderText(v) },
         actions,
+        buy,
       ];
 
     case "ratios":
@@ -367,6 +427,7 @@ function getColumns(t: (key: TranslationKey) => string, router: AppRouterInstanc
         { key: "alpha_3y", label: "α 3A", sortable: true, width: "w-[65px]", render: (v) => renderRatio(v) },
         { key: "beta_1y", label: "β 1A", sortable: true, width: "w-[65px]", render: (v) => renderRatio(v) },
         actions,
+        buy,
       ];
 
     case "otros":
@@ -381,6 +442,7 @@ function getColumns(t: (key: TranslationKey) => string, router: AppRouterInstanc
         { key: "fixed_income_type", label: t("table.fiType"), sortable: true, width: "w-[90px]", render: (v) => renderText(v) },
         { key: "fixed_income_credit_quality", label: t("table.fiCreditQuality"), sortable: true, width: "w-[90px]", render: (v) => renderText(v) },
         actions,
+        buy,
       ];
   }
 }

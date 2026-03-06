@@ -162,7 +162,7 @@ function ActionsCard({ onBuyClick }: { onBuyClick?: () => void }) {
       <div className="grid grid-cols-2 gap-4">
         <button
           onClick={onBuyClick}
-          className="flex flex-col items-center gap-2 p-4 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors"
+          className="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-gray-50 transition-colors"
         >
           <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center">
             <ArrowRight className="h-5 w-5 text-blue-600" />
@@ -171,7 +171,7 @@ function ActionsCard({ onBuyClick }: { onBuyClick?: () => void }) {
             {t("action.buy")}
           </span>
         </button>
-        <button className="flex flex-col items-center gap-2 p-4 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors">
+        <button className="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-gray-50 transition-colors">
           <div className="w-12 h-12 rounded-full bg-orange-50 flex items-center justify-center">
             <CalendarPlus className="h-5 w-5 text-orange-600" />
           </div>
