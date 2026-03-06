@@ -57,7 +57,7 @@ export function FocusListSelector({ instrumentId }: FocusListSelectorProps) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
-          variant="outline"
+          variant="ghost"
           size="icon"
           aria-label={t("focusList.addToList")}
         >

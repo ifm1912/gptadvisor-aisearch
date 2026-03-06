@@ -2,8 +2,8 @@ import type { es } from "./es";
 
 export const en: Record<keyof typeof es, string> = {
   // ── Search ──────────────────────────────────────────────────────────────
-  "search.placeholder": "Search by name, ISIN, manager or ask anything",
-  "search.placeholderShort": "Search funds or ask...",
+  "search.placeholder": "Search products by name, ISIN, manager or ask anything",
+  "search.placeholderShort": "Search or ask anything...",
   "search.withAI": "Search with AI",
   "search.withAIShort": "AI",
   "search.searchingWithAI": "Searching with AI...",
@@ -843,7 +843,7 @@ export const en: Record<keyof typeof es, string> = {
   "buscador.breadcrumbProductos": "Investment products",
   "buscador.breadcrumbBuscador": "Fund search",
   "buscador.title": "Fund search",
-  "buscador.searchPlaceholder": "Enter fund name or ISIN",
+  "buscador.searchPlaceholder": "Search products by name, ISIN, manager or ask anything",
   "buscador.advancedFilters": "Filters",
   "buscador.searchResult": "Search results:",
   "buscador.funds": "funds",

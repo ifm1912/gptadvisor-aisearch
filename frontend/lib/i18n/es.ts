@@ -1,7 +1,7 @@
 export const es = {
   // ── Search ──────────────────────────────────────────────────────────────
-  "search.placeholder": "Buscar por nombre, ISIN, gestora o pregunta lo que quieras",
-  "search.placeholderShort": "Buscar fondos o preguntar...",
+  "search.placeholder": "Buscar productos por nombre, ISIN, gestora o pregunta lo que quieras",
+  "search.placeholderShort": "Buscar o preguntar lo que quieras...",
   "search.withAI": "Buscar con IA",
   "search.withAIShort": "IA",
   "search.searchingWithAI": "Buscando con IA...",
@@ -841,7 +841,7 @@ export const es = {
   "buscador.breadcrumbProductos": "Productos de inversión",
   "buscador.breadcrumbBuscador": "Buscador de fondos",
   "buscador.title": "Buscador de fondos",
-  "buscador.searchPlaceholder": "Escribe el nombre del fondo o ISIN",
+  "buscador.searchPlaceholder": "Buscar productos por nombre, ISIN, gestora o pregunta lo que quieras",
   "buscador.advancedFilters": "Filtros",
   "buscador.searchResult": "Resultado de búsqueda:",
   "buscador.funds": "fondos",

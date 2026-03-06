@@ -96,6 +96,7 @@ export function ProductDetailModal({
                     <div className="flex-1 min-w-0 space-y-8">
                       <ProductHeader
                         instrument={data.instrument}
+                        instrumentId={data.instrument.id}
                         onBuyClick={() => {
                           onClose();
                           router.push(`/product/${fundId}/purchase`);

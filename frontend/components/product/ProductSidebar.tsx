@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import type { InstrumentInfo, PerformanceData, PerformancePoint } from "@/types/product";
 import { useTranslation } from "@/lib/i18n";
 import { cn, langToLocale } from "@/lib/utils";
-import { ArrowRight, CalendarPlus, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { PerformanceLineChart } from "./charts/PerformanceLineChart";
 
 interface ProductSidebarProps {
@@ -151,39 +151,6 @@ function EvolutionCard({
   );
 }
 
-function ActionsCard({ onBuyClick }: { onBuyClick?: () => void }) {
-  const { t } = useTranslation();
-
-  return (
-    <div className="bg-white rounded-xl p-6 border border-gray-100">
-      <h3 className="text-lg font-bold text-gray-900 mb-4 text-center">
-        {t("product.whatToDo")}
-      </h3>
-      <div className="grid grid-cols-2 gap-4">
-        <button
-          onClick={onBuyClick}
-          className="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-gray-50 transition-colors"
-        >
-          <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center">
-            <ArrowRight className="h-5 w-5 text-blue-600" />
-          </div>
-          <span className="text-sm font-medium text-gray-900">
-            {t("action.buy")}
-          </span>
-        </button>
-        <button className="flex flex-col items-center gap-2 p-4 rounded-xl hover:bg-gray-50 transition-colors">
-          <div className="w-12 h-12 rounded-full bg-orange-50 flex items-center justify-center">
-            <CalendarPlus className="h-5 w-5 text-orange-600" />
-          </div>
-          <span className="text-sm font-medium text-gray-900">
-            {t("product.scheduleContribution")}
-          </span>
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function RiskCard({ sriRisk }: { sriRisk: number | null }) {
   const { t } = useTranslation();
   const level = sriRisk ?? 4;
@@ -229,14 +196,9 @@ export function ProductSidebar({
   description,
   performance,
 }: ProductSidebarProps) {
-  const router_onBuyClick = () => {
-    window.location.href = `/product/${instrument.id}/purchase`;
-  };
-
   return (
     <div className="space-y-6">
       <EvolutionCard instrument={instrument} performance={performance} />
-      <ActionsCard onBuyClick={router_onBuyClick} />
       <RiskCard sriRisk={instrument.sriRisk} />
     </div>
   );

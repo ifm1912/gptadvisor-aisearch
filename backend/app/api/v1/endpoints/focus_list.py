@@ -28,12 +28,16 @@ router = APIRouter()
 
 _refresh_timer: threading.Timer | None = None
 _refresh_lock = threading.Lock()
+_refresh_loop: asyncio.AbstractEventLoop | None = None
 _REFRESH_DELAY = 2.0  # seconds of inactivity before firing
 
 
 def _schedule_refresh() -> None:
     """Schedule (or reschedule) a debounced materialized view refresh."""
-    global _refresh_timer
+    global _refresh_timer, _refresh_loop
+    # Capture the running event loop (uvicorn's) so the timer thread can
+    # schedule the coroutine back on it instead of creating a new loop.
+    _refresh_loop = asyncio.get_running_loop()
     with _refresh_lock:
         if _refresh_timer is not None:
             _refresh_timer.cancel()
@@ -43,12 +47,17 @@ def _schedule_refresh() -> None:
 
 
 def _run_refresh() -> None:
-    """Execute the async refresh in a new event loop (timer thread)."""
+    """Schedule the async refresh on uvicorn's event loop (from timer thread)."""
     global _refresh_timer
     with _refresh_lock:
         _refresh_timer = None
     try:
-        asyncio.run(refresh_instruments_view())
+        if _refresh_loop is not None and _refresh_loop.is_running():
+            _refresh_loop.call_soon_threadsafe(
+                asyncio.ensure_future, refresh_instruments_view()
+            )
+        else:
+            logger.warning("No running event loop for background refresh")
     except Exception:
         logger.exception("Background refresh failed")
 
@@ -106,6 +115,7 @@ async def add_instruments(
     db: DatabaseDep,
 ) -> dict:
     count = await focus_list_service.add_instruments(db, name, body.instrument_ids)
+    await db.commit()
     _schedule_refresh()
     return {"added": count}
 
@@ -121,6 +131,7 @@ async def remove_instruments(
     db: DatabaseDep,
 ) -> dict:
     count = await focus_list_service.remove_instruments(db, name, body.instrument_ids)
+    await db.commit()
     _schedule_refresh()
     return {"removed": count}
 
@@ -136,6 +147,7 @@ async def rename_focus_list(
     db: DatabaseDep,
 ) -> dict:
     count = await focus_list_service.rename_list(db, name, body.new_name)
+    await db.commit()
     _schedule_refresh()
     return {"renamed": count}
 
@@ -151,4 +163,5 @@ async def delete_focus_list(
     db: DatabaseDep,
 ) -> None:
     await focus_list_service.delete_list(db, name)
+    await db.commit()
     _schedule_refresh()

@@ -6,9 +6,12 @@ import { Copy, Check } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { cn, langToLocale, getAssetTypeLabel } from "@/lib/utils";
 import { InstrumentLogo } from "@/components/ui/instrument-logo";
+import { FocusListSelector } from "./FocusListSelector";
+import { Button } from "@/components/ui/button";
 
 interface ProductHeaderProps {
   instrument: InstrumentInfo;
+  instrumentId: string;
   onBuyClick?: () => void;
 }
 
@@ -174,7 +177,7 @@ function AnnualizedReturnTable({ instrument }: { instrument: InstrumentInfo }) {
   );
 }
 
-export function ProductHeader({ instrument, onBuyClick }: ProductHeaderProps) {
+export function ProductHeader({ instrument, instrumentId, onBuyClick }: ProductHeaderProps) {
   const { t, lang } = useTranslation();
   const locale = langToLocale(lang);
 
@@ -253,6 +256,14 @@ export function ProductHeader({ instrument, onBuyClick }: ProductHeaderProps) {
                 )}
               </div>
             </div>
+          </div>
+
+          {/* Actions: star + buy */}
+          <div className="flex items-center gap-2 shrink-0">
+            <FocusListSelector instrumentId={instrumentId} />
+            <Button onClick={onBuyClick}>
+              {t("action.buy")}
+            </Button>
           </div>
         </div>
       </div>

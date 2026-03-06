@@ -45,7 +45,7 @@ export function PurchaseSuccess({ fundId, operationRef, productName }: PurchaseS
         >
           {t("purchase.backToProduct")}
         </Button>
-        <Button onClick={() => router.push("/")}>
+        <Button onClick={() => router.push("/explorar/fondos")}>
           {t("purchase.goToSearch")}
         </Button>
       </div>

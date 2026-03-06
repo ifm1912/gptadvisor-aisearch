@@ -63,6 +63,10 @@ export function useAddInstrumentsToFocusList() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["focus-lists"] });
+      // Refresh search results after backend materialized view updates (~3s)
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ["search"] });
+      }, 3000);
     },
   });
 }
@@ -98,6 +102,10 @@ export function useRemoveInstrumentsFromFocusList() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["focus-lists"] });
+      // Refresh search results after backend materialized view updates (~3s)
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ["search"] });
+      }, 3000);
     },
   });
 }
