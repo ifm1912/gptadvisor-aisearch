@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { cn, formatReturnES, formatTERES, getAssetTypeLabel, langToLocale } from "@/lib/utils";
 import { useTranslation, type TranslationKey } from "@/lib/i18n";
+import { useBrand } from "@/lib/brand";
 import { useProductDetail } from "@/lib/hooks";
 import { useSearchStore } from "@/lib/store";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -74,19 +75,40 @@ function HeroReturn({ value, label }: { value: number | null | undefined; label:
   );
 }
 
-function ExposureMiniList({ items }: { items: ExposureItem[] }) {
-  if (!items || items.length === 0) return <span className="text-gray-400 text-xs">-</span>;
+function ExposureMiniBar({ items }: { items: ExposureItem[] }) {
+  const { config } = useBrand();
+  const { t } = useTranslation();
+
+  if (!items || items.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-3 text-gray-300">
+        <Globe className="h-4 w-4 mb-1" />
+        <span className="text-[10px]">{t("chart.noData")}</span>
+      </div>
+    );
+  }
+
   const top3 = items.slice(0, 3);
+
   return (
-    <div className="space-y-1">
-      {top3.map((item) => (
-        <div key={item.name} className="flex items-center gap-1.5 text-xs">
-          <div
-            className="h-2 bg-primary/60 rounded-full"
-            style={{ width: `${Math.min(item.weight * 100, 100)}%`, minWidth: "8px", maxWidth: "60px" }}
-          />
-          <span className="text-gray-600 truncate max-w-[80px]">{item.name}</span>
-          <span className="text-gray-400 tabular-nums">{(item.weight * 100).toFixed(1)}%</span>
+    <div className="space-y-2 w-full px-1">
+      {top3.map((item, idx) => (
+        <div key={item.name}>
+          <div className="flex justify-between text-[11px] mb-0.5">
+            <span className="text-gray-600 truncate mr-2">{item.name}</span>
+            <span className="text-gray-400 tabular-nums whitespace-nowrap">
+              {(item.weight * 100).toFixed(1)}%
+            </span>
+          </div>
+          <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full"
+              style={{
+                width: `${Math.min(item.weight * 100, 100)}%`,
+                backgroundColor: config.chartColors[idx],
+              }}
+            />
+          </div>
         </div>
       ))}
     </div>
@@ -205,8 +227,9 @@ export function ComparePage() {
         {/* Hero 1Y return */}
         <div
           className="grid gap-4 mb-6"
-          style={{ gridTemplateColumns: `repeat(${numFunds}, 1fr)` }}
+          style={{ gridTemplateColumns: `180px repeat(${numFunds}, 1fr)` }}
         >
+          <div />
           {instruments.map((inst, idx) => (
             <HeroReturn key={idx} value={inst?.rate1Y} label={t("compare.return1y")} />
           ))}
@@ -333,20 +356,23 @@ export function ComparePage() {
       <CompareSection title={t("compare.exposures")} icon={<Globe className="h-5 w-5" />}>
         <CompareRow
           label={t("compare.topCountries")}
+          align="left"
           values={funds.map((f) => (
-            <ExposureMiniList items={f?.exposures?.country || []} />
+            <ExposureMiniBar items={f?.exposures?.country || []} />
           ))}
         />
         <CompareRow
           label={t("compare.topSectors")}
+          align="left"
           values={funds.map((f) => (
-            <ExposureMiniList items={f?.exposures?.equitySector || []} />
+            <ExposureMiniBar items={f?.exposures?.equitySector || []} />
           ))}
         />
         <CompareRow
           label={t("compare.topHoldings")}
+          align="left"
           values={funds.map((f) => (
-            <ExposureMiniList items={f?.exposures?.top10Positions || []} />
+            <ExposureMiniBar items={f?.exposures?.top10Positions || []} />
           ))}
         />
       </CompareSection>

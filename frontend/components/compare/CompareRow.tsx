@@ -8,20 +8,23 @@ interface CompareRowProps {
   values: React.ReactNode[];
   /** Index of the "best" column (highlighted), or -1 for no highlight */
   bestIndex?: number;
+  /** Alignment of value cells (default: "center") */
+  align?: "center" | "left";
   className?: string;
 }
 
-export function CompareRow({ label, values, bestIndex = -1, className }: CompareRowProps) {
+export function CompareRow({ label, values, bestIndex = -1, align = "center", className }: CompareRowProps) {
   return (
     <div className={cn("grid items-center border-b border-gray-100 py-3", className)}
-      style={{ gridTemplateColumns: `minmax(120px, 180px) repeat(${values.length}, 1fr)` }}
+      style={{ gridTemplateColumns: `180px repeat(${values.length}, 1fr)` }}
     >
       <span className="text-sm text-gray-500 pr-4">{label}</span>
       {values.map((val, i) => (
         <div
           key={i}
           className={cn(
-            "text-sm text-center px-2",
+            "text-sm px-2",
+            align !== "left" && "text-center",
             bestIndex === i && "font-semibold bg-green-50/80 rounded-md py-1 -my-1"
           )}
         >
