@@ -15,11 +15,19 @@ RUN pip install --no-cache-dir .
 COPY app/ ./app/
 COPY static/ ./static/
 
+# Copy default data/logos into paths outside volume mounts (seed on first run)
+COPY data/ ./data-defaults/
+COPY static/uploads/logos/ ./static-defaults/logos/
+
+# Entrypoint seeds defaults into volumes, then starts uvicorn
+COPY entrypoint.sh ./entrypoint.sh
+RUN chmod +x ./entrypoint.sh
+
 # Create non-root user and ensure writable directories
 RUN groupadd --system --gid 1001 appgroup && \
     useradd --system --uid 1001 --gid appgroup appuser && \
     mkdir -p /app/data && \
-    chown -R appuser:appgroup /app/data /app/static
+    chown -R appuser:appgroup /app/data /app/static /app/data-defaults /app/static-defaults
 
 EXPOSE 8000
 
@@ -28,4 +36,4 @@ USER appuser
 HEALTHCHECK --interval=30s --timeout=10s --retries=3 --start-period=15s \
     CMD curl -f http://localhost:8000/health || exit 1
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+ENTRYPOINT ["./entrypoint.sh"]
