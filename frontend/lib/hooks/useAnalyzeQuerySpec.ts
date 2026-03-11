@@ -35,22 +35,22 @@ export function useAnalyzeQuerySpec(lang?: string) {
   >({
     mutationFn: async ({ querySpec }) => {
       // Build context for the agent (limit to last N turns)
+      // Neutralize the last turn's aiResponse to prevent the LLM from
+      // repeating stale counts from the previous analysis
       const context =
         conversationHistory.length > 0
           ? {
-              conversationHistory: conversationHistory.slice(
-                -MAX_CONVERSATION_TURNS
-              ),
+              conversationHistory: conversationHistory
+                .slice(-MAX_CONVERSATION_TURNS)
+                .map((turn) => ({
+                  ...turn,
+                  aiResponse: "[see current results for accurate count]",
+                })),
             }
           : undefined;
 
-      // Wait a tick for lastResultCount to be updated from the table
-      await new Promise((resolve) => setTimeout(resolve, 100));
-
-      // Get the current result count from the store
-      const currentResultCount = useSearchStore.getState().lastResultCount || 0;
-
-      return api.analyzeQuerySpec(querySpec, currentResultCount, context, lang);
+      // resultCount=0 tells backend to re-execute the query and get the real count
+      return api.analyzeQuerySpec(querySpec, 0, context, lang);
     },
     onMutate: () => {
       // NOTE: We do NOT call setLoading(true) here because:

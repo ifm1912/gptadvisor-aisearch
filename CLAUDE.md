@@ -1,5 +1,11 @@
 # Claude Code - GPTAdvisor AI Search
 
+## CRITICAL RULES
+
+- **NEVER operate on the production server** (SSH, Docker, deploys) unless the user **explicitly** says "production" or "producción". By default, all commands (build, deploy, run) are LOCAL.
+
+---
+
 ## Project Overview
 
 Investment fund search system with natural language queries. A ReAct agent (LangGraph) interprets user queries, generates structured filters (QuerySpec), and executes searches on PostgreSQL with ~50,000 funds.

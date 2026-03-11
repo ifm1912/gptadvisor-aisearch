@@ -27,6 +27,8 @@ interface Column {
   label: string;
   sortable?: boolean;
   width: string;
+  headerClassName?: string;
+  cellClassName?: string;
   render?: (value: any, instrument: Instrument) => React.ReactNode;
 }
 
@@ -86,7 +88,7 @@ const GROUPED_HEADERS: Record<TableViewTab, GroupedHeader[]> = {
 // ── Min-width per tab ────────────────────────────────────────────────────────
 
 const TAB_MIN_WIDTH: Record<TableViewTab, string> = {
-  general: "min-w-[1080px]",
+  general: "min-w-[960px]",
   rentabilidades: "min-w-[1100px]",
   comisiones: "min-w-[900px]",
   mercado: "min-w-[950px]",
@@ -219,7 +221,7 @@ function RowActionsMenu({
       <PopoverTrigger asChild>
         <button
           onClick={(e) => e.stopPropagation()}
-          className="p-1 rounded hover:bg-gray-100 transition-colors"
+          className="flex h-8 w-8 items-center justify-center rounded-md hover:bg-gray-100 transition-colors"
           aria-label={t("table.moreOptions")}
         >
           <MoreVertical className="h-4 w-4 text-text-muted" />
@@ -304,8 +306,12 @@ function actionsColumn(t: (key: TranslationKey) => string, router: AppRouterInst
     label: "",
     sortable: false,
     width: "w-[40px]",
+    headerClassName: "pl-1 pr-4",
+    cellClassName: "pl-1 pr-4",
     render: (_value, instrument) => (
-      <RowActionsMenu instrument={instrument} router={router} t={t} />
+      <div className="flex justify-end">
+        <RowActionsMenu instrument={instrument} router={router} t={t} />
+      </div>
     ),
   };
 }
@@ -315,19 +321,24 @@ function buyColumn(t: (key: TranslationKey) => string, router: AppRouterInstance
     key: "buy",
     label: "",
     sortable: false,
-    width: "w-[110px]",
+    width: "w-[48px]",
+    headerClassName: "pl-1.5 pr-1",
+    cellClassName: "pl-1.5 pr-1",
     render: (_value, instrument) => (
-      <Button
-        size="sm"
-        className="h-8 gap-1.5 bg-primary text-white hover:bg-primary/90"
-        onClick={(e) => {
-          e.stopPropagation();
-          router.push(`/product/${instrument.id}/purchase`);
-        }}
-      >
-        <ShoppingCart className="h-3.5 w-3.5" />
-        {t("action.buy")}
-      </Button>
+      <div className="flex justify-end">
+        <Button
+          size="icon-sm"
+          className="shrink-0 bg-primary text-white hover:bg-primary/90"
+          aria-label={t("action.buy")}
+          title={t("action.buy")}
+          onClick={(e) => {
+            e.stopPropagation();
+            router.push(`/product/${instrument.id}/purchase`);
+          }}
+        >
+          <ShoppingCart className="h-3.5 w-3.5" />
+        </Button>
+      </div>
     ),
   };
 }
@@ -338,22 +349,21 @@ function getColumns(t: (key: TranslationKey) => string, router: AppRouterInstanc
   const name = nameColumn(t);
   const actions = actionsColumn(t, router);
   const buy = buyColumn(t, router);
+  const trailingActions = [buy, actions];
 
   switch (viewTab) {
     case "general":
       return [
         name,
         { key: "product_type", label: t("table.type"), sortable: true, width: "w-[90px]", render: (v) => <span className="text-sm text-text-secondary">{getProductTypeLabel(v || "", t)}</span> },
-        { key: "currency", label: t("table.currency"), sortable: true, width: "w-[50px]", render: (v) => renderText(v) },
+        { key: "currency", label: t("table.currency"), sortable: true, width: "w-[72px]", render: (v) => renderText(v) },
         { key: "asset_type", label: t("table.category"), sortable: true, width: "w-[110px]", render: (v) => <span className="text-sm text-text-secondary">{getAssetTypeLabel(v || "", t)}</span> },
-        { key: "risk", label: t("table.riskLevel"), sortable: true, width: "w-[60px]", render: (v) => <span className="text-sm text-text-secondary tabular-nums">{v != null ? `${v}/7` : "-"}</span> },
         { key: "ytd_rate_of_return", label: new Date().getFullYear().toString(), sortable: true, width: "w-[70px]", render: (v) => renderReturn(v) },
         { key: "rate_1y", label: "1A", sortable: true, width: "w-[60px]", render: (v) => renderReturn(v) },
         { key: "rate_3ya", label: "3A", sortable: true, width: "w-[60px]", render: (v) => renderReturn(v) },
         { key: "rate_5ya", label: "5A", sortable: true, width: "w-[60px]", render: (v) => renderReturn(v) },
         { key: "total_expense_ratio", label: t("table.ter"), sortable: true, width: "w-[65px]", render: (v) => <span className="text-sm text-text-secondary tabular-nums">{formatTERES(v)}</span> },
-        actions,
-        buy,
+        ...trailingActions,
       ];
 
     case "rentabilidades":
@@ -369,8 +379,7 @@ function getColumns(t: (key: TranslationKey) => string, router: AppRouterInstanc
         { key: "performance_2024", label: "2024", sortable: true, width: "w-[70px]", render: (v) => renderReturn(v) },
         { key: "performance_2023", label: "2023", sortable: true, width: "w-[70px]", render: (v) => renderReturn(v) },
         { key: "performance_2022", label: "2022", sortable: true, width: "w-[70px]", render: (v) => renderReturn(v) },
-        actions,
-        buy,
+        ...trailingActions,
       ];
 
     case "comisiones":
@@ -379,8 +388,7 @@ function getColumns(t: (key: TranslationKey) => string, router: AppRouterInstanc
         { key: "total_expense_ratio", label: t("table.ter"), sortable: true, width: "w-[100px]", render: (v) => <span className="text-sm text-text-secondary tabular-nums">{formatTERES(v)}</span> },
         { key: "management_fee", label: t("table.managementFee"), sortable: true, width: "w-[120px]", render: (v) => <span className="text-sm text-text-secondary tabular-nums">{formatTERES(v)}</span> },
         { key: "performance_fee", label: t("table.performanceFee"), sortable: true, width: "w-[120px]", render: (v) => <span className="text-sm text-text-secondary tabular-nums">{formatTERES(v)}</span> },
-        actions,
-        buy,
+        ...trailingActions,
       ];
 
     case "mercado":
@@ -392,8 +400,7 @@ function getColumns(t: (key: TranslationKey) => string, router: AppRouterInstanc
         { key: "market_code", label: t("table.marketCode"), sortable: true, width: "w-[100px]", render: (v) => renderText(v) },
         { key: "geography", label: t("table.geography"), sortable: true, width: "w-[110px]", render: (v) => renderText(v) },
         { key: "sector_or_theme", label: t("table.sector"), sortable: true, width: "w-[120px]", render: (v) => renderText(v) },
-        actions,
-        buy,
+        ...trailingActions,
       ];
 
     case "operativa":
@@ -406,8 +413,7 @@ function getColumns(t: (key: TranslationKey) => string, router: AppRouterInstanc
         { key: "nav_hedge_indicator", label: t("table.navHedge"), sortable: true, width: "w-[95px]", render: (v) => renderIndicator(v) },
         { key: "fund_closing_status", label: t("table.closingStatus"), sortable: true, width: "w-[80px]", render: (v) => renderText(v) },
         { key: "distribution_type", label: t("table.distributionType"), sortable: true, width: "w-[100px]", render: (v) => renderText(v) },
-        actions,
-        buy,
+        ...trailingActions,
       ];
 
     case "ratios":
@@ -426,8 +432,7 @@ function getColumns(t: (key: TranslationKey) => string, router: AppRouterInstanc
         { key: "alpha_1y", label: "α 1A", sortable: true, width: "w-[65px]", render: (v) => renderRatio(v) },
         { key: "alpha_3y", label: "α 3A", sortable: true, width: "w-[65px]", render: (v) => renderRatio(v) },
         { key: "beta_1y", label: "β 1A", sortable: true, width: "w-[65px]", render: (v) => renderRatio(v) },
-        actions,
-        buy,
+        ...trailingActions,
       ];
 
     case "otros":
@@ -441,8 +446,7 @@ function getColumns(t: (key: TranslationKey) => string, router: AppRouterInstanc
         { key: "fixed_income_term", label: t("table.fiTerm"), sortable: true, width: "w-[90px]", render: (v) => renderText(v) },
         { key: "fixed_income_type", label: t("table.fiType"), sortable: true, width: "w-[90px]", render: (v) => renderText(v) },
         { key: "fixed_income_credit_quality", label: t("table.fiCreditQuality"), sortable: true, width: "w-[90px]", render: (v) => renderText(v) },
-        actions,
-        buy,
+        ...trailingActions,
       ];
   }
 }
@@ -520,9 +524,9 @@ export function DataTable({ className, viewTab = "general" }: DataTableProps) {
   const getSortIcon = (columnKey: string) => {
     if (!isRelevanceMode && currentSort?.column === columnKey) {
       const Icon = currentSort.direction === "ASC" ? ArrowUp : ArrowDown;
-      return <Icon className="h-4 w-4 text-primary" />;
+      return <Icon className="h-4 w-4 shrink-0 text-primary" />;
     }
-    return <ArrowUpDown className="h-4 w-4 text-text-muted" />;
+    return <ArrowUpDown className="h-4 w-4 shrink-0 text-text-muted" />;
   };
 
   if (isPending || isAILoading) {
@@ -549,7 +553,7 @@ export function DataTable({ className, viewTab = "general" }: DataTableProps) {
             <thead className="bg-background-sidebar">
               <tr>
                 {columns.map((col) => (
-                  <th key={col.key} className={cn("px-3 py-2", col.width)}>
+                  <th key={col.key} className={cn("py-2", col.headerClassName ?? "px-3", col.width)}>
                     <Skeleton className="h-4 w-full" />
                   </th>
                 ))}
@@ -559,7 +563,7 @@ export function DataTable({ className, viewTab = "general" }: DataTableProps) {
               {Array.from({ length: 10 }).map((_, i) => (
                 <tr key={i}>
                   {columns.map((col) => (
-                    <td key={col.key} className={cn("px-3 py-3", col.width)}>
+                    <td key={col.key} className={cn("py-3", col.cellClassName ?? "px-3", col.width)}>
                       <Skeleton className="h-6 w-full" />
                     </td>
                   ))}
@@ -686,15 +690,16 @@ export function DataTable({ className, viewTab = "general" }: DataTableProps) {
                       <th
                         key={column.key}
                         className={cn(
-                          "px-3 py-2 text-left text-xs font-semibold text-text-secondary tracking-wider",
+                          "py-2 text-left text-xs font-semibold text-text-secondary tracking-wider",
+                          column.headerClassName ?? "px-3",
                           column.width,
                           column.sortable &&
                             "cursor-pointer select-none hover:text-text-primary transition-colors"
                         )}
                         onClick={() => column.sortable && toggleSort(column.key)}
                       >
-                        <div className="flex items-center gap-1.5">
-                          <span>{column.label}</span>
+                        <div className="flex items-center gap-1 min-w-0">
+                          <span className="truncate">{column.label}</span>
                           {column.sortable && getSortIcon(column.key)}
                         </div>
                       </th>
@@ -747,7 +752,7 @@ export function DataTable({ className, viewTab = "general" }: DataTableProps) {
                         {columns.map((column) => (
                           <td
                             key={column.key}
-                            className={cn("px-3 py-3", column.width)}
+                            className={cn("py-3", column.cellClassName ?? "px-3", column.width)}
                           >
                             {column.render
                               ? column.render(

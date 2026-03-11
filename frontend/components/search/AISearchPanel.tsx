@@ -315,7 +315,7 @@ function SuggestionChipsContent({
 
       {/* Follow-up list (vertical, Perplexity-style) */}
       {followUps.length > 0 && (
-        <div className="flex flex-col gap-0.5 px-4 pb-2">
+        <div className="flex flex-col items-start gap-1.5 px-4 pb-2">
           {followUps.map((followUp, index) => {
             const isActive = activeFollowUp?.fullQuery === followUp.fullQuery && isSearching;
             const isOtherActive = activeFollowUp !== null && activeFollowUp.fullQuery !== followUp.fullQuery && isSearching;
@@ -327,15 +327,16 @@ function SuggestionChipsContent({
                 disabled={isSearching}
                 title={followUp.fullQuery}
                 className={cn(
-                  "flex items-center gap-2 px-3 py-2 rounded-lg",
+                  "inline-flex items-center gap-2 px-3 py-1.5 rounded-lg w-fit",
                   "text-sm text-left",
                   "transition-all duration-200",
                   "opacity-0 animate-slide-in",
                   isActive
-                    ? "bg-primary/10 text-primary"
+                    ? "bg-primary/10 text-primary border border-primary/20"
                     : [
                         "text-text-secondary",
-                        "hover:bg-primary/5 hover:text-primary",
+                        "border border-gray-200 bg-gray-50/70",
+                        "hover:bg-primary/5 hover:text-primary hover:border-primary/20",
                       ],
                   isOtherActive && "opacity-40 cursor-not-allowed"
                 )}

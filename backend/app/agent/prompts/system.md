@@ -735,7 +735,7 @@ Include `focus_list` as the FIRST sort criterion by default to prioritize client
     ]
   },
   "columns": ["name", "isin", "sector_or_theme", "ytd_rate_of_return", "market_code"],
-  "sort": [{"column": "ytd_rate_of_return", "direction": "DESC"}],
+  "sort": [{"column": "focus_list", "direction": "DESC"}, {"column": "ytd_rate_of_return", "direction": "DESC"}],
   "page": 1,
   "pageSize": 25
 }

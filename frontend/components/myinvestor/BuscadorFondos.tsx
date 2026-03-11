@@ -2,8 +2,9 @@
 
 import React, { useCallback, useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Search, SlidersHorizontal, Loader2, X, RotateCcw, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, generateId } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store";
 import { useSearchQuery, useZeroResultsAISearch, useNLSearchStream } from "@/lib/hooks";
 import { useTranslation } from "@/lib/i18n";
@@ -71,6 +72,7 @@ function getSortLabel(sort: SortCriteria, t: (key: string) => string): string {
 export function BuscadorFondos() {
   const { t } = useTranslation();
   const { config } = useBrand();
+  const router = useRouter();
 
   /* ── Store state ── */
   const quickSearchTerm = useSearchStore((state) => state.quickSearchTerm);
@@ -103,6 +105,13 @@ export function BuscadorFondos() {
   const [pendingAISearch, setPendingAISearch] = useState(false);
   const [activeViewTab, setActiveViewTab] = useState<TableViewTab>("general");
   const [retailFiltersOpen, setRetailFiltersOpen] = useState(false);
+  const [isNavigating, setIsNavigating] = useState(false);
+
+  const handleNewSearch = useCallback(() => {
+    if (isNavigating) return;
+    setIsNavigating(true);
+    router.push(`/explorar/fondos/s/${generateId()}`);
+  }, [isNavigating, router]);
 
   const totalCount = data?.pagination?.totalCount ?? 0;
 
@@ -214,7 +223,7 @@ export function BuscadorFondos() {
                   </span>
                 </p>
                 <button
-                  onClick={clearAllFilters}
+                  onClick={handleNewSearch}
                   className={cn(
                     "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg",
                     "text-xs font-medium text-gray-500",

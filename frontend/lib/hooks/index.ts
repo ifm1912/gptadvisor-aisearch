@@ -10,6 +10,9 @@ export { useExposureOptions } from "./useExposureOptions";
 export { useColumnOptions } from "./useColumnOptions";
 export { useGetFundsByIds } from "./useGetFundsByIds";
 
+// Search session
+export { useSearchSession } from "./useSearchSession";
+
 // Home state hooks
 export { useRecentlyViewed } from "./useRecentlyViewed";
 export { useFeaturedFunds, useRecentlyViewedFunds } from "./useFeaturedFunds";

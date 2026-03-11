@@ -18,7 +18,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.input_sanitizer import sanitize_user_query
 from app.query_builder import compile_query
-from app.schemas.query import QuerySpec
+from app.query_builder.operators import COLUMN_TYPES
+from app.schemas.query import QuerySpec, FilterCondition, FilterGroup
 from app.schemas.search import SearchContext
 
 from .prompts import load_system_prompt
@@ -486,6 +487,78 @@ def _log_perf_summary(request_type: str, start_time: float, response: AgentRespo
     )
 
 
+# Common LLM column name mistakes → correct column names
+COLUMN_ALIASES: dict[str, str] = {
+    "volatility_1y": "standard_deviation_1y",
+    "volatility_3y": "standard_deviation_3y",
+    "volatility_5y": "standard_deviation_5y",
+    "ter": "total_expense_ratio",
+    "expense_ratio": "total_expense_ratio",
+    "return_1y": "rate_1y",
+    "return_3y": "rate_3ya",
+    "return_5y": "rate_5ya",
+    "return_ytd": "ytd_rate_of_return",
+}
+
+
+def _fix_column_in_filter(node: FilterCondition | FilterGroup) -> None:
+    """Recursively fix column aliases in a filter tree (mutates in place)."""
+    if isinstance(node, FilterCondition):
+        if node.column and node.column in COLUMN_ALIASES:
+            logger.info(f"Auto-correcting column alias: {node.column} → {COLUMN_ALIASES[node.column]}")
+            node.column = COLUMN_ALIASES[node.column]
+    elif isinstance(node, FilterGroup):
+        for child in node.children:
+            _fix_column_in_filter(child)
+
+
+def _fix_column_aliases(query_spec: QuerySpec) -> QuerySpec:
+    """Auto-correct known column aliases in filters, sort, and columns."""
+    # Fix filters
+    _fix_column_in_filter(query_spec.filters)
+
+    # Fix sort criteria (SortCriteria objects with .column attribute)
+    for sort_item in query_spec.sort:
+        if sort_item.column in COLUMN_ALIASES:
+            logger.info(f"Auto-correcting sort column: {sort_item.column} → {COLUMN_ALIASES[sort_item.column]}")
+            sort_item.column = COLUMN_ALIASES[sort_item.column]
+
+    # Fix columns list
+    query_spec.columns = [COLUMN_ALIASES.get(c, c) for c in query_spec.columns]
+
+    return query_spec
+
+
+def _collect_column_names(node: FilterCondition | FilterGroup) -> list[str]:
+    """Recursively collect all column names used in filters."""
+    columns = []
+    if isinstance(node, FilterCondition):
+        if node.type == "column" and node.column:
+            columns.append(node.column)
+    elif isinstance(node, FilterGroup):
+        for child in node.children:
+            columns.extend(_collect_column_names(child))
+    return columns
+
+
+def _validate_column_names(query_spec: QuerySpec) -> bool:
+    """Validate that all column names in the QuerySpec exist in COLUMN_TYPES."""
+    # Check filter columns
+    filter_columns = _collect_column_names(query_spec.filters)
+    for col in filter_columns:
+        if col not in COLUMN_TYPES:
+            logger.warning(f"Invalid column in filters: {col}")
+            return False
+
+    # Check sort columns
+    for sort_item in query_spec.sort:
+        if sort_item.column not in COLUMN_TYPES:
+            logger.warning(f"Invalid column in sort: {sort_item.column}")
+            return False
+
+    return True
+
+
 def _has_empty_children(node: dict) -> bool:
     """Check if a filter node has empty children (invalid structure)."""
     if isinstance(node, dict):
@@ -507,7 +580,15 @@ async def _validate_single_queryspec(db: AsyncSession, query_spec: QuerySpec, in
         Tuple of (index, is_valid)
     """
     try:
-        # First check for structural issues (empty children arrays)
+        # 1. Auto-correct known column aliases
+        query_spec = _fix_column_aliases(query_spec)
+
+        # 2. Validate that all column names exist
+        if not _validate_column_names(query_spec):
+            logger.warning(f"[PERF] Follow-up #{index} querySpec has invalid column names")
+            return (index, False)
+
+        # 3. Check for structural issues (empty children arrays)
         filters_dict = query_spec.filters.model_dump()
         if _has_empty_children(filters_dict):
             logger.warning(f"[PERF] Follow-up #{index} querySpec has empty children group")
@@ -518,6 +599,12 @@ async def _validate_single_queryspec(db: AsyncSession, query_spec: QuerySpec, in
         count_result = await db.execute(text(compiled.count_sql), compiled.params)
         count = count_result.scalar() or 0
         logger.debug(f"[PERF] Follow-up #{index} querySpec validated: {count} results")
+
+        # 4. Reject follow-ups with 0 results (useless for the user)
+        if count == 0:
+            logger.warning(f"[PERF] Follow-up #{index} querySpec returned 0 results, rejecting")
+            return (index, False)
+
         return (index, True)
     except Exception as e:
         logger.warning(f"[PERF] Follow-up #{index} querySpec invalid: {e}")

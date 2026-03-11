@@ -7,6 +7,7 @@ import type {
   SortCriteria,
 } from "@/types";
 import type { ConversationTurn, FollowUpSuggestion } from "@/types/api";
+import type { SearchSession } from "./search-session";
 
 // Special ID for the search text filter group
 const SEARCH_TEXT_GROUP_ID = "search_text_group";
@@ -235,6 +236,10 @@ interface SearchState {
   addToComparison: (id: string) => void;
   removeFromComparison: (id: string) => void;
   clearComparison: () => void;
+
+  // Session Actions
+  resetToSession: (session: SearchSession) => void;
+  resetToEmpty: () => void;
 }
 
 // Default columns for instruments — includes ALL fields any tab may need
@@ -403,6 +408,11 @@ export const useSearchStore = create<SearchState>((set, get) => ({
           logicalOperator: "AND" as const,
           children: [],
         },
+        // Restore default sort with focus_list priority
+        sort: [
+          { column: "focus_list", direction: "DESC" },
+          { column: "ytd_rate_of_return", direction: "DESC" },
+        ],
         page: 1,
       },
     })),
@@ -522,4 +532,36 @@ export const useSearchStore = create<SearchState>((set, get) => ({
     })),
 
   clearComparison: () => set({ comparisonIds: [] }),
+
+  // Session Actions
+  resetToSession: (session) =>
+    set({
+      querySpec: {
+        ...session.querySpec,
+        columns: DEFAULT_COLUMNS,
+      },
+      quickSearchTerm: session.quickSearchTerm,
+      aiMessage: session.aiMessage,
+      followUps: session.followUps,
+      userQuery: session.userQuery,
+      conversationHistory: session.conversationHistory,
+      searchDescription: session.searchDescription,
+      isLoading: false,
+      isAIThinking: false,
+    }),
+
+  resetToEmpty: () =>
+    set({
+      querySpec: initialQuerySpec,
+      quickSearchTerm: "",
+      aiMessage: null,
+      followUps: [],
+      userQuery: null,
+      conversationHistory: [],
+      aiSuggestionsExpanded: false,
+      searchDescription: null,
+      isLoading: false,
+      isAIThinking: false,
+      lastResultCount: null,
+    }),
 }));

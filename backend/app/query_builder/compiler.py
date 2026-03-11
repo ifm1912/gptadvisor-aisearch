@@ -177,11 +177,10 @@ class QueryCompiler:
                 columns_set.add(sort.column)
                 columns.append(f"i.{sort.column}")
 
-        # Add focus_list priority expression if sorted by focus_list
-        if any(s.column == "focus_list" for s in query_spec.sort):
-            columns.append(
-                "(CASE WHEN i.focus_list IS NOT NULL THEN 0 ELSE 1 END) AS _focus_list_priority"
-            )
+        # Always add focus_list priority expression so favorites appear first
+        columns.append(
+            "(CASE WHEN i.focus_list IS NOT NULL THEN 0 ELSE 1 END) AS _focus_list_priority"
+        )
 
         # Add internal relevance score if fuzzy search is active
         # Required for SELECT DISTINCT + ORDER BY relevance
@@ -493,6 +492,11 @@ class QueryCompiler:
         """Build ORDER BY clause from user sorting criteria."""
         order_parts: list[str] = []
 
+        # Prioritize focus_list items first when focus_list is in the sort criteria
+        has_focus_list_sort = any(s.column == "focus_list" for s in query_spec.sort)
+        if has_focus_list_sort:
+            order_parts.append("_focus_list_priority ASC")
+
         # If fuzzy search is active, order by relevance score first
         if self._fuzzy_terms and self._fuzzy_columns:
             order_parts.append("_relevance_score DESC")
@@ -500,7 +504,7 @@ class QueryCompiler:
         # Add user-specified sorting with NULLS LAST to ensure NULLs appear at the end
         for sort in query_spec.sort:
             if sort.column == "focus_list":
-                order_parts.append("_focus_list_priority ASC")
+                continue  # handled as _focus_list_priority above
             else:
                 order_parts.append(f"i.{sort.column} {sort.direction} NULLS LAST")
 

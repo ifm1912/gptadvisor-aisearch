@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import re
 import time
 from collections import defaultdict
 from collections.abc import AsyncGenerator
@@ -64,6 +65,45 @@ def _convert_follow_ups(agent_response) -> list[dict]:
 def _get_active_entity() -> str:
     """Get entity name from active brand profile, falling back to 'Santander'."""
     return brand_service.get_active_profile().get("entity") or "Santander"
+
+
+def _fix_stale_count(ai_message: str, real_count: int) -> str:
+    """
+    Replace any stale result count in the AI message with the real count.
+
+    The LLM sometimes echoes counts from conversation history instead of
+    using the actual result count we provided. This post-processes the
+    ai_message to fix that.
+
+    Only replaces counts that appear in bold (**N fondos** or **N funds**)
+    pattern, which is the standard format used by the LLM.
+    """
+    def _format_count(n: int) -> str:
+        """Format count with dots as thousands separator (Spanish style)."""
+        return f"{n:,}".replace(",", ".")
+
+    real_formatted = _format_count(real_count)
+
+    # Pattern: number (with optional dots/commas as thousands separators)
+    # followed by common fund-related words in English or Spanish
+    # This matches patterns like "4,158 funds", "4.158 fondos", "1,606 equity funds"
+    pattern = r'([\d][,.\d]*)\s+(fond\w+|funds?\b|ETFs?\b|instrument\w+|result\w+|product\w+|opcione\w+)'
+
+    def replacer(match: re.Match) -> str:
+        found_num_str = match.group(1)
+        # Normalize: remove dots/commas to get raw number
+        raw = found_num_str.replace(".", "").replace(",", "")
+        try:
+            found_num = int(raw)
+        except ValueError:
+            return match.group(0)
+        # Only replace if the number is wrong and looks like a count (> 0)
+        if found_num != real_count and found_num > 0:
+            logger.info(f"Fixing stale count in ai_message: {found_num} → {real_count}")
+            return f"{real_formatted} {match.group(2)}"
+        return match.group(0)
+
+    return re.sub(pattern, replacer, ai_message)
 
 
 class SearchService:
@@ -573,11 +613,14 @@ class SearchService:
 Applied QuerySpec:
 {query_spec_json}
 
-Result count: {result_count}{sample_text}
+CURRENT RESULT COUNT: {result_count}
+{sample_text}
+
+CRITICAL: The current search returns exactly {result_count} results. You MUST use this number ({result_count}) in your ai_message. Any other count from conversation history is STALE and WRONG. The filters have changed since the last turn.
 
 Analyze these results and provide follow-up suggestions. Remember:
 1. Return the SAME applied_query_spec as query_spec (no changes)
-2. Generate ai_message explaining what was found (use insights from the sample data)
+2. Generate ai_message explaining what was found — mention {result_count} results
 3. Generate follow_ups with NEW querySpecs (building on the applied one)
 4. Generate search_description summarizing the current search"""
 
@@ -588,8 +631,11 @@ Analyze these results and provide follow-up suggestions. Remember:
 
             logger.info(f"Agent analysis complete: {agent_response.ai_message}")
 
+            # Post-process: fix stale count in ai_message if the LLM ignored our instruction
+            ai_message = _fix_stale_count(agent_response.ai_message, result_count)
+
             return AnalyzeResponse(
-                ai_message=agent_response.ai_message,
+                ai_message=ai_message,
                 explanation=agent_response.explanation,
                 follow_ups=_convert_follow_ups(agent_response),
                 search_description=agent_response.search_description,

@@ -173,7 +173,7 @@ export function ProductSearchBar({ className }: ProductSearchBarProps) {
     // Sets query context and runs AI search from product context
     setUserQuery(query);
     searchNL(query);
-    router.push("/");
+    router.push("/explorar/fondos");
     setSearchTerm("");
     setIsFocused(false);
     setResults([]);

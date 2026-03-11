@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cn, getInitials } from "@/lib/utils";
 import { useLogoRegistry } from "@/lib/logo-registry";
 
@@ -128,6 +128,14 @@ export function InstrumentLogo({
   const registry = useLogoRegistry();
 
   const urls = buildLogoUrls(registry, ticker, managementCompany, isin);
+  const urlsKey = urls.join("|");
+
+  useEffect(() => {
+    // The registry arrives asynchronously. If a fallback already failed before
+    // the custom override is loaded, restart from the highest-priority source.
+    setUrlIndex(0);
+  }, [urlsKey]);
+
   const currentUrl = urls[urlIndex];
 
   if (currentUrl) {

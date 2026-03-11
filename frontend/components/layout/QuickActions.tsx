@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Wallet,
@@ -17,6 +18,7 @@ interface ActionItem {
   labelKey: TranslationKey;
   icon: typeof ArrowRight;
   color: string;
+  href?: string;
 }
 
 const ACTIONS: ActionItem[] = [
@@ -25,7 +27,7 @@ const ACTIONS: ActionItem[] = [
   { labelKey: "quickActions.bizum", icon: Percent, color: "#7B5EA7" },
   { labelKey: "quickActions.bringFunds", icon: ArrowDownToLine, color: "#E8636A" },
   { labelKey: "quickActions.schedule", icon: CalendarClock, color: "#2BA89E" },
-  { labelKey: "quickActions.buyFunds", icon: TrendingUp, color: "#3B5998" },
+  { labelKey: "quickActions.buyFunds", icon: TrendingUp, color: "#3B5998", href: "/explorar/fondos" },
 ];
 
 interface PromoItem {
@@ -45,6 +47,7 @@ interface QuickActionsProps {
 
 export function QuickActions({ pushBelowBand = false }: QuickActionsProps) {
   const { t } = useTranslation();
+  const router = useRouter();
   const [dismissedPromos, setDismissedPromos] = useState<Set<string>>(new Set());
 
   const dismissPromo = (id: string) => {
@@ -61,9 +64,10 @@ export function QuickActions({ pushBelowBand = false }: QuickActionsProps) {
           {t("quickActions.title")}
         </h4>
         <div className="grid grid-cols-2 gap-4">
-          {ACTIONS.map(({ labelKey, icon: Icon, color }) => (
+          {ACTIONS.map(({ labelKey, icon: Icon, color, href }) => (
             <button
               key={labelKey}
+              onClick={href ? () => router.push(href) : undefined}
               className="flex flex-col items-center gap-2 p-3 rounded-xl hover:bg-gray-50 transition-colors group"
             >
               <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center group-hover:bg-gray-100 transition-colors">
