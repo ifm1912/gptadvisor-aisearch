@@ -160,11 +160,11 @@ export function BuscadorFondos() {
       const trimmed = inputValue.trim();
       if (!trimmed) return;
 
-      // Heuristic: if the text has 3+ words and doesn't look like an ISIN, treat as NL query
+      // Heuristic: if the text has 2+ words and doesn't look like an ISIN, treat as NL query
       const words = trimmed.split(/\s+/);
       const looksLikeISIN = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/i.test(trimmed);
 
-      if (words.length >= 3 && !looksLikeISIN) {
+      if (words.length >= 2 && !looksLikeISIN) {
         // Natural language search
         searchNL(trimmed);
       } else {

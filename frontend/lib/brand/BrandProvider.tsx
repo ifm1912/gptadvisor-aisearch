@@ -154,7 +154,7 @@ export function BrandProvider({ defaultBrandId, children }: BrandProviderProps) 
 
         const logoSrc = data.logo?.src
           ? resolveImageUrl(data.logo.src)
-          : defaultBrand?.assets.logo.src ?? "/img/gptadvisor-logo.png";
+          : defaultBrand?.assets.logo.src ?? "/img/myinvestor-logo.svg";
 
         const faviconSrc = data.favicon
           ? resolveImageUrl(data.favicon)
@@ -167,7 +167,7 @@ export function BrandProvider({ defaultBrandId, children }: BrandProviderProps) 
           secondaryColor: data.secondaryColor,
           logo: data.logo
             ? { src: logoSrc, width: data.logo.width, height: data.logo.height, alt: "Logo" }
-            : defaultBrand?.assets.logo ?? { src: "/img/gptadvisor-logo.png", width: 144, height: 32, alt: "Logo" },
+            : defaultBrand?.assets.logo ?? { src: "/img/myinvestor-logo.svg", width: 160, height: 32, alt: "MyInvestor" },
           favicon: faviconSrc,
           lang: data.lang ?? "es",
           fonts: data.fonts ? {

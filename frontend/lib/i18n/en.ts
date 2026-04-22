@@ -715,6 +715,12 @@ export const en: Record<keyof typeof es, string> = {
   "purchase.successMessage": "Your order for {name} has been registered successfully.",
   "purchase.reference": "Operation reference",
   "purchase.demoReminder": "Remember: this is a demo operation. No real order was executed.",
+  "purchase.titleBuy": "Buy",
+  "purchase.titleSubscription": "Subscription",
+  "purchase.amountToSubscribe": "Amount to subscribe",
+  "purchase.amountOrShares": "Amount or shares",
+  "purchase.amountOrStocks": "Amount or stocks",
+  "purchase.tradingFee": "Trading fee",
   "purchase.goToSearch": "Go to search",
 
   // ── Admin ───────────────────────────────────────────────────────────────

@@ -31,7 +31,9 @@ const ALL_FILTERS = getAllFilters();
  * Always regenerates using the centralized function to ensure consistency
  */
 function getFilterLabel(filter: FilterCondition, t?: (key: string) => string): string {
-  // Always generate label using centralized function for consistency
+  // If a custom displayLabel is set (e.g. from AI search), use it directly
+  if (filter.displayLabel) return filter.displayLabel;
+  // Otherwise generate label using centralized function
   return generateFilterDisplayLabel(filter, ALL_FILTERS, t);
 }
 

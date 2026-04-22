@@ -189,7 +189,7 @@ export function PurchasePage({ fundId }: PurchasePageProps) {
           <div className="flex items-center gap-3">
             <div className="w-1 h-8 bg-primary rounded-full" />
             <h1 className="text-2xl font-bold text-text-primary">
-              {config.title}
+              {t(config.title)}
             </h1>
           </div>
 

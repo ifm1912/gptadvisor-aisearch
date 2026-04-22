@@ -3,36 +3,36 @@ import type { AccountInfo, ProductPurchaseConfig } from "@/types/purchase";
 const PURCHASE_CONFIGS: Record<string, ProductPurchaseConfig> = {
   IF: {
     operationType: "subscription",
-    title: "Compra",
-    amountLabel: "Importe a suscribir",
+    title: "purchase.titleBuy",
+    amountLabel: "purchase.amountToSubscribe",
     supportsPeriodicSubscription: true,
     supportsOrderType: false,
     supportsAmountMode: false,
     defaultAmountMode: "amount",
-    commissionLabel: "Comisión de suscripción",
-    estimatedDateLabel: "Fecha estimada de ejecución",
+    commissionLabel: "purchase.subscriptionFee",
+    estimatedDateLabel: "purchase.estimatedDate",
   },
   ETF: {
     operationType: "market_order",
-    title: "Compra",
-    amountLabel: "Importe o participaciones",
+    title: "purchase.titleBuy",
+    amountLabel: "purchase.amountOrShares",
     supportsPeriodicSubscription: false,
     supportsOrderType: true,
     supportsAmountMode: true,
     defaultAmountMode: "amount",
-    commissionLabel: "Comisión de compraventa",
-    estimatedDateLabel: "Fecha estimada de liquidación",
+    commissionLabel: "purchase.tradingFee",
+    estimatedDateLabel: "purchase.settlementDate",
   },
   EQ: {
     operationType: "share_purchase",
-    title: "Suscripción",
-    amountLabel: "Importe o acciones",
+    title: "purchase.titleSubscription",
+    amountLabel: "purchase.amountOrStocks",
     supportsPeriodicSubscription: false,
     supportsOrderType: true,
     supportsAmountMode: true,
     defaultAmountMode: "shares",
-    commissionLabel: "Comisión de compraventa",
-    estimatedDateLabel: "Fecha estimada de liquidación",
+    commissionLabel: "purchase.tradingFee",
+    estimatedDateLabel: "purchase.settlementDate",
   },
 };
 
@@ -42,7 +42,7 @@ export function getPurchaseConfig(productType: string | null | undefined): Produ
 
 export function getMockAccount(userName: string): AccountInfo {
   return {
-    accountName: "Cuenta Corriente",
+    accountName: "Current Account",
     accountNumber: "ES91 0049 **** **** **** 1234",
     availableBalance: 25340.75,
     currency: "EUR",

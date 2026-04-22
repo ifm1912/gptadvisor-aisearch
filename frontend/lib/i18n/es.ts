@@ -713,6 +713,12 @@ export const es = {
   "purchase.successMessage": "Tu orden sobre {name} ha sido registrada correctamente.",
   "purchase.reference": "Referencia de operación",
   "purchase.demoReminder": "Recuerda: esta es una operación de demostración. No se ha ejecutado ninguna orden real.",
+  "purchase.titleBuy": "Compra",
+  "purchase.titleSubscription": "Suscripción",
+  "purchase.amountToSubscribe": "Importe a suscribir",
+  "purchase.amountOrShares": "Importe o participaciones",
+  "purchase.amountOrStocks": "Importe o acciones",
+  "purchase.tradingFee": "Comisión de compraventa",
   "purchase.goToSearch": "Ir a búsqueda",
 
   // ── Admin ───────────────────────────────────────────────────────────────
